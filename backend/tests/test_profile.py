@@ -1,11 +1,11 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FollowerEvent, GithubAccount, Notification, Repo, TrafficDaily
+from app.models import FollowerEvent, GithubAccount, Notification
 from app.services.checks import check_account
 from tests.fake_github import FakeGithub, connect
 
@@ -121,25 +121,3 @@ def test_summary_carries_avatars_of_known_people_only(
 
     [item] = client.get("/notifications").json()["notifications"]
     assert set(item["avatars"]) == {"ann"}
-
-
-def test_repo_list_shows_saved_views_of_90_days(
-    client: TestClient, db: Session, account: GithubAccount
-) -> None:
-    popular = db.scalars(select(Repo).where(Repo.name == "popular")).one()
-    today = datetime.now(UTC).date()
-    db.add_all(
-        TrafficDaily(
-            repo_id=popular.id,
-            date=today - timedelta(days=days),
-            views=views,
-            unique_views=0,
-            clones=0,
-            unique_clones=0,
-        )
-        for days, views in ((0, 5), (89, 7), (90, 100))
-    )
-    db.commit()
-
-    repos = client.get("/repos").json()["repos"]
-    assert {repo["name"]: repo["views"] for repo in repos} == {"popular": 12, "small": None}

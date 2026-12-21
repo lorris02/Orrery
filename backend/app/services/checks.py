@@ -238,6 +238,7 @@ def save_repos(
         repo.language = item.language
         repo.stars = item.stars
         repo.forks = item.forks
+        repo.pushed_at = item.pushed_at
         repo.synced_at = now
     return new_repos
 

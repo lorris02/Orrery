@@ -19,6 +19,157 @@
   fill: currentcolor;
 }
 
+.language-dot {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  background: var(--control);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.repo-list {
+  margin-top: 1.25rem;
+}
+
+.repo-list__tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+
+.repo-list__search {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.repo-list__search .field__input {
+  padding-left: 2.5rem;
+}
+
+.repo-list__icon {
+  position: absolute;
+  top: 0.8125rem;
+  left: 0.75rem;
+  color: var(--dim);
+}
+
+.repo-list__rows {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.repo-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: 0.5rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.repo-row__name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.repo-row__link {
+  color: inherit;
+  text-decoration-color: var(--control);
+}
+
+.repo-row__link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.repo-row__link:focus-visible {
+  outline: none;
+}
+
+.repo-row__link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.repo-row__text {
+  margin: 0.125rem 0 0;
+  color: var(--dim);
+}
+
+.repo-row__facts {
+  grid-column: 1 / -1;
+  align-content: center;
+  font-size: 0.875rem;
+}
+
+.repo-row__views {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.repo-row__views .note {
+  margin: 0;
+}
+
+.sparkline {
+  display: block;
+  width: 7rem;
+  height: 2rem;
+}
+
+.sparkline__line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.sparkline__end {
+  fill: var(--mark);
+}
+
+@media (hover: hover) {
+  .repo-row:hover .repo-row__link {
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentcolor;
+  }
+}
+
+@media (width >= 40rem) {
+  .repo-list__tools {
+    grid-template-columns: minmax(0, 1fr) 11rem 10rem;
+  }
+
+  .repo-list__search {
+    grid-column: auto;
+  }
+}
+
+@media (width >= 60rem) {
+  .repo-row {
+    grid-template-columns: minmax(0, 1fr) 17rem 7rem;
+    gap: 2rem;
+  }
+
+  .repo-row__facts {
+    grid-column: auto;
+  }
+
+  .repo-row__views {
+    grid-column: 3;
+  }
+
+  .repo-row__updated {
+    flex-basis: 100%;
+  }
+}
+
 .wall {
   display: grid;
   gap: 1.5rem;

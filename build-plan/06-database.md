@@ -8,7 +8,7 @@
 
 ## GitHub data
 - `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), refresh_token (encrypted, nullable), token_expires_at (nullable), installation_id (nullable), access_lost_at, followers_read_at, checked_at, and from the GitHub profile name, bio, location, company, website, github_created_at (all nullable); github_user_id is unique
-- `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at, added_at, traffic_saved_on
+- `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, pushed_at, synced_at, added_at, traffic_saved_on
 
 ## Tracking
 - `repo_events`: repo_id, type (star, unstar, fork), actor_login (nullable, unknown for hourly star and fork checks), amount (default 1), happened_at

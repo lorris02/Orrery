@@ -41,6 +41,13 @@ export function formatDay(value) {
   return passed < 7 ? weekdayFormat.format(date) : mediumFormat.format(date)
 }
 
+export function formatUpdated(value) {
+  const days = Math.floor((Date.now() - Date.parse(value)) / DAY_MS)
+  if (days < 7) return formatAgo(value)
+  if (days < 30) return agoFormat.format(-Math.floor(days / 7), 'week')
+  return formatDate(value)
+}
+
 export function formatNextCheck(value) {
   if (!value) return ''
   const hour = Math.round(Date.parse(value) / HOUR_MS) * HOUR_MS
