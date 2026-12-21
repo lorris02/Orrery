@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { API_URL, disconnectGithub, getGithubConnection } from '../api.js'
 import AlertSettings from '../components/AlertSettings.jsx'
+import DeleteAccount from '../components/DeleteAccount.jsx'
 import { SERVER_ERROR, useApi } from '../useApi.js'
 
 const RESULT_TEXT = {
@@ -115,6 +116,7 @@ function Settings() {
         </div>
       </section>
       <AlertSettings />
+      <DeleteAccount />
     </div>
   )
 }

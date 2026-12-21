@@ -33,3 +33,4 @@ export const getFollowerHistory = () => request('/followers/history')
 export const getStarHistory = (id) => request(`/repos/${encodeURIComponent(id)}/stars/history`)
 export const getRepoTraffic = (id, from) =>
   request(`/repos/${encodeURIComponent(id)}/traffic?from=${from}`)
+export const deleteAccount = (password) => request('/account', 'DELETE', { password })
