@@ -44,7 +44,7 @@ function Details({ github, user }) {
       </header>
       {!username && (
         <p>
-          Connect GitHub to show your avatar, bio and other details here, and to start tracking.
+          Connect GitHub to show your avatar, bio, and other details here, and to start tracking.
         </p>
       )}
       <div className="actions">

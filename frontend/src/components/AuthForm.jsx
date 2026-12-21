@@ -19,7 +19,7 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
         onSuccess()
       } else {
         setError(
-          await errorFor(response, errorText, 'Something went wrong. Please try again.'),
+          await errorFor(response, errorText, 'Something went wrong. Try again.'),
         )
       }
     } catch {

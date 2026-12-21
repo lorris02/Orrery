@@ -27,11 +27,11 @@ function DisconnectGithub() {
       <h2 className="section__title">Disconnect GitHub</h2>
       <p>
         This deletes the imported repos and the whole saved history of <strong>{username}</strong>{' '}
-        from this app. It can&apos;t be undone. Nothing changes in your repos on GitHub.
+        from this app. It can’t be undone. Nothing changes in your repos on GitHub.
       </p>
       {confirming ? (
         <AccountForm
-          submitLabel="Yes, disconnect and delete"
+          submitLabel="Disconnect and delete"
           danger
           onSubmit={disconnectGithub}
           onSuccess={finish}

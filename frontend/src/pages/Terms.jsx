@@ -17,7 +17,7 @@ function Terms() {
 
         <h2 className="section__title">Your account</h2>
         <ul>
-          <li>Connect only a GitHub account that is yours.</li>
+          <li>Connect only a GitHub account that’s yours.</li>
           <li>Keep your password to yourself.</li>
           <li>You can delete your account at any time in Settings.</li>
         </ul>

@@ -92,7 +92,7 @@ function ChangeList({ notifications, selected, withSummary }) {
       {!data && !error && <Loading what="your changes" size="changes" />}
       {data?.notifications.length === 0 && (
         <p className="changes__empty">
-          Nothing has changed yet. New followers, stars and forks show up here after the next hourly
+          Nothing has changed yet. New followers, stars, and forks show up here after the next hourly
           check.
         </p>
       )}

@@ -7,18 +7,18 @@ import Loading from './Loading.jsx'
 const RESULT_TEXT = {
   connected: 'GitHub is connected. Your repos are being imported.',
   disconnected: 'GitHub is disconnected and its data is deleted.',
-  cancelled: 'Connecting GitHub was cancelled.',
-  failed: "GitHub couldn't be connected. Please try again.",
+  cancelled: 'Connecting GitHub was canceled.',
+  failed: 'GitHub couldn’t be connected. Try again.',
   taken: 'That GitHub account is already connected to another user.',
   different:
-    'That is a different GitHub account. To switch, disconnect the current one first. This deletes its saved data.',
+    'That’s a different GitHub account. To switch, disconnect the current one first. This deletes its saved data.',
 }
 
 const TRACKING_TEXT = {
   daily:
     'You have more than 5,000 followers, so new and lost followers are checked once a day. The total is updated every hour.',
   count:
-    'You have more than 50,000 followers, so only the total is tracked, without names. It is updated every hour.',
+    'You have more than 50,000 followers, so only the total is tracked, without names. It’s updated every hour.',
 }
 
 function Connected({ connection }) {
@@ -71,7 +71,7 @@ function GithubSettings() {
       {data && !data.username && (
         <>
           <p>
-            Connect GitHub to track your followers, stars and traffic. The app only asks for
+            Connect GitHub to track your followers, stars, and traffic. The app only asks for
             read-only access.
           </p>
           <a className="button" href={`${API_URL}/github/connect`}>

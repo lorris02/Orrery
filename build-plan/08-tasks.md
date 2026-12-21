@@ -49,7 +49,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 33d | Repos page: language colour, icons, 30-day sparkline, last push, sort, search, filter | FR10 | Each control changes the list; works by keyboard | Done |
 | 33e | Charts start at 0, with a message below two days; selecting a day in the overview shows its repos | FR15–17 | One day of data shows the message, not a dot | Done |
 | 33f | Landing page, privacy, terms, changelog and status | FR25 | Logged-out visitors see it at `/` without waiting for the API | Done |
-| 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | To do |
+| 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | Done |
 | 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |
 | 35a | Security headers, hidden API docs, origin check, general request limit | NFR13 | Every answer has the headers; another site can't log a user out | Done |
 | 35b | Passwords of 12 characters, checked against known breaches | NFR11 | A leaked password is refused; only 5 characters of its hash leave the server | Done |

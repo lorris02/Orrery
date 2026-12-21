@@ -34,7 +34,7 @@ function ChartSection({
       {days?.length === 0 && <p className="section__empty">{emptyText}</p>}
       {days?.length === 1 && (
         <p className="section__waiting">
-          Tracking started {formatChartDay(Date.parse(days[0].date))}, the chart fills in from here.
+          Tracking started {formatChartDay(Date.parse(days[0].date))}. The chart fills in from here.
         </p>
       )}
       {days?.length > 1 && (

@@ -72,7 +72,7 @@ function RepoHistory({ id }) {
         marked={day}
         error={traffic.error}
         onRetry={traffic.reload}
-        emptyText="No traffic saved for these days. It is read once a day, for repos the GitHub App is installed on."
+        emptyText="No traffic saved for these days. It’s read once a day, for repos the GitHub App is installed on."
         controls={<RangeSelect value={range} onChange={showRange} />}
       />
       <div className="columns">
@@ -103,7 +103,7 @@ function Repo() {
         <h1 className="page__title">Repo</h1>
         {error === 'missing' && (
           <>
-            <p>This repo is not in your list.</p>
+            <p>This repo isn’t in your list.</p>
             <Link className="button" to="/repos">
               See all repos
             </Link>

@@ -18,7 +18,7 @@ function DeleteAccount() {
     <section className="danger">
       <h2 className="section__title">Delete account</h2>
       <p>
-        This deletes your account and all its data, including your saved history. It can&apos;t be
+        This deletes your account and all its data, including your saved history. It can’t be
         undone. Encrypted backups keep a copy for up to 14 days. Nothing changes in your repos on
         GitHub.
       </p>

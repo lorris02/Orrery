@@ -54,7 +54,7 @@ function Summary({ dashboard, children }) {
             days={onPhone ? data?.traffic.slice(-PHONE_DAYS) : data?.traffic}
             marked={day}
             onSelect={selectDay}
-            emptyText="No traffic saved yet. It is read once a day, for repos the GitHub App is installed on."
+            emptyText="No traffic saved yet. It’s read once a day, for repos the GitHub App is installed on."
           />
           {children}
           {data ? (
