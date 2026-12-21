@@ -2,6 +2,7 @@
   --side: #eaedf1;
   --side-line: #d8dde5;
   --bg: var(--bg-light);
+  --foot: #edeff3;
   --card: #fff;
   --card-line: #e0e4ea;
   --popover: #fff;
@@ -76,6 +77,7 @@
   --side: #1d2026;
   --side-line: #333843;
   --bg: var(--bg-dark);
+  --foot: #2a2d35;
   --card: #2d313a;
   --card-line: #373c47;
   --popover: #383e4a;

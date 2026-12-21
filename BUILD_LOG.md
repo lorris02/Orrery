@@ -984,3 +984,23 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The change list on the overview isn't a card. It's a column of its own next to the cards.
 
 **Packages:** none.
+
+## Task 38e — Popovers, theme button, tooltips, footer
+
+**Plan:** one `Popover.jsx` for the account menu and the new theme button, `IconButton.jsx` with a tooltip for icon-only buttons, and a rebuilt footer. Touches those components, `Footer.jsx`, `AvatarMenu.jsx`, `Wall.jsx`, `DayDetail.jsx`, and new `popover.css`. Frontend only.
+
+**Files**
+- `Popover.jsx`: button, panel, focus, keys, and closing. `AvatarMenu.jsx` and `ThemeMenu.jsx` only list their items.
+- `useTooltip.js`, `IconButton.jsx`: the tooltip of icon-only buttons. It shows on hover and keyboard focus, and Escape hides it.
+- `Mark.jsx`: nine day squares as a temporary logo until the app has a name.
+- `Footer.jsx`: rebuilt. The login pages use a short version, so they fit on one screen.
+- `.fold` in `index.css`: the smooth opening, shared by the questions and the footer groups.
+
+**Decisions**
+- Both menus use the `menu` role. Arrow keys and Tab move through the items and wrap around, so focus stays inside.
+- Escape in a menu doesn't reach the page, so it doesn't also close the selected day.
+- Log out keeps the menu open until it worked, so an error has a place to show.
+- Tooltips repeat the button's label, so they are hidden from screen readers.
+- Between 768 and 1088 px the sidebar only shows icons, and the page names appear as tooltips.
+
+**Packages:** none.

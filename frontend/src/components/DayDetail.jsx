@@ -10,6 +10,7 @@ import {
   toDateText,
 } from '../format.js'
 import { useApi } from '../useApi.js'
+import IconButton from './IconButton.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 
@@ -118,32 +119,26 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
           )}
         </div>
         <div className="day__buttons">
-          <button
-            className="button button--secondary button--icon"
-            type="button"
-            aria-label="Day before"
+          <IconButton
+            label="Day before"
             disabled={date <= days[0].date}
             onClick={() => onSelect(time - DAY_MS)}
           >
             <ChevronLeft size={18} />
-          </button>
-          <button
-            className="button button--secondary button--icon"
-            type="button"
-            aria-label="Day after"
+          </IconButton>
+          <IconButton
+            label="Day after"
             disabled={date >= days.at(-1).date}
             onClick={() => onSelect(time + DAY_MS)}
           >
             <ChevronRight size={18} />
-          </button>
-          <button
-            className="button button--secondary button--icon"
-            type="button"
-            aria-label="Close"
+          </IconButton>
+          <IconButton
+            label="Close"
             onClick={onClose}
           >
             <X size={18} />
-          </button>
+          </IconButton>
         </div>
       </header>
       <div className="day__content">{day && <RepoTraffic date={date} kind={kind} />}</div>

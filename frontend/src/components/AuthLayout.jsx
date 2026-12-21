@@ -18,7 +18,7 @@ function AuthLayout() {
       <main className="auth__main">
         <Outlet />
       </main>
-      <Footer />
+      <Footer compact />
     </div>
   )
 }
