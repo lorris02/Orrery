@@ -85,17 +85,17 @@
 
   .auth__intro,
   .auth__main {
-    padding: 4rem;
+    padding: clamp(1.5rem, 6dvh, 4rem) 4rem;
   }
 
   .auth__brand {
-    margin-bottom: 3rem;
+    margin-bottom: clamp(1rem, 4dvh, 3rem);
     font-size: 1.125rem;
   }
 
   .auth__promise {
     max-width: 16ch;
-    margin-bottom: 2.5rem;
+    margin-bottom: clamp(1rem, 3dvh, 2.5rem);
     font-size: 2.25rem;
     font-weight: 600;
     line-height: 1.15;
@@ -104,7 +104,7 @@
   }
 
   .auth__days {
-    max-width: 30rem;
+    max-width: clamp(18rem, 42dvh, 30rem);
   }
 
   .auth .example-wall__square:nth-child(n + 27) {
