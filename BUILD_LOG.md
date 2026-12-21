@@ -1004,3 +1004,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - Between 768 and 1088 px the sidebar only shows icons, and the page names appear as tooltips.
 
 **Packages:** none.
+
+## Task 38f — Motion and feedback
+
+**Plan:** undo for "Mark as read" (the PATCH endpoint takes an optional `read`), stacked toasts with a progress bar, a spinner and tick in buttons, a shimmer on loading shapes, staggered lists, counting numbers, charts that draw in, a fade between pages, and a star burst at 10, 50, and 100 stars. Touches the notifications router and service, `toast.js`, `Toast.jsx`, `motion.css`, and small hooks.
