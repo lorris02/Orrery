@@ -33,7 +33,6 @@ export const FOOTER_GROUPS = [
     links: [
       { label: 'GitHub', href: 'https://github.com/lorris02' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/jonathanilori' },
-      { label: 'X', href: null },
     ],
   },
 ]
