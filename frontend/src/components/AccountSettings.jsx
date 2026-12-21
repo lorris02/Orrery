@@ -94,6 +94,7 @@ function EmailSettings({ user }) {
       ) : (
         <AccountForm
           key="email"
+          username={user.data?.email}
           submitLabel="Send code"
           errorText={EMAIL_ERROR}
           onSubmit={() => requestEmailChange(email, password)}
@@ -102,7 +103,8 @@ function EmailSettings({ user }) {
           <Field
             label="New email"
             type="email"
-            autoComplete="email"
+            name="new-email"
+            autoComplete="off"
             value={email}
             onChange={setEmail}
           />
@@ -120,7 +122,7 @@ function EmailSettings({ user }) {
   )
 }
 
-function PasswordSettings() {
+function PasswordSettings({ user }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [notice, setNotice] = useState('')
@@ -138,6 +140,7 @@ function PasswordSettings() {
       <h2 className="section__title">Password</h2>
       <div role="status">{notice && <p className="notice">{notice}</p>}</div>
       <AccountForm
+        username={user.data?.email}
         submitLabel="Change password"
         errorText={PASSWORD_ERROR}
         onSubmit={() => changePassword(current, next)}
@@ -172,7 +175,7 @@ function AccountSettings() {
   return (
     <>
       <EmailSettings user={user} />
-      <PasswordSettings />
+      <PasswordSettings user={user} />
     </>
   )
 }
