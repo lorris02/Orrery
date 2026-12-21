@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import GithubAccount
 from app.security import decrypt
-from tests.helpers import Outbox, log_in, sign_up, verify
+from tests.helpers import Outbox, finish, log_in, sign_up, start, verify
 
 ACCESS_TOKEN = "fake-access-token"
 REFRESH_TOKEN = "fake-refresh-token"
@@ -44,26 +44,8 @@ def github(monkeypatch: pytest.MonkeyPatch) -> FakeGithub:
         transport=httpx2.MockTransport(fake)
     )
     monkeypatch.setattr("app.services.github.new_client", new_client)
+    monkeypatch.setattr("app.services.repos.import_repos", lambda *args: None)
     return fake
-
-
-@pytest.fixture
-def logged_in(client: TestClient, outbox: Outbox, email: str) -> str:
-    verify(client, email, sign_up(client, outbox, email))
-    assert log_in(client, email).status_code == 200
-    return email
-
-
-def start(client: TestClient) -> str:
-    response = client.get("/github/connect", follow_redirects=False)
-    assert response.status_code == 303
-    return parse_qs(urlparse(response.headers["location"]).query)["state"][0]
-
-
-def finish(client: TestClient, **params: str) -> str:
-    response = client.get("/github/callback", params=params, follow_redirects=False)
-    assert response.status_code == 303
-    return response.headers["location"]
 
 
 def test_connect_redirects_to_github_without_scopes(client: TestClient, logged_in: str) -> None:

@@ -1,44 +1,18 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { API_URL, getGithubConnection } from '../api.js'
-
-const SERVER_ERROR = "Can't reach the server. Please try again."
+import { useApi } from '../useApi.js'
 
 const RESULT_TEXT = {
-  connected: 'GitHub is connected.',
+  connected: 'GitHub is connected. Your repos are being imported.',
   cancelled: 'Connecting GitHub was cancelled.',
   failed: "GitHub couldn't be connected. Please try again.",
   taken: 'That GitHub account is already connected to another user.',
 }
 
 function Settings() {
-  const [connection, setConnection] = useState(null)
-  const [error, setError] = useState('')
+  const { data: connection, error } = useApi(getGithubConnection)
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
   const result = RESULT_TEXT[searchParams.get('github')]
-
-  useEffect(() => {
-    let active = true
-
-    async function loadConnection() {
-      try {
-        const response = await getGithubConnection()
-        const body = response.ok ? await response.json() : null
-        if (!active) return
-        if (body) setConnection(body)
-        else if (response.status === 401) navigate('/login', { replace: true })
-        else setError(SERVER_ERROR)
-      } catch {
-        if (active) setError(SERVER_ERROR)
-      }
-    }
-
-    loadConnection()
-    return () => {
-      active = false
-    }
-  }, [navigate])
 
   return (
     <section className="card">
@@ -55,7 +29,14 @@ function Settings() {
       )}
       <h3 className="card__subtitle">GitHub account</h3>
       {!connection && !error && <p className="card__notice">Loading…</p>}
-      {connection?.username && <p className="card__notice">Connected as {connection.username}</p>}
+      {connection?.username && (
+        <>
+          <p className="card__notice">Connected as {connection.username}</p>
+          <a className="button button--secondary" href={`${API_URL}/github/connect`}>
+            Reconnect GitHub
+          </a>
+        </>
+      )}
       {connection && !connection.username && (
         <>
           <p className="card__notice">
@@ -68,6 +49,9 @@ function Settings() {
         </>
       )}
       <div className="card__footer">
+        <p className="card__text">
+          <Link to="/repos">Your repos</Link>
+        </p>
         <p className="card__text">
           <Link to="/">Back to your account</Link>
         </p>

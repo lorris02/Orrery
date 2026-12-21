@@ -19,3 +19,6 @@ export const requestPasswordReset = (email) => request('/auth/password-reset', '
 export const resetPassword = (email, code, password) =>
   request('/auth/password-reset/confirm', 'POST', { email, code, password })
 export const getGithubConnection = () => request('/github')
+export const getRepos = () => request('/repos')
+export const getRepo = (id) => request(`/repos/${encodeURIComponent(id)}`)
+export const importRepos = () => request('/repos/import', 'POST')

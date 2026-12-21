@@ -12,7 +12,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 5b | React Router with login, verify and home pages | FR3, FR6 | Sign up, verify, log in and log out all work in the browser | Done |
 | 6 | Password reset by email | FR6 | Reset sets a new password that works for login | Done |
 | 7 | Connect GitHub with OAuth, token encrypted, minimum scopes | FR7, NFR2, NFR7 | Settings shows GitHub username; token unreadable in DB | Done |
-| 8 | Import repos; list and detail with README | FR9, FR10 | Public repos appear with stars, forks, language, README | To do |
+| 8 | Import repos; list and detail with README | FR9, FR10 | Public repos appear with stars, forks, language, README | Done |
 | 9 | Disconnect GitHub and delete its data | FR8 | No GitHub rows remain for that user | To do |
 | 10 | Celery worker and Beat on Redis, with retries; move signup email to Celery | NFR4 | Test job runs on schedule and retries 3 times on failure | To do |
 | 11 | Hourly follower and star checks, under the rate limit | FR11a, FR12, NFR6 | Follow or star from a second account creates an event within the hour | To do |

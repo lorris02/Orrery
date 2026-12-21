@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.models import User
+from app.routers.errors import too_many_attempts
 from app.schemas import (
     LoginRequest,
     PasswordResetConfirm,
@@ -14,16 +15,11 @@ from app.schemas import (
 )
 from app.security import ACCESS_TOKEN_LIFETIME, create_access_token
 from app.services import auth
+from app.services.errors import TooManyAttemptsError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_NAME = "access_token"
-
-
-def too_many_attempts() -> HTTPException:
-    return HTTPException(
-        status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts, try again in 15 minutes"
-    )
 
 
 def invalid_code() -> HTTPException:
@@ -52,7 +48,7 @@ def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
         return auth.verify_email(db, body.email, body.code)
     except auth.InvalidCodeError:
         raise invalid_code() from None
-    except auth.TooManyAttemptsError:
+    except TooManyAttemptsError:
         raise too_many_attempts() from None
 
 
@@ -62,7 +58,7 @@ def resend_code(body: ResendCodeRequest, db: DbSession) -> None:
         auth.resend_verify_code(db, body.email)
     except auth.EmailNotSentError:
         raise email_not_sent() from None
-    except auth.TooManyAttemptsError:
+    except TooManyAttemptsError:
         raise too_many_attempts() from None
 
 
@@ -74,7 +70,7 @@ def login(body: LoginRequest, response: Response, db: DbSession) -> User:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password") from None
     except auth.EmailNotVerifiedError:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirm your email first") from None
-    except auth.TooManyAttemptsError:
+    except TooManyAttemptsError:
         raise too_many_attempts() from None
     response.set_cookie(
         COOKIE_NAME,
@@ -105,7 +101,7 @@ def request_password_reset(body: PasswordResetRequest, db: DbSession) -> None:
         auth.request_password_reset(db, body.email)
     except auth.EmailNotSentError:
         raise email_not_sent() from None
-    except auth.TooManyAttemptsError:
+    except TooManyAttemptsError:
         raise too_many_attempts() from None
 
 
@@ -115,5 +111,5 @@ def confirm_password_reset(body: PasswordResetConfirm, db: DbSession) -> None:
         auth.reset_password(db, body.email, body.code, body.password.get_secret_value())
     except auth.InvalidCodeError:
         raise invalid_code() from None
-    except auth.TooManyAttemptsError:
+    except TooManyAttemptsError:
         raise too_many_attempts() from None

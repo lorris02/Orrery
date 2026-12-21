@@ -1,10 +1,10 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, BackgroundTasks, status
 from fastapi.responses import RedirectResponse
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession, OptionalUser
 from app.schemas import GithubConnectionOut
-from app.services import github
+from app.services import github, repos
 
 router = APIRouter(prefix="/github", tags=["github"])
 
@@ -30,7 +30,12 @@ def connect(user: CurrentUser) -> RedirectResponse:
 
 @router.get("/callback")
 def callback(
-    user: OptionalUser, db: DbSession, state: str = "", code: str = "", error: str = ""
+    user: OptionalUser,
+    db: DbSession,
+    background: BackgroundTasks,
+    state: str = "",
+    code: str = "",
+    error: str = "",
 ) -> RedirectResponse:
     if user is None:
         return redirect(f"{settings.frontend_url}/login")
@@ -39,9 +44,10 @@ def callback(
     if error == "access_denied":
         return back_to_settings("cancelled")
     try:
-        github.finish_connection(db, user, code)
+        account = github.finish_connection(db, user, code)
     except github.GithubError:
         return back_to_settings("failed")
     except github.GithubAccountTakenError:
         return back_to_settings("taken")
+    repos.start_import(user, account, background)
     return back_to_settings("connected")

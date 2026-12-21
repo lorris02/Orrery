@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db import engine, get_db
 from app.main import app
+from tests.helpers import Outbox, log_in, sign_up, verify
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -40,7 +41,7 @@ def db(migrated: Connection) -> Iterator[Session]:
 
 
 @pytest.fixture(autouse=True)
-def outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
+def outbox(monkeypatch: pytest.MonkeyPatch) -> Outbox:
     sent: list[tuple[str, str, str]] = []
     monkeypatch.setattr(
         "app.services.auth.send_email", lambda to, subject, body: sent.append((to, subject, body))
@@ -61,3 +62,10 @@ def client(db: Session) -> Iterator[TestClient]:
         yield TestClient(app, base_url="https://testserver")
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def logged_in(client: TestClient, outbox: Outbox, email: str) -> str:
+    verify(client, email, sign_up(client, outbox, email))
+    assert log_in(client, email).status_code == 200
+    return email

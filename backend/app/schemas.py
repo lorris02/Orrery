@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
@@ -48,3 +48,25 @@ class UserOut(BaseModel):
 
 class GithubConnectionOut(BaseModel):
     username: str | None
+
+
+class RepoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
+    language: str | None
+    stars: int
+    forks: int
+    synced_at: datetime
+
+
+class RepoDetailOut(RepoOut):
+    url: str
+    readme_html: str | None
+
+
+class RepoListOut(BaseModel):
+    import_status: Literal["idle", "running", "failed"]
+    repos: list[RepoOut]

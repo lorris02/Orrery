@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import auth, github
+from app.routers import auth, github, repos
 
 app = FastAPI(title="GitHub Tracker API")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(github.router)
+app.include_router(repos.router)
 
 
 @app.exception_handler(RequestValidationError)

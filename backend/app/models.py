@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String, Text, false, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -42,3 +42,26 @@ class GithubAccount(Base):
     refresh_token: Mapped[str | None] = mapped_column(Text)
     token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     installation_id: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class Repo(Base):
+    __tablename__ = "repos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    github_account_id: Mapped[int] = mapped_column(
+        ForeignKey("github_accounts.id", ondelete="CASCADE"), index=True
+    )
+    github_repo_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(String(100))
+    stars: Mapped[int]
+    forks: Mapped[int]
+    readme_html: Mapped[str | None] = mapped_column(Text)
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    account: Mapped[GithubAccount] = relationship()
+
+    @property
+    def url(self) -> str:
+        return f"https://github.com/{self.account.username}/{self.name}"
