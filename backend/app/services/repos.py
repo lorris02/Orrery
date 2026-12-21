@@ -10,10 +10,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
-from app.models import GithubAccount, Notification, Repo, RepoEvent, User
+from app.models import GithubAccount, Repo, RepoEvent, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
 from app.services import github
+from app.services.alerts import Change, send_alerts
 from app.services.errors import TooManyAttemptsError
 
 logger = logging.getLogger(__name__)
@@ -97,7 +98,8 @@ def _import_repos(db: Session, account_id: int) -> None:
     with github.new_client() as client:
         found = github.list_public_repos(client, token, account.username)
         db.refresh(account, with_for_update=True)
-        save_repos(db, account, found)
+        _, changes = save_repos(db, account, found)
+        send_alerts(db, account, changes)
         # Saved before the READMEs so the list shows up quickly.
         db.commit()
 
@@ -108,7 +110,7 @@ def _import_repos(db: Session, account_id: int) -> None:
 
 def save_repos(
     db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
-) -> list[Repo]:
+) -> tuple[list[Repo], list[Change]]:
     now = datetime.now(UTC)
     github_ids = [item.github_repo_id for item in found]
     query = select(Repo).where(Repo.github_repo_id.in_(github_ids))
@@ -116,7 +118,8 @@ def save_repos(
         repo.github_repo_id: repo
         for repo in db.scalars(query.execution_options(populate_existing=True))
     }
-    new_repos = []
+    new_repos: list[Repo] = []
+    changes: list[Change] = []
     for item in found:
         repo = saved.get(item.github_repo_id)
         if repo is None:
@@ -127,14 +130,7 @@ def save_repos(
             kind = "star" if item.stars > repo.stars else "unstar"
             amount = abs(item.stars - repo.stars)
             db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
-            db.add(
-                Notification(
-                    user_id=account.user_id,
-                    type=kind,
-                    data={"repo_id": repo.id, "repo": item.name, "amount": amount},
-                    created_at=now,
-                )
-            )
+            changes.append({"type": kind, "repo_id": repo.id, "repo": item.name, "amount": amount})
         repo.github_account_id = account.id
         repo.name = item.name
         repo.description = item.description
@@ -142,7 +138,7 @@ def save_repos(
         repo.stars = item.stars
         repo.forks = item.forks
         repo.synced_at = now
-    return new_repos
+    return new_repos, changes
 
 
 def save_readmes(

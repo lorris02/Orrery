@@ -16,6 +16,10 @@ celery_app.conf.update(
     beat_schedule={
         "heartbeat": {"task": "app.jobs.heartbeat", "schedule": 60.0},
         "hourly-checks": {"task": "app.jobs.check_all_accounts", "schedule": crontab(minute=0)},
+        "daily-summaries": {
+            "task": "app.jobs.send_all_summaries",
+            "schedule": crontab(hour=12, minute=10),
+        },
         "daily-traffic": {
             "task": "app.jobs.save_all_traffic",
             "schedule": crontab(hour=2, minute=30),

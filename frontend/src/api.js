@@ -25,3 +25,6 @@ export const importRepos = () => request('/repos/import', 'POST')
 export const disconnectGithub = () => request('/github', 'DELETE')
 export const getNotifications = (limit) => request(`/notifications?limit=${limit}`)
 export const markNotificationRead = (id) => request(`/notifications/${id}`, 'PATCH')
+export const getAlertSettings = () => request('/settings/notifications')
+export const updateAlertSettings = (changes) =>
+  request('/settings/notifications', 'PATCH', changes)

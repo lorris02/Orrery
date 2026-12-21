@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { API_URL, disconnectGithub, getGithubConnection } from '../api.js'
+import AlertSettings from '../components/AlertSettings.jsx'
 import { SERVER_ERROR, useApi } from '../useApi.js'
 
 const RESULT_TEXT = {
@@ -39,79 +40,82 @@ function Settings() {
   }
 
   return (
-    <section className="card">
-      <h2 className="card__title">Settings</h2>
-      {result && (
-        <p className="card__notice" role="status">
-          {result}
-        </p>
-      )}
-      {(error || disconnectError) && (
-        <p className="card__notice" role="alert">
-          {error || disconnectError}
-        </p>
-      )}
-      <h3 className="card__subtitle">GitHub account</h3>
-      {!connection && !error && <p className="card__notice">Loading…</p>}
-      {connection?.username && (
-        <>
-          <p className="card__notice">Connected as {connection.username}</p>
-          <a className="button button--secondary" href={`${API_URL}/github/connect`}>
-            Reconnect GitHub
-          </a>
-          {confirming ? (
-            <div className="confirm">
-              <p className="card__text">
-                This deletes your imported repos and all GitHub data from this app. Nothing changes
-                in your repos on GitHub.
-              </p>
-              <button
-                className="button button--danger"
-                type="button"
-                disabled={disconnecting}
-                onClick={handleDisconnect}
-              >
-                Yes, disconnect
-              </button>
-              <button
-                className="button button--secondary"
-                type="button"
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              className="button button--secondary button--spaced"
-              type="button"
-              onClick={() => setConfirming(true)}
-            >
-              Disconnect GitHub
-            </button>
-          )}
-        </>
-      )}
-      {connection && !connection.username && (
-        <>
-          <p className="card__notice">
-            Connect GitHub to track your followers, stars and traffic. The app only asks for
-            read-only access.
+    <div>
+      <section className="card">
+        <h2 className="card__title">Settings</h2>
+        {result && (
+          <p className="card__notice" role="status">
+            {result}
           </p>
-          <a className="button" href={`${API_URL}/github/connect`}>
-            Connect GitHub
-          </a>
-        </>
-      )}
-      <div className="card__footer">
-        <p className="card__text">
-          <Link to="/repos">Your repos</Link>
-        </p>
-        <p className="card__text">
-          <Link to="/">Back to your account</Link>
-        </p>
-      </div>
-    </section>
+        )}
+        {(error || disconnectError) && (
+          <p className="card__notice" role="alert">
+            {error || disconnectError}
+          </p>
+        )}
+        <h3 className="card__subtitle">GitHub account</h3>
+        {!connection && !error && <p className="card__notice">Loading…</p>}
+        {connection?.username && (
+          <>
+            <p className="card__notice">Connected as {connection.username}</p>
+            <a className="button button--secondary" href={`${API_URL}/github/connect`}>
+              Reconnect GitHub
+            </a>
+            {confirming ? (
+              <div className="confirm">
+                <p className="card__text">
+                  This deletes your imported repos and all GitHub data from this app. Nothing changes
+                  in your repos on GitHub.
+                </p>
+                <button
+                  className="button button--danger"
+                  type="button"
+                  disabled={disconnecting}
+                  onClick={handleDisconnect}
+                >
+                  Yes, disconnect
+                </button>
+                <button
+                  className="button button--secondary"
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                className="button button--secondary button--spaced"
+                type="button"
+                onClick={() => setConfirming(true)}
+              >
+                Disconnect GitHub
+              </button>
+            )}
+          </>
+        )}
+        {connection && !connection.username && (
+          <>
+            <p className="card__notice">
+              Connect GitHub to track your followers, stars and traffic. The app only asks for
+              read-only access.
+            </p>
+            <a className="button" href={`${API_URL}/github/connect`}>
+              Connect GitHub
+            </a>
+          </>
+        )}
+        <div className="card__footer">
+          <p className="card__text">
+            <Link to="/repos">Your repos</Link>
+          </p>
+          <p className="card__text">
+            <Link to="/">Back to your account</Link>
+          </p>
+        </div>
+      </section>
+      <AlertSettings />
+    </div>
   )
 }
 

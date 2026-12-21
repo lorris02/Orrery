@@ -71,6 +71,9 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> Outbox:
     monkeypatch.setattr(
         "app.services.auth.send_email", lambda to, subject, body: sent.append((to, subject, body))
     )
+    monkeypatch.setattr(
+        "app.services.alerts.send_email", lambda to, subject, body: sent.append((to, subject, body))
+    )
     return sent
 
 

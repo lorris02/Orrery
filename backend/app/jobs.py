@@ -6,7 +6,8 @@ from sqlalchemy import select
 from app.celery_app import celery_app
 from app.db import SessionLocal
 from app.mailer import send_email
-from app.models import GithubAccount
+from app.models import GithubAccount, NotificationSettings
+from app.services.alerts import send_summary
 from app.services.checks import check_account
 from app.services.github import GithubRateLimitError
 from app.services.traffic import save_account_traffic
@@ -69,3 +70,20 @@ def save_traffic_job(account_id: int) -> None:
             save_account_traffic(db, account_id)
     except GithubRateLimitError:
         logger.warning("Traffic skipped for account %s: GitHub allowance is low", account_id)
+
+
+@celery_app.task(base=RetryingTask)
+def send_all_summaries() -> None:
+    with SessionLocal() as db:
+        query = select(NotificationSettings.user_id).where(
+            NotificationSettings.in_app_mode == "daily"
+        )
+        user_ids = db.scalars(query).all()
+    for user_id in user_ids:
+        send_summary_job.delay(user_id)
+
+
+@celery_app.task(base=RetryingTask)
+def send_summary_job(user_id: int) -> None:
+    with SessionLocal() as db:
+        send_summary(db, user_id)

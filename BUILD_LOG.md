@@ -398,3 +398,30 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - There is no "mark all as read". The plan doesn't ask for it, but many stars at once make it useful.
 - On narrow screens the sidebar sits below the page content. This was not checked at phone width, because Chrome wouldn't resize the window.
+
+## Task 14 — Email alerts and alert settings
+**Plan:** settings to turn each alert type and email on or off, and to get alerts instantly or as one daily summary. The hourly check applies them, then adds notifications and queues one email that lists all its changes.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `main.py`, `celery_app.py`, `jobs.py`, `routers/settings.py`, `services/alerts.py`, `services/checks.py`, `services/repos.py`), one migration, `backend/tests/` (`conftest.py`, `test_alerts.py`), `frontend/src/` (`api.js`, `index.css`, `pages/Settings.jsx`, `components/AlertSettings.jsx`, `components/Notifications.jsx`).
+
+**Done.** Checks: pytest 168 passed, ruff, mypy, `npm run lint` and `npm run build` clean. In the browser, settings saved and held after a reload. In daily mode the real worker turned the 15 recorded changes into one in-app summary and one email in Mailpit, and running the job again sent nothing more.
+
+**Each file's job**
+- `backend/app/services/alerts.py`: reads and changes the settings, and turns changes into notifications and emails.
+- `backend/app/services/checks.py`, `repos.py`: hand their changes to `alerts.py` instead of writing notifications themselves.
+- `backend/app/routers/settings.py`: `GET` and `PATCH /settings/notifications`.
+- `backend/app/jobs.py`, `celery_app.py`: daily summaries at 12:10 UTC, only for users in daily mode.
+- `backend/alembic/versions/cf103f7fb3a2_...`: the settings table and the `summary` notification type.
+- `frontend/src/components/AlertSettings.jsx`: the settings form. Each change saves at once.
+
+**Key decisions**
+- One check sends one email that lists every change, so many stars at once don't flood the inbox.
+- Daily mode covers email too. The plan only names in-app alerts, but hourly emails next to a daily summary would make no sense.
+- Daily summaries are built from the event tables, starting at `summary_from`. Switching back to instant sends what was waiting.
+- Emails are queued before the changes are saved. If the queue is down, the next try finds the same changes again.
+- Everything is on by default (FR13).
+
+**Packages added:** none.
+
+**Not sure about**
+- There is no switch for forks, because fork alerts (FR12) only arrive with task 17, which is a v1.1 candidate. The hourly check could count new forks the way it counts stars.
+- Summaries go out at a fixed UTC time, because the app doesn't store time zones.

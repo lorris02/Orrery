@@ -154,7 +154,9 @@ class TrafficReferrer(Base):
 class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("type IN ('follow', 'unfollow', 'star', 'unstar', 'fork')", name="type"),
+        CheckConstraint(
+            "type IN ('follow', 'unfollow', 'star', 'unstar', 'fork', 'summary')", name="type"
+        ),
         Index("ix_notifications_user_id_created_at", "user_id", "created_at"),
     )
 
@@ -165,3 +167,19 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     emailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class NotificationSettings(Base):
+    __tablename__ = "notification_settings"
+    __table_args__ = (CheckConstraint("in_app_mode IN ('instant', 'daily')", name="in_app_mode"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    new_followers: Mapped[bool] = mapped_column(server_default="true")
+    lost_followers: Mapped[bool] = mapped_column(server_default="true")
+    new_stars: Mapped[bool] = mapped_column(server_default="true")
+    lost_stars: Mapped[bool] = mapped_column(server_default="true")
+    email_enabled: Mapped[bool] = mapped_column(server_default="true")
+    in_app_mode: Mapped[str] = mapped_column(String(10), server_default="instant")
+    summary_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
