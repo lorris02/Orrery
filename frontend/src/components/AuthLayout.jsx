@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import Footer from './Footer.jsx'
 
 const COLUMNS = 13
 const GITHUB_COLUMNS = 2
@@ -44,6 +45,7 @@ function AuthLayout() {
       <main className="auth__main">
         <Outlet />
       </main>
+      <Footer />
     </div>
   )
 }

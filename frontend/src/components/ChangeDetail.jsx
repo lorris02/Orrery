@@ -8,6 +8,7 @@ import Avatar from './Avatar.jsx'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import ChartSection from './ChartSection.jsx'
+import ExternalLink from './ExternalLink.jsx'
 
 const CHART_DAYS = 90
 const profileUrl = (login) => `https://github.com/${encodeURIComponent(login)}`
@@ -65,9 +66,9 @@ function People({ type, data, avatars, username }) {
           <li className="people__item" key={login}>
             <Avatar name={login} url={avatars[login]} />
             <strong className="people__name">{login}</strong>
-            <a href={profileUrl(login)}>
+            <ExternalLink href={profileUrl(login)}>
               GitHub profile<span className="visually-hidden"> of {login}</span>
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ul>
@@ -75,7 +76,9 @@ function People({ type, data, avatars, username }) {
         <p>
           And {formatNumber(others)} more.{' '}
           {username && type === 'follow' && (
-            <a href={`${profileUrl(username)}?tab=followers`}>See all followers on GitHub</a>
+            <ExternalLink href={`${profileUrl(username)}?tab=followers`}>
+              See all followers on GitHub
+            </ExternalLink>
           )}
         </p>
       )}

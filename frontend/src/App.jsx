@@ -2,11 +2,13 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import AccountSettings from './components/AccountSettings.jsx'
 import AlertSettings from './components/AlertSettings.jsx'
 import AppLayout from './components/AppLayout.jsx'
+import AppearanceSettings from './components/AppearanceSettings.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
 import DangerZone from './components/DangerZone.jsx'
 import GithubSettings from './components/GithubSettings.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import Login from './pages/Login.jsx'
+import NotFound from './pages/NotFound.jsx'
 import Overview from './pages/Overview.jsx'
 import Profile from './pages/Profile.jsx'
 import Repo from './pages/Repo.jsx'
@@ -40,12 +42,13 @@ function App() {
         <Route path="/settings" element={<Settings />}>
           <Route index element={<SettingsStart />} />
           <Route path="account" element={<AccountSettings />} />
+          <Route path="appearance" element={<AppearanceSettings />} />
           <Route path="alerts" element={<AlertSettings />} />
           <Route path="github" element={<GithubSettings />} />
           <Route path="danger" element={<DangerZone />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

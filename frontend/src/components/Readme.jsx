@@ -19,7 +19,8 @@ function prepare(html, repoUrl) {
   root.querySelectorAll('a[href]').forEach((link) => {
     const href = link.getAttribute('href')
     link.href = absolute(href, href.startsWith('#') ? repoUrl : `${repoUrl}/blob/HEAD/`)
-    link.rel = 'noreferrer'
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
   })
   root.querySelectorAll('img[src]').forEach((image) => {
     image.src = absolute(image.getAttribute('src'), `${repoUrl}/raw/HEAD/`)

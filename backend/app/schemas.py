@@ -8,6 +8,8 @@ LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[SecretStr, Field(min_length=8, max_length=128)]
 AlertType = Literal["follow", "unfollow", "star", "unstar", "fork"]
 AlertMode = Literal["instant", "daily"]
+Theme = Literal["light", "dark", "system"]
+Accent = Literal["apricot", "blue", "violet", "graphite"]
 Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 
 
@@ -64,7 +66,23 @@ class UserOut(BaseModel):
     id: int
     email: str
     email_verified: bool
+    theme: Theme
+    accent: Accent
     created_at: datetime
+
+
+class AppearanceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    theme: Theme
+    accent: Accent
+
+
+class AppearanceUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    theme: Theme | None = None
+    accent: Accent | None = None
 
 
 class GithubConnectionOut(BaseModel):

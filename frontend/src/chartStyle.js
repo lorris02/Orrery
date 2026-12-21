@@ -1,13 +1,13 @@
 import { formatNumber } from './format.js'
 
 export const COLORS = {
-  apricot: '#ffb27a',
-  green: '#5cc48a',
-  ink: '#f0f1f3',
-  soft: '#c3c9d2',
-  grey: '#a9b0bb',
-  line: '#3a3f49',
-  raised: '#31353e',
+  accent: 'var(--mark)',
+  accentText: 'var(--accent)',
+  green: 'var(--green)',
+  ink: 'var(--ink)',
+  grey: 'var(--dim)',
+  line: 'var(--line)',
+  raised: 'var(--raise)',
 }
 
 export const TICK = { fill: COLORS.grey, fontSize: 13 }

@@ -1,7 +1,7 @@
 # Database schema
 
 ## Accounts
-- `users`: id, email (unique, indexed), password_hash (nullable, empty for Google users), google_id (unique, nullable), email_verified (default false), totp_secret (encrypted, nullable), created_at
+- `users`: id, email (unique, indexed), password_hash (nullable, empty for Google users), google_id (unique, nullable), email_verified (default false), totp_secret (encrypted, nullable), theme (`light`, `dark`, `system`), accent (`apricot`, `blue`, `violet`, `graphite`), created_at
 - `auth_tokens`: id, user_id (FK users, ON DELETE CASCADE), type (`verify`, `login`, `reset`, `email`), token_hash (SHA-256 hex), new_email (nullable, for `email`), expires_at, used_at (nullable), created_at
 - Failed login and verify attempts live in Redis (`login_fail:<email>`, `verify_fail:<email>`) with a 15-minute expiry.
 

@@ -11,6 +11,7 @@
 - FR6: The user can reset a forgotten password and log out.
 - FR20: The user can change their email. The new address must be confirmed with a code first.
 - FR23: The user can change their password while logged in.
+- FR24: The user can choose a light, dark or system theme and one of four accent colours, saved per user.
 
 **GitHub connection**
 - FR7: The user can connect their GitHub account in settings.
@@ -36,6 +37,11 @@
 - FR16: The user can view a follower growth chart.
 - FR17: The user can view repo traffic history (views, clones, referrers) beyond GitHub's 14 days.
 
+**Public pages**
+- FR25: Logged-out visitors see a landing page with the features, privacy facts and common questions.
+- FR26: Every page has a footer with its links, the version and the theme switch. Unknown addresses show a 404 page.
+- FR27: After a refresh the user sees what changed, when the last check ran and when the next one is.
+
 ## Non-functional
 
 - NFR1 (Security): Passwords shall be stored hashed, never in plain text.
@@ -46,6 +52,7 @@
 - NFR5 (Reliability): If GitHub data can't load, the user shall see a clear error message and when the data was last updated.
 - NFR6 (Limits): The system shall stay under GitHub's 5,000 requests/hr limit per user, and pause checks when close to it.
 - NFR7 (Privacy): The system shall only request the GitHub permissions it needs.
+- NFR10 (Accessibility): Text shall have a contrast of at least 4.5:1 in every theme and accent.
 - NFR8 (Privacy): Users can delete their account, which deletes all their data.
 
 ## User stories

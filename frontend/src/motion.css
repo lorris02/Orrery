@@ -1,0 +1,8 @@
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before,
+  :root *::after {
+    transition: none;
+    animation: none;
+  }
+}

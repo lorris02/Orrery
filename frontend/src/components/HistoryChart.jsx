@@ -16,7 +16,7 @@ import ChartTable from './ChartTable.jsx'
 const HEIGHT = 220
 const FEW_POINTS = 14
 const MARGIN = { top: 8, right: 16, bottom: 0, left: 0 }
-const DOT = { r: 3, fill: COLORS.soft, stroke: 'none' }
+const DOT = { r: 3, fill: COLORS.grey, stroke: 'none' }
 
 function HistoryChart({ name, days, marked }) {
   const points = days.map((day) => ({ time: Date.parse(day.date), value: day.value }))
@@ -58,19 +58,19 @@ function HistoryChart({ name, days, marked }) {
             dataKey="value"
             name={name}
             type="linear"
-            stroke={COLORS.soft}
+            stroke={COLORS.grey}
             strokeWidth={2}
             dot={points.length <= FEW_POINTS && DOT}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
-          {point && <ReferenceLine x={point.time} stroke={COLORS.apricot} />}
+          {point && <ReferenceLine x={point.time} stroke={COLORS.accent} />}
           {point && (
             <ReferenceDot
               x={point.time}
               y={point.value}
               r={6}
-              fill={COLORS.apricot}
+              fill={COLORS.accent}
               stroke="none"
             />
           )}

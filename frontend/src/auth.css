@@ -1,3 +1,9 @@
+.auth {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
 .auth__intro {
   padding: 1.25rem 1rem;
   background: var(--side);
@@ -70,9 +76,12 @@
 
 @media (width >= 60rem) {
   .auth {
-    display: grid;
+    grid-template-rows: 1fr auto;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    min-height: 100dvh;
+  }
+
+  .auth .footer {
+    grid-column: 1 / -1;
   }
 
   .auth__intro,

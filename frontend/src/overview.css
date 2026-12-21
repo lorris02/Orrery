@@ -136,7 +136,7 @@
 }
 
 .change[aria-current='true'] .glyph {
-  background: #454a55;
+  background: var(--press);
 }
 
 .change:focus-visible {
@@ -179,7 +179,7 @@
   width: 0.5rem;
   height: 0.5rem;
   margin-right: 0.5rem;
-  background: var(--apricot);
+  background: var(--mark);
   border-radius: 50%;
 }
 
@@ -207,13 +207,12 @@
   .inbox {
     display: grid;
     grid-template-columns: 19.5rem minmax(0, 1fr);
-    height: calc(100dvh - var(--topbar));
+    min-height: 100%;
   }
 
   .inbox__list,
   .inbox__detail {
     min-width: 0;
-    overflow-y: auto;
   }
 
   .inbox__list {
@@ -226,6 +225,9 @@
   }
 
   .inbox__detail {
+    position: sticky;
+    top: var(--topbar);
+    align-self: start;
     padding: 2rem clamp(1.25rem, 3.5vw, 3.5rem);
   }
 

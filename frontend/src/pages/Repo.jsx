@@ -3,6 +3,7 @@ import { GitFork, Star } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { getRepo, getRepoTraffic, getStarHistory } from '../api.js'
 import ChartSection from '../components/ChartSection.jsx'
+import ExternalLink from '../components/ExternalLink.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import Readme from '../components/Readme.jsx'
@@ -114,9 +115,9 @@ function Repo() {
     <article className="page">
       <header className="page__header">
         <h1 className="page__title">{repo.name}</h1>
-        <a className="button button--secondary" href={repo.url}>
+        <ExternalLink className="button button--secondary" href={repo.url}>
           View on GitHub
-        </a>
+        </ExternalLink>
       </header>
       {repo.description && <p>{repo.description}</p>}
       <ul className="facts">

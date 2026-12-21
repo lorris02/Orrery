@@ -174,7 +174,7 @@ function Wall({ saved }) {
           <li className="wall__key">
             <span className="wall__sample wall__day--none" /> Not saved
           </li>
-          <li className="wall__key">Brighter means more views</li>
+          <li className="wall__key">Stronger color means more views</li>
         </ul>
       </div>
       <Readout
