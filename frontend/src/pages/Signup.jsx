@@ -7,6 +7,7 @@ import Field from '../components/Field.jsx'
 const ERROR_TEXT = {
   409: 'An account with this email already exists.',
   422: 'Enter a valid email and a password of 8 to 128 characters.',
+  429: 'Too many sign-ups from your network. Try again in an hour.',
   503: "We couldn't send the confirmation email. Please try again later.",
 }
 

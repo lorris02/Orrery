@@ -2,10 +2,10 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.models import User
-from app.ratelimit import allow_attempt, clear_attempts
+from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import verify_password
 from app.services import github
-from app.services.errors import TooManyAttemptsError
+from app.services.errors import ServerBusyError, TooManyAttemptsError
 
 
 class WrongPasswordError(Exception):
@@ -17,7 +17,12 @@ def delete_account(db: Session, user: User, password: str) -> None:
     attempts_key = f"login_fail:{user.email}"
     if not allow_attempt(attempts_key):
         raise TooManyAttemptsError
-    if not verify_password(password, user.password_hash):
+    try:
+        matches, _ = verify_password(password, user.password_hash)
+    except ServerBusyError:
+        give_back_attempt(attempts_key)
+        raise
+    if not matches:
         raise WrongPasswordError
     clear_attempts(attempts_key)
 

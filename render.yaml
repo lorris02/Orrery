@@ -15,6 +15,8 @@ services:
         value: 3.11.9
       - key: RUN_WORKER
         value: "true"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: COOKIE_SECURE
         value: "true"
       - key: SMTP_HOST
