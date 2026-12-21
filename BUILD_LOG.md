@@ -644,3 +644,26 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - `notifications.emailed_at` is no longer used. The column stays, because removing it deletes data.
 
 **Packages added:** none.
+
+## Task 28 — Nightly encrypted backup
+**Added:** a nightly copy of the database, encrypted and uploaded to Cloudflare R2, and a script that puts one back.
+**Files:** `scripts/backup.sh`, `scripts/restore.sh`, `.github/workflows/backup.yml`, `frontend/src/components/DeleteAccount.jsx`, `docs/system-design.md`.
+
+**Checks:** a migrated database with 500 fake users was copied, encrypted and restored into an empty one. Every row came back. The only difference was how Postgres spells the CHECK rules, which mean the same. A wrong passphrase, a database that isn't empty and an unreachable database are all refused, without showing the address. `npm run lint` is clean.
+
+**Not tested yet:** the upload to R2 itself, because the bucket doesn't exist. The test used a stand-in. The workflow must be run once by hand after the setup, and one real copy restored before launch.
+
+**Key decisions**
+- Error details are hidden, because the logs of a public repo are public.
+- The copy is checked for the users table before it is uploaded, so an empty file doesn't count as a backup.
+- The bucket deletes copies after 14 days by itself. The workflow never deletes anything.
+- Copying runs in the `postgres:17` image, because GitHub's machines can have an older version than Neon.
+
+**Values needed:** GitHub secrets `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and the GitHub variable `R2_BUCKET`. None of them go in `.env`.
+
+**To restore:** download a file from the bucket, set `RESTORE_DATABASE_URL` and `BACKUP_PASSPHRASE`, and run `bash scripts/restore.sh <file>`.
+
+**Not sure about**
+- GitHub turns off schedules in public repos after 60 days without activity. The hourly checks and the backups would both stop. The uptime monitor on `/health/jobs` notices the first within 3 hours.
+
+**Packages added:** none.

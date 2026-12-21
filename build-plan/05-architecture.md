@@ -23,5 +23,6 @@ Everything runs on free plans. `render.yaml` describes both Render services.
 - **API:** Render free web service on `api.`. The Celery worker runs in a thread inside it (`RUN_WORKER=true`). It sleeps after 15 minutes without requests.
 - **Postgres:** Neon. **Redis:** Upstash. **Email:** Resend over SMTP on port 2587, because Render blocks 25, 465 and 587.
 - **Schedule:** GitHub Actions replaces Celery Beat. Once an hour it wakes the API, then calls `POST /jobs/run` with a secret header. The app itself knows what is due (`scheduled_work`), so a missed run is caught up by the next one.
+- **Backup:** GitHub Actions copies the database every night, encrypts it and uploads it to a private Cloudflare R2 bucket, which deletes copies after 14 days. `scripts/restore.sh` puts one back into an empty database.
 
 Both subdomains share a parent domain, so the `samesite="lax"` cookie works. It wouldn't on two `onrender.com` addresses, which browsers treat as separate sites.
