@@ -1,12 +1,5 @@
-import { BookMarked, Inbox, Settings, User } from 'lucide-react'
 import { NavLink } from 'react-router'
-
-const PAGES = [
-  { path: '/', label: 'Overview', Icon: Inbox },
-  { path: '/repos', label: 'Repos', Icon: BookMarked },
-  { path: '/profile', label: 'Profile', Icon: User },
-  { path: '/settings', label: 'Settings', Icon: Settings },
-]
+import { PAGES } from '../places.js'
 
 function MainNav({ block, unread }) {
   return (

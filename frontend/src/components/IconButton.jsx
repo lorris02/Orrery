@@ -1,6 +1,6 @@
 import { useTooltip } from '../useTooltip.js'
 
-function IconButton({ label, children, ...props }) {
+function IconButton({ label, hint, side, children, ...props }) {
   const tooltip = useTooltip()
 
   return (
@@ -14,8 +14,8 @@ function IconButton({ label, children, ...props }) {
         {children}
       </button>
       {tooltip.open && (
-        <span className="tooltip" aria-hidden="true">
-          {label}
+        <span className={side ? `tooltip tooltip--${side}` : 'tooltip'} aria-hidden="true">
+          {label} {hint}
         </span>
       )}
     </span>

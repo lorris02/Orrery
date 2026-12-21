@@ -9,6 +9,7 @@ import { useRefresh } from '../useRefresh.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
 import { useStickyHeader } from '../useStickyHeader.js'
 import AvatarMenu from './AvatarMenu.jsx'
+import Commands from './Commands.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
 import MainNav from './MainNav.jsx'
@@ -49,6 +50,7 @@ function AppLayout() {
             <TimeAgo value={checkedAt} />
           </p>
         )}
+        <Commands repos={repos.data?.repos ?? []} />
         <AvatarMenu connection={connection.data} user={user.data} />
       </header>
       <div className="sidebar">

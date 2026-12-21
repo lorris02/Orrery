@@ -9,6 +9,7 @@ import {
   isOnGithub,
   toDateText,
 } from '../format.js'
+import { isInOverlay } from '../keys.js'
 import { useApi } from '../useApi.js'
 import IconButton from './IconButton.jsx'
 import LoadError from './LoadError.jsx'
@@ -91,7 +92,7 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
 
   useEffect(() => {
     function handleKey(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !isInOverlay(event)) onClose()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)

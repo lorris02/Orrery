@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ChartColumn } from 'lucide-react'
 import { Link } from 'react-router'
 import { formatDay, formatTime } from '../format.js'
+import { hasModifier, isInOverlay, isTyping } from '../keys.js'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import LoadError from './LoadError.jsx'
@@ -22,8 +23,7 @@ function useListKeys(list, onMarkRead) {
   useEffect(() => {
     function handleKey(event) {
       const { target, key } = event
-      if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (target.closest('input, select, textarea, .avatar-menu')) return
+      if (hasModifier(event) || isTyping(event) || isInOverlay(event)) return
       if (key === 'e') {
         onMarkRead()
         return
@@ -117,7 +117,8 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
       {withSummary && data?.notifications.length > 0 && (
         <p className="changes__keys">
           <kbd className="key">J</kbd> <kbd className="key">K</kbd> to move,{' '}
-          <kbd className="key">E</kbd> to mark as read
+          <kbd className="key">E</kbd> to mark as read,{' '}
+          <kbd className="key">?</kbd> for all shortcuts
         </p>
       )}
     </div>
