@@ -191,5 +191,5 @@ def _stop_tracking(db: Session, account_id: int) -> None:
             "Reconnect GitHub to keep tracking",
             "GitHub Tracker no longer has access to your GitHub account, so tracking has "
             "stopped. Your saved history is still there.\n\n"
-            f"Reconnect GitHub: {settings.frontend_url}/settings\n",
+            f"Reconnect GitHub: {settings.frontend_url}/settings/github\n",
         )

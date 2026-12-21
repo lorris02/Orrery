@@ -1,0 +1,86 @@
+import { Link, useOutletContext, useSearchParams } from 'react-router'
+import { API_URL } from '../api.js'
+import Avatar from './Avatar.jsx'
+import LoadError from './LoadError.jsx'
+import Loading from './Loading.jsx'
+
+const RESULT_TEXT = {
+  connected: 'GitHub is connected. Your repos are being imported.',
+  disconnected: 'GitHub is disconnected and its data is deleted.',
+  cancelled: 'Connecting GitHub was cancelled.',
+  failed: "GitHub couldn't be connected. Please try again.",
+  taken: 'That GitHub account is already connected to another user.',
+  different:
+    'That is a different GitHub account. To switch, disconnect the current one first. This deletes its saved data.',
+}
+
+const TRACKING_TEXT = {
+  daily:
+    'You have more than 5,000 followers, so new and lost followers are checked once a day. The total is updated every hour.',
+  count:
+    'You have more than 50,000 followers, so only the total is tracked, without names. It is updated every hour.',
+}
+
+function Connected({ connection }) {
+  const { username, name, avatar_url: avatarUrl, needs_reconnect: stopped } = connection
+
+  return (
+    <>
+      <div className="people__item">
+        <Avatar key={avatarUrl} name={name ?? username} url={avatarUrl} />
+        <p className="people__name">
+          <strong>{name ?? username}</strong>
+          <br />@{username}
+        </p>
+      </div>
+      <p>
+        {stopped
+          ? 'GitHub Tracker no longer has access to this account, so tracking has stopped. Your saved history is still here.'
+          : 'GitHub Tracker reads this account every hour. It can’t change anything in it.'}
+      </p>
+      {TRACKING_TEXT[connection.follower_tracking] && (
+        <p className="note">{TRACKING_TEXT[connection.follower_tracking]}</p>
+      )}
+      <a
+        className={stopped ? 'button' : 'button button--secondary'}
+        href={`${API_URL}/github/connect`}
+      >
+        Reconnect GitHub
+      </a>
+      <p className="settings__aside">
+        To remove this account and its data, go to the{' '}
+        <Link to="/settings/danger">danger zone</Link>.
+      </p>
+    </>
+  )
+}
+
+function GithubSettings() {
+  const { connection } = useOutletContext()
+  const { data, error, reload } = connection
+  const [searchParams] = useSearchParams()
+  const result = RESULT_TEXT[searchParams.get('github')]
+
+  return (
+    <section>
+      <h2 className="section__title">Connected GitHub</h2>
+      <div role="status">{result && <p className="notice">{result}</p>}</div>
+      {error && !data && <LoadError what="Your GitHub account" onRetry={reload} />}
+      {!data && !error && <Loading what="your GitHub account" size="list" />}
+      {data?.username && <Connected connection={data} />}
+      {data && !data.username && (
+        <>
+          <p>
+            Connect GitHub to track your followers, stars and traffic. The app only asks for
+            read-only access.
+          </p>
+          <a className="button" href={`${API_URL}/github/connect`}>
+            Connect GitHub
+          </a>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default GithubSettings

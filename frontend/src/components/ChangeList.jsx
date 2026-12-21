@@ -1,0 +1,122 @@
+import { useEffect, useRef } from 'react'
+import { ChartColumn } from 'lucide-react'
+import { Link } from 'react-router'
+import { formatDay, formatTime } from '../format.js'
+import ChangeMark from './ChangeMark.jsx'
+import ChangeText from './ChangeText.jsx'
+import LoadError from './LoadError.jsx'
+import Loading from './Loading.jsx'
+
+const STEPS = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }
+
+function groupByDay(items) {
+  const days = new Map()
+  items.forEach((item) => {
+    const day = formatDay(item.created_at)
+    days.set(day, [...(days.get(day) ?? []), item])
+  })
+  return [...days]
+}
+
+function useListKeys(list, onMarkRead) {
+  useEffect(() => {
+    function handleKey(event) {
+      const { target, key } = event
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (target.closest('input, select, textarea, .avatar-menu')) return
+      if (key === 'e') {
+        onMarkRead()
+        return
+      }
+      const inList = list.current.contains(target)
+      if (!(key in STEPS) || (key.startsWith('Arrow') && !inList)) return
+      event.preventDefault()
+      const rows = [...list.current.querySelectorAll('.change')]
+      const focused = rows.indexOf(document.activeElement)
+      const now = focused < 0 ? rows.findIndex((row) => row.hasAttribute('aria-current')) : focused
+      const next = rows[Math.min(rows.length - 1, Math.max(0, now + STEPS[key]))]
+      next?.click()
+      next?.focus()
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [list, onMarkRead])
+}
+
+function Row({ item, selected }) {
+  return (
+    <Link
+      className={item.read_at ? 'change' : 'change change--unread'}
+      to={`/?change=${item.id}`}
+      replace={selected !== null}
+      aria-current={item.id === selected ? 'true' : undefined}
+    >
+      <ChangeMark type={item.type} logins={item.data.logins} avatars={item.avatars} />
+      <span className="change__text">
+        <ChangeText type={item.type} data={item.data} />
+      </span>
+      <span className="change__when">
+        {!item.read_at && (
+          <span className="change__dot">
+            <span className="visually-hidden">Unread, </span>
+          </span>
+        )}
+        <time dateTime={item.created_at}>{formatTime(item.created_at)}</time>
+      </span>
+    </Link>
+  )
+}
+
+function ChangeList({ notifications, selected, withSummary }) {
+  const { data, error, reload, markRead, canShowMore, showMore } = notifications
+  const list = useRef(null)
+  const current = data?.notifications.find((item) => item.id === selected)
+  useListKeys(list, () => {
+    if (current && !current.read_at) markRead(current.id)
+  })
+
+  return (
+    <div className="changes" ref={list}>
+      {withSummary && (
+        <Link className="change" to="/" replace aria-current={current ? undefined : 'true'}>
+          <span className="glyph glyph--medium glyph--all">
+            <ChartColumn size={17} />
+          </span>
+          <span className="change__text">
+            <strong>All repos</strong>
+          </span>
+          <span className="change__when">90 days</span>
+        </Link>
+      )}
+      {error && !data && <LoadError what="Your changes" onRetry={reload} />}
+      {!data && !error && <Loading what="your changes" size="list" />}
+      {data?.notifications.length === 0 && (
+        <p className="changes__empty">
+          Nothing has changed yet. New followers, stars and forks show up here after the next hourly
+          check.
+        </p>
+      )}
+      {groupByDay(data?.notifications ?? []).map(([day, items]) => (
+        <section key={day}>
+          <h2 className="changes__day">{day}</h2>
+          {items.map((item) => (
+            <Row key={item.id} item={item} selected={current ? selected : null} />
+          ))}
+        </section>
+      ))}
+      {canShowMore && (
+        <button className="button button--secondary changes__more" type="button" onClick={showMore}>
+          Show older
+        </button>
+      )}
+      {withSummary && data?.notifications.length > 0 && (
+        <p className="changes__keys">
+          <kbd className="key">J</kbd> <kbd className="key">K</kbd> to move,{' '}
+          <kbd className="key">E</kbd> to mark as read
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default ChangeList

@@ -72,5 +72,5 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         f"Forks: {repo_events.get('fork', 0)} new\n"
         f"Traffic: {views} views, {clones} clones\n\n"
         f"{latest}"
-        f"Turn off emails: {app_settings.frontend_url}/settings\n",
+        f"Turn off emails: {app_settings.frontend_url}/settings/alerts\n",
     )

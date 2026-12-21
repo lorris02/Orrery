@@ -1,0 +1,279 @@
+.inbox__header {
+  padding: 1.25rem 1rem 0.5rem;
+}
+
+.inbox__header .page__title,
+.inbox__header .note {
+  margin: 0;
+}
+
+.detail {
+  padding: 0 1rem 2rem;
+}
+
+.detail > .section:first-child {
+  margin-top: 1rem;
+}
+
+.detail__back {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+  text-decoration: none;
+}
+
+.detail__title {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.625rem;
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.detail__title strong {
+  font-weight: 650;
+}
+
+.detail .actions {
+  margin: 1.25rem 0 0;
+}
+
+.detail > .loading {
+  margin-top: 2rem;
+}
+
+.app__main > .notice {
+  margin: 1rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+  margin: 2rem 0 0;
+}
+
+.figures__label,
+.figures__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--dim);
+}
+
+.figures__value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.changes {
+  margin: 2rem -0.5rem 0;
+}
+
+.changes > .loading,
+.changes > .state {
+  margin: 0 0.5rem;
+}
+
+.changes__day {
+  padding: 1rem 0.75rem 0.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 450;
+  color: var(--dim);
+}
+
+.changes__empty {
+  padding: 1rem 0.75rem;
+  margin: 0;
+  color: var(--dim);
+}
+
+.changes__more {
+  margin: 1rem 0.75rem;
+}
+
+.changes__keys {
+  display: none;
+}
+
+.key {
+  padding: 0.125rem 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--raise);
+  border-radius: 0.25rem;
+}
+
+.change {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.35;
+  color: var(--dim);
+  text-decoration: none;
+  border-radius: 0.625rem;
+}
+
+.change:hover {
+  --surface: var(--hover);
+
+  background: var(--hover);
+}
+
+.change[aria-current='true'] {
+  --surface: var(--raise);
+
+  background: var(--raise);
+}
+
+.change[aria-current='true'] .glyph {
+  background: #454a55;
+}
+
+.change:focus-visible {
+  outline-offset: -2px;
+}
+
+.change__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.change__text strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.change--unread {
+  color: var(--ink);
+}
+
+.change .avatar:not(:only-child) {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.change .avatar + .avatar {
+  margin-left: -0.75rem;
+}
+
+.change__when {
+  flex: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.change__dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  background: var(--apricot);
+  border-radius: 50%;
+}
+
+.people {
+  padding: 0;
+  margin: 0 0 0.75rem;
+  list-style: none;
+}
+
+.people__item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3.25rem;
+}
+
+.people__name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 48rem) {
+  .inbox {
+    display: grid;
+    grid-template-columns: 19.5rem minmax(0, 1fr);
+    height: calc(100dvh - var(--topbar));
+  }
+
+  .inbox__list,
+  .inbox__detail {
+    min-width: 0;
+    overflow-y: auto;
+  }
+
+  .inbox__list {
+    padding: 0 0.5rem;
+    border-right: 1px solid var(--line);
+  }
+
+  .inbox__header {
+    padding: 1.25rem 0.75rem 0.75rem;
+  }
+
+  .inbox__detail {
+    padding: 2rem clamp(1.25rem, 3.5vw, 3.5rem);
+  }
+
+  .changes {
+    margin: 0;
+  }
+
+  .detail {
+    max-width: 50rem;
+    padding: 0;
+    animation: settle 0.18s ease-out;
+  }
+
+  .detail > .section:first-child {
+    margin-top: 0;
+  }
+
+  .detail__title {
+    font-size: 1.875rem;
+  }
+}
+
+@media (width >= 68rem) {
+  .inbox {
+    grid-template-columns: 23rem minmax(0, 1fr);
+  }
+
+  .figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 48rem) and (hover: hover) {
+  .changes__keys {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    padding: 1.25rem 0.75rem 0.75rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--dim);
+    background: linear-gradient(transparent, var(--bg) 35%);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateX(0.375rem);
+  }
+}
