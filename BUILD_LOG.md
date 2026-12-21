@@ -101,3 +101,39 @@
 - The 409 tells anyone whether an email has an account. It's clearer for users, but a stricter design would hide it.
 - One new test was changed after its first run: its fake password was the word `short`, which also appears in the error type `too_short`. Only the fake value changed; the assertion is the same.
 - Manual testing left two fake users in the dev database: `task3@example.com` and `task3b@example.com`.
+
+## Task 4 — Email confirmation
+**Plan:** sign-up emails a 6-digit code over SMTP (Mailpit in development); `POST /auth/verify-email` checks it and marks the email verified. Codes are stored hashed in `auth_tokens`; wrong attempts are counted in Redis (`verify_fail:<email>`). The React verify page is part of task 5, so here the sign-up form only says a code was sent.
+**Files:** `docker-compose.yml`, `backend/.env.example`, `backend/requirements.txt`, `backend/app/` (`config.py`, `models.py`, `schemas.py`, `security.py`, `mailer.py`, `redis_client.py`, `ratelimit.py`, `services/auth.py`, `routers/auth.py`), one migration, `backend/tests/` (`conftest.py`, `test_verify_email.py`, `test_mailer.py`), `frontend/src/pages/Signup.jsx`.
+
+**Done.** Checks: pytest 28 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Ran the API with Mailpit: the code arrived by email, a wrong code got 400, the right one set `email_verified`, and using it again got 400. The new sign-up message wasn't checked in a browser; task 5 replaces that step with the verify page.
+
+**Each file's job**
+- `docker-compose.yml`: adds Mailpit (SMTP on 1025, inbox on 8025, local only).
+- `backend/app/mailer.py`: `send_email` over SMTP, with TLS and login when they're set.
+- `backend/app/redis_client.py`: the shared Redis connection.
+- `backend/app/ratelimit.py`: `allow_attempt` (5 per 15 minutes) and `clear_attempts`.
+- `backend/app/models.py`: adds `AuthToken`; its migration creates `auth_tokens`.
+- `backend/app/security.py`: adds `generate_code` and `hash_token`.
+- `backend/app/services/auth.py`: `sign_up` now creates and emails a code; `verify_email` checks it.
+- `backend/app/routers/auth.py`: `POST /auth/verify-email` (200, 400 for a bad code, 429 when blocked); sign-up returns 503 if the email can't be sent.
+- `backend/tests/test_verify_email.py`, `test_mailer.py`: the code rules and the SMTP steps. Emails are faked in tests.
+
+**Key decisions**
+- The account is saved only after the email is sent, so a mail failure doesn't leave an account nobody can confirm.
+- An unknown email and a wrong code get the same answer, so this endpoint doesn't reveal who has an account.
+- Attempts are counted before the code is checked, so parallel guesses can't get past the limit. The 15 minutes start at the first attempt.
+- Codes last 1 hour (the plan gives no time).
+- `email_verified` is stored here; login enforces it in task 5.
+- SMTP settings default to Mailpit, so development needs no new `.env` values.
+
+**Packages added**
+- redis 8.2.1.
+
+**New `.env` keys**
+- `REDIS_URL` is now required. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` are optional in development.
+
+**Not sure about**
+- The plan has no way to resend a code. If it expires, the account can't be confirmed and signing up again says the email is taken. This needs a decision, probably a resend endpoint.
+- `SMTP_TLS` means STARTTLS (usually port 587). A provider that only offers port 465 would need a small change.
+- Manual testing left one more fake user in the dev database (`task4-...@example.com`).

@@ -39,6 +39,15 @@ def db(migrated: Connection) -> Iterator[Session]:
         yield session
 
 
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
+    sent: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        "app.services.auth.send_email", lambda to, subject, body: sent.append((to, subject, body))
+    )
+    return sent
+
+
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
