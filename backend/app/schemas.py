@@ -55,6 +55,14 @@ class UserOut(BaseModel):
 
 class GithubConnectionOut(BaseModel):
     username: str | None = None
+    avatar_url: str | None = None
+    name: str | None = None
+    bio: str | None = None
+    location: str | None = None
+    company: str | None = None
+    website: str | None = None
+    github_created_at: datetime | None = None
+    checked_at: datetime | None = None
     needs_reconnect: bool = False
     follower_tracking: Literal["hourly", "daily", "count"] = "hourly"
 
@@ -71,6 +79,11 @@ class RepoOut(BaseModel):
     synced_at: datetime
 
 
+class RepoListItem(RepoOut):
+    # Views of the last 90 days, or None when no traffic was ever saved.
+    views: int | None = None
+
+
 class RepoDetailOut(RepoOut):
     url: str
     readme_html: str | None
@@ -78,7 +91,7 @@ class RepoDetailOut(RepoOut):
 
 class RepoListOut(BaseModel):
     import_status: Literal["idle", "running", "failed"]
-    repos: list[RepoOut]
+    repos: list[RepoListItem]
 
 
 class NotificationData(BaseModel):
@@ -102,6 +115,7 @@ class NotificationOut(BaseModel):
     id: int
     type: AlertType | Literal["summary", "more"]
     data: SummaryData | NotificationData
+    avatars: dict[str, str] = {}
     read_at: datetime | None
     created_at: datetime
 

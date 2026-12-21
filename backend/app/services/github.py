@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import httpx2
 from sqlalchemy import delete, select
@@ -66,6 +66,12 @@ class Profile:
     github_user_id: int
     username: str
     followers: int
+    name: str | None
+    bio: str | None
+    location: str | None
+    company: str | None
+    website: str | None
+    created_at: datetime | None
 
 
 @dataclass
@@ -136,7 +142,7 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
     elif account.github_user_id != profile.github_user_id:
         # Its saved history belongs to the other account.
         raise GithubAccountChangedError
-    account.username = profile.username
+    save_profile(account, profile)
     account.access_lost_at = None
     _store_tokens(account, tokens)
     try:
@@ -218,9 +224,52 @@ def get_profile(client: httpx2.Client, token: str) -> Profile:
             github_user_id=int(body["id"]),
             username=str(body["login"]),
             followers=int(body["followers"]),
+            name=_text(body.get("name")),
+            bio=_text(body.get("bio")),
+            location=_text(body.get("location")),
+            company=_text(body.get("company")),
+            website=_web_link(body.get("blog")),
+            created_at=(
+                datetime.fromisoformat(body["created_at"]) if body.get("created_at") else None
+            ),
         )
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
+
+
+def save_profile(account: GithubAccount, profile: Profile) -> None:
+    account.username = profile.username
+    account.name = profile.name
+    account.bio = profile.bio
+    account.location = profile.location
+    account.company = profile.company
+    account.website = profile.website
+    account.github_created_at = profile.created_at
+    account.checked_at = datetime.now(UTC)
+
+
+def avatar_url(github_user_id: int) -> str:
+    return f"https://avatars.githubusercontent.com/u/{github_user_id}?v=4"
+
+
+def _text(value: object) -> str | None:
+    return str(value or "").strip() or None
+
+
+def _web_link(value: object) -> str | None:
+    # GitHub accepts any text here, and the page turns it into a link.
+    text = _text(value)
+    if text is None:
+        return None
+    link = text if "://" in text else f"https://{text}"
+    try:
+        parts = urlsplit(link)
+        valid = parts.scheme in ("http", "https") and "." in (parts.hostname or "")
+        # Reading the port is what makes "javascript:..." fail.
+        _ = parts.port
+    except ValueError:
+        return None
+    return link if valid else None
 
 
 def list_followers(client: httpx2.Client, token: str, username: str) -> dict[int, str]:

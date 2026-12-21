@@ -701,3 +701,17 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The section links in Settings don't mark the current section. That would need code that follows scrolling.
 
 **Packages added:** `@fontsource-variable/atkinson-hyperlegible-next` (the font, served from our own site), `stylelint`, `stylelint-config-standard`, and `stylelint-config-recess-order` for the order of CSS properties.
+
+## Task 30 — GitHub details and avatars
+**Plan:** save name, bio, location, company, website and GitHub join date when GitHub is connected, refresh them at every check, and return them from `/github`. Notifications return an avatar link for every follower they name. The repo list returns the saved views.
+**Files:** `backend/app/models.py`, `schemas.py`, `services/github.py`, `services/checks.py`, `services/notifications.py`, `services/repos.py`, `routers/github.py`, `routers/notifications.py`, one migration, `backend/tests/test_profile.py`, `tests/fake_github.py`.
+
+**Checks:** 13 new tests; pytest 310 passed, ruff and mypy clean. The migration ran on the development database.
+**Key decisions**
+- The avatar link is built from the GitHub user id, not saved. It never goes out of date, and it works for accounts connected before this change.
+- The hourly check already read `/user` for the follower total, so refreshing the profile needs no extra request.
+- Notifications keep only names. The avatars are looked up in `follower_events` when they are read, so old notifications get them too.
+- The website field on GitHub accepts any text. Only `http` and `https` links are kept, so a `javascript:` link can't reach the page.
+- Views in the repo list are empty, not 0, when no traffic was ever saved.
+
+**Packages added:** none.

@@ -1,6 +1,6 @@
 # Build tasks
 
-Tasks 23 to 28 come from `docs/system-design.md`. Task 29 is the approved redesign. All are done before task 22.
+Tasks 23 to 28 come from `docs/system-design.md`. Tasks 29 to 32 are the redesign: task 32 replaces the look of task 29 and is split by page, so each page is checked on its own. All are done before task 22.
 
 The core loop is built first, so a working app exists by task 16. Tasks 17 to 20 are heavy extras that can move to v1.1. Each task is built, tested and committed in one sitting. Until webhooks (task 17), stars are checked hourly like followers.
 
@@ -35,4 +35,12 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 27 | Grouped notifications and one email a day | Design A5, A7 | 12 forks in a day show as one notification; a quick refollow shows nothing | Done |
 | 28 | Nightly encrypted backup to Cloudflare R2 | Design A10 | A copy is restored into an empty database | Done |
 | 29 | Redesign of every page, from the approved design plan | NFR5, US1 | Every page works at 360, 768 and 1280 px, by keyboard only, and passes an accessibility scan | Done |
+| 30 | GitHub details and avatars: read on connect, refreshed at every check | FR21, FR22 | `/github` returns the profile; notifications carry avatar links | Done |
+| 31 | Change email and password | FR20, FR23 | A new email works only after its code; a new password keeps this session and ends the others | To do |
+| 32a | Inbox design: menu, avatar menu, overview | NFR5, US1, FR22 | Changes and the 14-day point show on the overview | To do |
+| 32b | Inbox design: repos list | FR10 | Every repo with its saved views | To do |
+| 32c | Inbox design: repo page with the wall of days | FR10, FR15, FR17 | Green and apricot days match the saved traffic | To do |
+| 32d | Profile page | FR21 | Avatar, GitHub details and account dates show | To do |
+| 32e | Settings in four tabs | FR8, FR14, FR20, FR23, NFR8 | Email, password, alerts, GitHub and deletion all work | To do |
+| 32f | Inbox design: sign-up, login and code pages | FR1, FR3, FR6 | Every page uses the new design | To do |
 | 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

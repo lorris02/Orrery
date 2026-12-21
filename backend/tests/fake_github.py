@@ -36,6 +36,7 @@ class FakeGithub:
         self.readme_status = 200
         self.revoke_status = 204
         self.login = "octo-test"
+        self.profile: dict[str, object] = {}
         self.followers: list[str] = []
         self.followers_status = 200
         self.follower_ids: dict[str, int] = {}
@@ -70,7 +71,8 @@ class FakeGithub:
         if path == "/user":
             total = len(self.followers) if self.follower_total is None else self.follower_total
             return httpx2.Response(
-                200, json={"id": self.user_id, "login": self.login, "followers": total}
+                200,
+                json={"id": self.user_id, "login": self.login, "followers": total} | self.profile,
             )
         if self.api_status != 200:
             return httpx2.Response(self.api_status, json={})

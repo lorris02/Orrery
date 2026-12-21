@@ -14,7 +14,7 @@
 | POST | /auth/2fa/enable | Turn on 2FA | FR5 |
 | POST | /auth/password-reset | Email a reset code | FR6 |
 | POST | /auth/password-reset/confirm | Set a new password with the code | FR6 |
-| GET | /github | Connected GitHub username, if any | FR7 |
+| GET | /github | Connected GitHub account and its profile, if any | FR7, FR21 |
 | GET | /github/connect | Redirect to GitHub OAuth | FR7 |
 | GET | /github/callback | GitHub returns the user here | FR7 |
 | DELETE | /github | Disconnect and delete GitHub data | FR8 |
@@ -32,4 +32,7 @@
 | PATCH | /settings/notifications | Change alert settings | FR14, FR19 |
 | POST | /jobs/run | Start all work that is due, needs the `X-Cron-Secret` header | NFR4 |
 | GET | /health/jobs | 503 if no jobs ran in the last 3 hours | — |
+| POST | /account/email | Email a code to the new address, needs the password | FR20 |
+| POST | /account/email/confirm | Change the email with the code | FR20 |
+| POST | /account/password | Change the password, needs the current one | FR23 |
 | DELETE | /account | Delete the account and all data | NFR8 |

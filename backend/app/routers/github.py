@@ -29,6 +29,14 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
         return GithubConnectionOut()
     return GithubConnectionOut(
         username=account.username,
+        avatar_url=github.avatar_url(account.github_user_id),
+        name=account.name,
+        bio=account.bio,
+        location=account.location,
+        company=account.company,
+        website=account.website,
+        github_created_at=account.github_created_at,
+        checked_at=account.checked_at,
         needs_reconnect=account.access_lost_at is not None,
         follower_tracking=follower_tracking(last_follower_count(db, account.id) or 0),
     )
