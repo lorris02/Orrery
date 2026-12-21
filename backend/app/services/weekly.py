@@ -1,0 +1,67 @@
+from datetime import UTC, date, datetime, time, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import settings as app_settings
+from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily, User
+from app.services import alerts
+
+
+def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
+    account = db.get(GithubAccount, account_id)
+    if account is None or not alerts.get_settings(db, account.user_id).email_enabled:
+        return
+    # The last 7 full days: today is left out because it isn't over.
+    first = today - timedelta(days=7)
+    start, end = (datetime.combine(day, time(), UTC) for day in (first, today))
+
+    followers = {
+        kind: total
+        for kind, total in db.execute(
+            select(FollowerEvent.type, func.count())
+            .where(
+                FollowerEvent.github_account_id == account_id,
+                FollowerEvent.detected_at >= start,
+                FollowerEvent.detected_at < end,
+            )
+            .group_by(FollowerEvent.type)
+        )
+    }
+    stars = {
+        kind: total
+        for kind, total in db.execute(
+            select(RepoEvent.type, func.sum(RepoEvent.amount))
+            .join(Repo, Repo.id == RepoEvent.repo_id)
+            .where(
+                Repo.github_account_id == account_id,
+                RepoEvent.happened_at >= start,
+                RepoEvent.happened_at < end,
+            )
+            .group_by(RepoEvent.type)
+        )
+    }
+    views, clones = db.execute(
+        select(
+            func.coalesce(func.sum(TrafficDaily.views), 0),
+            func.coalesce(func.sum(TrafficDaily.clones), 0),
+        )
+        .join(Repo, Repo.id == TrafficDaily.repo_id)
+        .where(
+            Repo.github_account_id == account_id,
+            TrafficDaily.date >= first,
+            TrafficDaily.date < today,
+        )
+    ).one()
+
+    to = db.scalars(select(User.email).where(User.id == account.user_id)).one()
+    last = today - timedelta(days=1)
+    alerts.send_email(
+        to,
+        "Your weekly GitHub summary",
+        f"{first:%d %b %Y} to {last:%d %b %Y}\n\n"
+        f"Followers: {followers.get('follow', 0)} new, {followers.get('unfollow', 0)} lost\n"
+        f"Stars: {stars.get('star', 0)} new, {stars.get('unstar', 0)} lost\n"
+        f"Traffic: {views} views, {clones} clones\n\n"
+        f"Turn off emails: {app_settings.frontend_url}/settings\n",
+    )

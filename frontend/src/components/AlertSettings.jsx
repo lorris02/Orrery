@@ -82,7 +82,7 @@ function AlertSettings() {
                 checked={data.email_enabled}
                 onChange={(event) => save({ email_enabled: event.target.checked })}
               />
-              Email me these alerts too
+              Email me these alerts and a weekly summary
             </label>
           </fieldset>
         </form>

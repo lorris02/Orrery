@@ -1,4 +1,5 @@
 import logging
+from datetime import UTC, date, datetime
 
 from celery import Task
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from app.services.alerts import send_summary
 from app.services.checks import check_account
 from app.services.github import GithubRateLimitError
 from app.services.traffic import save_account_traffic
+from app.services.weekly import send_weekly_summary
 
 logger = logging.getLogger(__name__)
 
@@ -87,3 +89,19 @@ def send_all_summaries() -> None:
 def send_summary_job(user_id: int) -> None:
     with SessionLocal() as db:
         send_summary(db, user_id)
+
+
+@celery_app.task(base=RetryingTask)
+def send_all_weekly() -> None:
+    # Fixed here so a retry after midnight still covers the same week.
+    today = datetime.now(UTC).date().isoformat()
+    with SessionLocal() as db:
+        account_ids = db.scalars(select(GithubAccount.id)).all()
+    for account_id in account_ids:
+        send_weekly_job.delay(account_id, today)
+
+
+@celery_app.task(base=RetryingTask)
+def send_weekly_job(account_id: int, today: str) -> None:
+    with SessionLocal() as db:
+        send_weekly_summary(db, account_id, date.fromisoformat(today))
