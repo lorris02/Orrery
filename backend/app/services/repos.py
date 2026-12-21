@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
-from app.models import GithubAccount, Repo, RepoEvent, User
+from app.models import GithubAccount, Notification, Repo, RepoEvent, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
 from app.services import github
@@ -124,12 +124,15 @@ def save_repos(
             db.add(repo)
             new_repos.append(repo)
         elif item.stars != repo.stars:
+            kind = "star" if item.stars > repo.stars else "unstar"
+            amount = abs(item.stars - repo.stars)
+            db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
             db.add(
-                RepoEvent(
-                    repo_id=repo.id,
-                    type="star" if item.stars > repo.stars else "unstar",
-                    amount=abs(item.stars - repo.stars),
-                    happened_at=now,
+                Notification(
+                    user_id=account.user_id,
+                    type=kind,
+                    data={"repo_id": repo.id, "repo": item.name, "amount": amount},
+                    created_at=now,
                 )
             )
         repo.github_account_id = account.id

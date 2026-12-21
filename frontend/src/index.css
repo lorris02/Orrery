@@ -20,7 +20,7 @@ body {
 }
 
 .page--wide {
-  max-width: 56rem;
+  max-width: 72rem;
 }
 
 .page__home {
@@ -230,4 +230,75 @@ a:focus-visible {
 .readme td {
   padding: 0.375rem 0.75rem;
   border: 1px solid #d1d9e0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.notifications__count {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: #59636e;
+}
+
+.notifications__list {
+  max-height: 32rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notifications__item {
+  padding: 0.75rem;
+  border-top: 1px solid #d1d9e0;
+  overflow-wrap: anywhere;
+}
+
+.notifications__item--unread {
+  border-left: 3px solid #0969da;
+  background: #f0f6fc;
+}
+
+.notifications__message {
+  margin: 0;
+}
+
+.notifications__item--unread .notifications__message {
+  font-weight: 600;
+}
+
+.notifications__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: #59636e;
+}
+
+.notifications__read {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  color: #0550ae;
+  background: none;
+  cursor: pointer;
+}
+
+.notifications__read:focus-visible {
+  outline: 2px solid #0969da;
+  outline-offset: 2px;
 }
