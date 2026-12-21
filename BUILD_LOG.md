@@ -211,7 +211,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Plan:** `GET /github/connect` sends the user to GitHub, `GET /github/callback` saves their account with encrypted tokens, `GET /github` returns the username for a new React settings page. Uses a GitHub App instead of an OAuth App, because its permissions can be read-only (NFR7) and task 17 needs one.
 **Files:** `backend/app/` (`config.py`, `security.py`, `models.py`, `schemas.py`, `deps.py`, `main.py`, `services/github.py`, `routers/github.py`), one migration, `backend/tests/test_github_connect.py`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `backend/.env.example`, `frontend/src/` (`App.jsx`, `api.js`, `index.css`, `pages/Settings.jsx`, `pages/Home.jsx`), plan files 06, 07 and 09.
 
-**Status: built, not merged.** Checks: pytest 75 passed, ruff, mypy, `npm run lint` and `npm run build` clean. The running app redirects to GitHub's authorize page and refuses a made-up state. Still to do: connect a real GitHub account in the browser, check the stored token is unreadable, then mark Done and merge.
+**Done.** Checks: pytest 75 passed, ruff, mypy, `npm run lint` and `npm run build` clean. A real GitHub account was connected in the browser by the project owner; both stored tokens are encrypted, with no readable GitHub token in the table.
 
 **Each file's job**
 - `backend/app/services/github.py`: starts the connection, swaps GitHub's code for tokens, reads the profile and saves the account.
