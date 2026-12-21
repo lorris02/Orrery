@@ -425,3 +425,24 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - There is no switch for forks, because fork alerts (FR12) only arrive with task 17, which is a v1.1 candidate. The hourly check could count new forks the way it counts stars.
 - Summaries go out at a fixed UTC time, because the app doesn't store time zones.
+
+## Task 15 — Weekly summary email
+**Plan:** every Monday, email each user with a connected account and email turned on: followers gained and lost, stars gained and lost, and views and clones for the last 7 full days.
+**Files:** `backend/app/` (`celery_app.py`, `jobs.py`, `services/weekly.py`), `backend/tests/` (`conftest.py`, `test_weekly.py`), `frontend/src/components/AlertSettings.jsx`.
+
+**Done.** Checks: pytest 175 passed, ruff, mypy, `npm run lint` and `npm run build` clean. The real worker delivered weekly emails to Mailpit, and the numbers matched the database.
+
+**Each file's job**
+- `backend/app/services/weekly.py`: adds up the week and queues the email.
+- `backend/app/jobs.py`, `celery_app.py`: every Monday at 12:20 UTC, one job per account.
+- `frontend/src/components/AlertSettings.jsx`: the email switch now names the weekly summary too.
+
+**Key decisions**
+- The week is the last 7 full days in UTC, so consecutive emails never overlap or leave a gap.
+- A quiet week still gets an email, so the user knows tracking works.
+- The email switch in Settings also turns this email off. Alert type switches don't change it, because it is a report and not an alert.
+
+**Packages added:** none.
+
+**Not sure about**
+- Traffic for the last day can be a little low, because it is read at 02:30 UTC and GitHub may still be counting.
