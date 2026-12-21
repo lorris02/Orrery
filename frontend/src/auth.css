@@ -51,6 +51,10 @@
   margin-bottom: 1.25rem;
 }
 
+.auth-form__terms {
+  margin: 0;
+}
+
 .auth-form__footer {
   display: grid;
   gap: 0.75rem;
