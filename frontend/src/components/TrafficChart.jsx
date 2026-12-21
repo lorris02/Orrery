@@ -217,7 +217,7 @@ function TrafficChart({ name, days, marked, onSelect }) {
             {gone === 1 ? 'is' : 'are'} gone from GitHub and saved only here.
           </>
         ) : (
-          `GitHub deletes each day after ${GITHUB_DAYS} days. From then on, it is saved only here.`
+          `GitHub deletes each day after ${GITHUB_DAYS} days. From then on, it’s saved only here.`
         )}
       </p>
       <ChartTable name={name} points={saved} />

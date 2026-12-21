@@ -14,7 +14,7 @@ const RESEND_TEXT = {
   202: 'If this account still needs confirming, a new code is on its way.',
   422: 'Enter your email first.',
   429: 'Too many codes requested. Try again in 15 minutes.',
-  503: "We couldn't send the email. Please try again later.",
+  503: 'We couldn’t send the email. Try again later.',
 }
 
 function Verify() {
@@ -29,9 +29,9 @@ function Verify() {
     setResending(true)
     try {
       const response = await resendCode(email)
-      setNotice(RESEND_TEXT[response.status] ?? 'Something went wrong. Please try again.')
+      setNotice(RESEND_TEXT[response.status] ?? 'Something went wrong. Try again.')
     } catch {
-      setNotice("Can't reach the server. Please try again.")
+      setNotice('Can’t reach the server. Try again.')
     } finally {
       setResending(false)
     }

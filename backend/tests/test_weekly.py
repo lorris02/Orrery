@@ -76,7 +76,7 @@ def test_weekly_email_has_followers_stars_and_traffic(
     [(to, subject, body)] = outbox
     assert to == logged_in
     assert "weekly" in subject.lower()
-    assert "14 Dec 2026 to 20 Dec 2026" in body
+    assert "Dec 14 to Dec 20, 2026" in body
     assert "Followers: 2 new, 1 lost" in body
     assert "Stars: 5 new, 4 lost" in body
     assert "Forks: 2 new" in body

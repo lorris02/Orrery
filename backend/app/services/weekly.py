@@ -66,7 +66,7 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         account.user_id,
         "weekly",
         "Your weekly GitHub summary",
-        f"{first:%d %b %Y} to {last:%d %b %Y}\n\n"
+        f"{first:%b} {first.day} to {last:%b} {last.day}, {last.year}\n\n"
         f"Followers: {followers.get('follow', 0)} new, {followers.get('unfollow', 0)} lost\n"
         f"Stars: {repo_events.get('star', 0)} new, {repo_events.get('unstar', 0)} lost\n"
         f"Forks: {repo_events.get('fork', 0)} new\n"

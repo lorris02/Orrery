@@ -10,7 +10,7 @@ const ERROR_TEXT = {
   403: 'Confirm your email before logging in.',
   422: 'Enter a valid email and password.',
   429: 'Too many attempts. Try again in 15 minutes.',
-  503: 'The server is busy. Please try again in a moment.',
+  503: 'The server is busy. Try again in a moment.',
 }
 
 function Login() {
@@ -40,7 +40,7 @@ function Login() {
             </Link>
           </p>
           <p>
-            New here? <Link to="/signup">Create an account</Link>
+            New here? <Link to="/signup">Sign up</Link>
           </p>
           <p>
             Need to confirm your email?{' '}

@@ -8,8 +8,8 @@ import Loading from './Loading.jsx'
 
 const EMAIL_ERROR = {
   409: 'That email is already used by an account.',
-  422: 'Enter a valid email that is not your current one.',
-  503: "We couldn't send the email. Please try again later.",
+  422: 'Enter a valid email that isn’t your current one.',
+  503: 'We couldn’t send the email. Try again later.',
 }
 
 const CODE_ERROR = {

@@ -8,7 +8,7 @@ const ERROR_TEXT = {
   409: 'An account with this email already exists.',
   422: 'Enter a valid email and a password of 12 to 128 characters.',
   429: 'Too many sign-ups from your network. Try again in an hour.',
-  503: "We couldn't send the confirmation email. Please try again later.",
+  503: 'We couldn’t send the confirmation email. Try again later.',
 }
 
 function Signup() {
@@ -18,8 +18,8 @@ function Signup() {
 
   return (
     <AuthForm
-      title="Create an account"
-      submitLabel="Create account"
+      title="Sign up"
+      submitLabel="Sign up"
       errorText={ERROR_TEXT}
       onSubmit={() => signUp(email, password)}
       onSuccess={() =>

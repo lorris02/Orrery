@@ -88,7 +88,7 @@ function Privacy() {
         <Table rows={COMPANIES} />
         <p>The server is in the United States.</p>
 
-        <h2 className="section__title">How long it is kept</h2>
+        <h2 className="section__title">How long it’s kept</h2>
         <Table rows={KEPT} />
 
         <h2 className="section__title">Your choices</h2>

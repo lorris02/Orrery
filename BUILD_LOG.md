@@ -881,3 +881,14 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - Privacy and Terms need the owner's review. Privacy has no contact address yet, and it should have one before launch.
 - Privacy says the server is in the United States (Render, Virginia). The Neon and Upstash regions aren't chosen yet, so check the sentence at deploy.
 - Both pages promise an email before important changes. There is no tool to send one to everyone yet.
+
+## Task 33g — Texts
+
+**Plan:** read every text in the app and the emails against the Vercel and Microsoft writing guides and fix what breaks them. Touches the texts in `frontend/src` and the date in `weekly.py`.
+
+**Changed**
+- Curly quotes, contractions, commas in lists of three, no "please", American spelling.
+- "Sign up" is now the name everywhere. Before, the landing page said "Sign up" and the page itself "Create an account".
+- The weekly email writes dates like the app does: "Dec 14 to Dec 20, 2026". Its test expects the new form.
+
+**Left as it is:** the sign-up message for an email that already has an account, as decided in the audit. Error texts of the API that no page shows.

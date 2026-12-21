@@ -50,7 +50,7 @@ function RepoViews({ id, name, marked }) {
       marked={marked}
       error={error}
       onRetry={reload}
-      emptyText="No traffic saved for this repo yet. It is read once a day."
+      emptyText="No traffic saved for this repo yet. It’s read once a day."
     />
   )
 }

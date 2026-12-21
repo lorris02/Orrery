@@ -5,7 +5,7 @@ import { SERVER_ERROR } from '../useApi.js'
 const COMMON_ERRORS = {
   403: 'Wrong password.',
   429: 'Too many attempts. Try again in 15 minutes.',
-  503: 'The server is busy. Please try again in a moment.',
+  503: 'The server is busy. Try again in a moment.',
 }
 
 function AccountForm({ submitLabel, danger, errorText, onSubmit, onSuccess, onCancel, children }) {
