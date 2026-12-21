@@ -9,11 +9,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { COLORS, TICK, TOOLTIP, axisWidth } from '../chartStyle.js'
+import { COLORS, TICK, axisWidth } from '../chartStyle.js'
 import {
   DAY_MS,
   GITHUB_DAYS,
-  formatChartDate,
   formatChartDay,
   formatCount,
   formatLongDay,
@@ -21,6 +20,7 @@ import {
   startOfUtcDay,
 } from '../format.js'
 import { useMediaQuery } from '../useMediaQuery.js'
+import ChartTip from './ChartTip.jsx'
 import ChartTable from './ChartTable.jsx'
 import DrawIn from './DrawIn.jsx'
 
@@ -187,9 +187,8 @@ function TrafficChart({ name, days, marked, onSelect }) {
           />
           {(canHover || !onSelect) && (
             <Tooltip
-              {...TOOLTIP}
-              formatter={(value) => [formatNumber(value), name]}
-              labelFormatter={formatChartDate}
+              content={<ChartTip name={name} />}
+              isAnimationActive={false}
               cursor={{ fill: COLORS.raised }}
             />
           )}

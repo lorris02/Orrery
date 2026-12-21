@@ -12,17 +12,6 @@ export const COLORS = {
 
 export const TICK = { fill: COLORS.grey, fontSize: 13 }
 
-export const TOOLTIP = {
-  contentStyle: {
-    background: COLORS.raised,
-    border: `1px solid ${COLORS.line}`,
-    borderRadius: 8,
-  },
-  itemStyle: { color: COLORS.ink },
-  labelStyle: { color: COLORS.grey },
-  isAnimationActive: false,
-}
-
 const DIGIT_WIDTH = 9
 const AXIS_GAP = 10
 

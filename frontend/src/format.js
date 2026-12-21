@@ -25,6 +25,9 @@ const chartDayFormat = new Intl.DateTimeFormat(undefined, {
 })
 const chartMonthFormat = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
 const chartDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+const TIP_DAY = { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }
+const tipDayFormat = new Intl.DateTimeFormat(undefined, TIP_DAY)
+const tipOldDayFormat = new Intl.DateTimeFormat(undefined, { ...TIP_DAY, year: 'numeric' })
 
 export const formatNumber = (value) => value.toLocaleString()
 export const formatCount = (amount, word) =>
@@ -36,6 +39,10 @@ export const formatDayTitle = (time) => dayTitleFormat.format(time)
 export const formatChartDay = (time) => chartDayFormat.format(time)
 export const formatChartMonth = (time) => chartMonthFormat.format(time)
 export const formatChartDate = (time) => chartDateFormat.format(time)
+export const formatTipDay = (time) =>
+  new Date(time).getUTCFullYear() === new Date().getUTCFullYear()
+    ? tipDayFormat.format(time)
+    : tipOldDayFormat.format(time)
 export const startOfUtcDay = (time) => time - (time % DAY_MS)
 export const GITHUB_DAYS = 14
 export const isOnGithub = (time) => time > startOfUtcDay(Date.now()) - GITHUB_DAYS * DAY_MS
