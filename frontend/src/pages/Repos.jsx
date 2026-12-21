@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { getRepos, importRepos } from '../api.js'
+import { Link, useOutletContext } from 'react-router'
+import { importRepos } from '../api.js'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import { formatNumber } from '../format.js'
-import { SERVER_ERROR, useApi } from '../useApi.js'
+import { SERVER_ERROR } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 
 const POLL_MS = 2000
@@ -16,10 +16,13 @@ const IMPORT_ERROR = {
 
 function RepoTable({ repos }) {
   return (
-    <table className="table">
+    <table className="table table--rows">
       <thead>
         <tr>
           <th scope="col">Name</th>
+          <th className="table__number" scope="col">
+            Views<span className="visually-hidden"> in 90 days</span>
+          </th>
           <th className="table__number" scope="col">
             Stars
           </th>
@@ -38,6 +41,9 @@ function RepoTable({ repos }) {
               {repo.description && <p className="note">{repo.description}</p>}
               {repo.language && <p className="note">{repo.language}</p>}
             </td>
+            <td className="table__number">
+              {repo.views === null ? '–' : formatNumber(repo.views)}
+            </td>
             <td className="table__number">{formatNumber(repo.stars)}</td>
             <td className="table__number">{formatNumber(repo.forks)}</td>
           </tr>
@@ -48,10 +54,14 @@ function RepoTable({ repos }) {
 }
 
 function Repos() {
-  const { data, error, reload } = useApi(getRepos)
+  const { data, error, reload } = useOutletContext().repos
   const [importError, setImportError] = useState('')
   const running = data?.import_status === 'running'
   usePageTitle('Repos')
+
+  useEffect(() => {
+    reload()
+  }, [reload])
 
   useEffect(() => {
     if (!running) return undefined
@@ -71,7 +81,7 @@ function Repos() {
   }
 
   return (
-    <>
+    <div className="page">
       <header className="page__header">
         <h1 className="page__title">Repos</h1>
         <button
@@ -107,8 +117,9 @@ function Repos() {
           )}
         </p>
       )}
+      {data?.repos.length > 0 && <p className="note">Views are from the last 90 days.</p>}
       {data?.repos.length > 0 && <RepoTable repos={data.repos} />}
-    </>
+    </div>
   )
 }
 

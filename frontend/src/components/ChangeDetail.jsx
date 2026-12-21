@@ -1,0 +1,162 @@
+import { useCallback } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router'
+import { getFollowerHistory, getRepoTraffic } from '../api.js'
+import { daysAgo, formatDay, formatNumber, formatTime, startOfUtcDay } from '../format.js'
+import { useApi } from '../useApi.js'
+import Avatar from './Avatar.jsx'
+import ChangeMark from './ChangeMark.jsx'
+import ChangeText from './ChangeText.jsx'
+import ChartSection from './ChartSection.jsx'
+
+const CHART_DAYS = 90
+const profileUrl = (login) => `https://github.com/${encodeURIComponent(login)}`
+const valueOn = (days, time) => days?.find((day) => Date.parse(day.date) === time)?.value
+
+function FollowerHistory({ marked }) {
+  const { data, error, reload } = useApi(getFollowerHistory)
+  const days = data?.map((day) => ({ date: day.date, value: day.count }))
+  const total = valueOn(days, marked)
+
+  return (
+    <ChartSection
+      title="Followers"
+      note={total !== undefined && `${formatNumber(total)} on that day.`}
+      kind="history"
+      name="Followers"
+      days={days}
+      marked={marked}
+      error={error}
+      onRetry={reload}
+      emptyText="The first follower check runs within the hour."
+    />
+  )
+}
+
+function RepoViews({ id, name, marked }) {
+  const load = useCallback(() => getRepoTraffic(id, daysAgo(CHART_DAYS - 1)), [id])
+  const { data, error, reload } = useApi(load)
+  const days = data?.days.map((day) => ({ date: day.date, value: day.views }))
+  const total = valueOn(days, marked)
+
+  return (
+    <ChartSection
+      title={`Views of ${name}`}
+      note={total !== undefined && `${formatNumber(total)} on that day, shown in white.`}
+      kind="traffic"
+      name="Views"
+      days={days}
+      marked={marked}
+      error={error}
+      onRetry={reload}
+      emptyText="No traffic saved for this repo yet. It is read once a day."
+    />
+  )
+}
+
+function People({ type, data, avatars, username }) {
+  const others = data.amount - data.logins.length
+
+  return (
+    <section className="section">
+      <h2 className="section__title">{type === 'follow' ? 'New followers' : 'Who unfollowed'}</h2>
+      <ul className="people">
+        {data.logins.map((login) => (
+          <li className="people__item" key={login}>
+            <Avatar name={login} url={avatars[login]} />
+            <strong className="people__name">{login}</strong>
+            <a href={profileUrl(login)}>
+              GitHub profile<span className="visually-hidden"> of {login}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {others > 0 && (
+        <p>
+          And {formatNumber(others)} more.{' '}
+          {username && type === 'follow' && (
+            <a href={`${profileUrl(username)}?tab=followers`}>See all followers on GitHub</a>
+          )}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function SummaryChanges({ changes, avatars }) {
+  return (
+    <ul className="people">
+      {changes.map((change) => (
+        <li className="people__item" key={`${change.type} ${change.repo_id}`}>
+          <ChangeMark type={change.type} logins={change.logins} avatars={avatars} />
+          <span className="people__name">
+            <ChangeText type={change.type} data={change} />
+          </span>
+          {change.repo_id && (
+            <Link to={`/repos/${change.repo_id}`}>
+              Open repo<span className="visually-hidden"> {change.repo}</span>
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ChangeDetail({ item, username, onRead, onPhone, readError }) {
+  const { type, data, avatars } = item
+  const marked = startOfUtcDay(Date.parse(item.created_at))
+  const Title = onPhone ? 'h1' : 'h2'
+  const aboutPeople = type === 'follow' || type === 'unfollow'
+
+  return (
+    <article className="detail">
+      {onPhone && (
+        <Link className="detail__back" to="/">
+          <ArrowLeft size={18} /> Overview
+        </Link>
+      )}
+      <ChangeMark type={type} logins={data.logins} avatars={avatars} size="large" />
+      <header aria-live="polite">
+        <Title className="detail__title">
+          <ChangeText type={type} data={data} />
+        </Title>
+        <p className="note">
+          <time dateTime={item.created_at}>
+            {formatDay(item.created_at)} at {formatTime(item.created_at)}
+          </time>
+        </p>
+      </header>
+      {readError && (
+        <p className="error" role="alert">
+          {readError}
+        </p>
+      )}
+      <div className="actions">
+        {!item.read_at && (
+          <button className="button" type="button" onClick={() => onRead(item.id)}>
+            Mark as read
+          </button>
+        )}
+        {data.repo_id && (
+          <Link className="button button--secondary" to={`/repos/${data.repo_id}`}>
+            Open {data.repo}
+          </Link>
+        )}
+        {type === 'more' && (
+          <Link className="button button--secondary" to="/repos">
+            See all repos
+          </Link>
+        )}
+      </div>
+      {aboutPeople && data.logins.length > 0 && (
+        <People type={type} data={data} avatars={avatars} username={username} />
+      )}
+      {type === 'summary' && <SummaryChanges changes={data.changes} avatars={avatars} />}
+      {aboutPeople && <FollowerHistory marked={marked} />}
+      {data.repo_id && <RepoViews id={data.repo_id} name={data.repo} marked={marked} />}
+    </article>
+  )
+}
+
+export default ChangeDetail

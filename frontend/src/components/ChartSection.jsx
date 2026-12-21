@@ -5,7 +5,18 @@ import Loading from './Loading.jsx'
 const HistoryChart = lazy(() => import('./HistoryChart.jsx'))
 const TrafficChart = lazy(() => import('./TrafficChart.jsx'))
 
-function ChartSection({ title, note, controls, kind, name, days, error, onRetry, emptyText }) {
+function ChartSection({
+  title,
+  note,
+  controls,
+  kind,
+  name,
+  days,
+  marked,
+  error,
+  onRetry,
+  emptyText,
+}) {
   const Chart = kind === 'traffic' ? TrafficChart : HistoryChart
 
   return (
@@ -20,7 +31,7 @@ function ChartSection({ title, note, controls, kind, name, days, error, onRetry,
       {days?.length === 0 && <p className="section__empty">{emptyText}</p>}
       {days?.length > 0 && (
         <Suspense fallback={<Loading what={title} size="chart" />}>
-          <Chart name={name} days={days} />
+          <Chart name={name} days={days} marked={marked} />
         </Suspense>
       )}
     </section>

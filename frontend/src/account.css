@@ -1,0 +1,81 @@
+.settings__nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.settings__link {
+  padding: 0.625rem 0;
+}
+
+.settings__section {
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings__section:first-child {
+  margin-top: 0.5rem;
+}
+
+.option-group {
+  padding: 0;
+  margin: 0 0 1.25rem;
+  border: 0;
+}
+
+.option-group__title {
+  padding: 0;
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.option__label {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.option__input {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+.option__saved {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.delete-account .form {
+  max-width: 24rem;
+}
+
+@media (width >= 40rem) {
+  .settings {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .settings__nav {
+    position: sticky;
+    top: calc(var(--header-height) + 1rem);
+    flex-direction: column;
+    align-self: start;
+  }
+
+  .settings__section:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}

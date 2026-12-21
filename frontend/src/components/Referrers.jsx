@@ -1,12 +1,14 @@
 import { formatNumber } from '../format.js'
 
 function Referrers({ items }) {
+  if (!items) return null
+
   return (
     <section className="section">
       <h2 className="section__title">Where visitors come from</h2>
       <p className="note">GitHub&apos;s totals for the 14 days before the last reading.</p>
-      {items?.length === 0 && <p className="section__empty">No sites saved for these days.</p>}
-      {items?.length > 0 && (
+      {items.length === 0 && <p className="section__empty">No sites saved for these days.</p>}
+      {items.length > 0 && (
         <table className="table">
           <thead>
             <tr>

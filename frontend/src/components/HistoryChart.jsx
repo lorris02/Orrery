@@ -1,15 +1,26 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { COLORS, TICK, TOOLTIP } from '../chartStyle.js'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceDot,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { COLORS, TICK, TOOLTIP, axisWidth } from '../chartStyle.js'
 import { formatChartDate, formatChartDay, formatNumber } from '../format.js'
 import ChartTable from './ChartTable.jsx'
 
 const HEIGHT = 220
 const FEW_POINTS = 14
 const MARGIN = { top: 8, right: 16, bottom: 0, left: 0 }
-const DOT = { r: 4, fill: COLORS.petrol, stroke: '#fff' }
+const DOT = { r: 3, fill: COLORS.soft, stroke: 'none' }
 
-function HistoryChart({ name, days }) {
+function HistoryChart({ name, days, marked }) {
   const points = days.map((day) => ({ time: Date.parse(day.date), value: day.value }))
+  const point = points.find((item) => item.time === marked)
 
   return (
     <>
@@ -29,7 +40,7 @@ function HistoryChart({ name, days }) {
             axisLine={{ stroke: COLORS.line }}
           />
           <YAxis
-            width="auto"
+            width={axisWidth(points.map((item) => item.value))}
             allowDecimals={false}
             domain={['auto', 'auto']}
             tickFormatter={formatNumber}
@@ -47,12 +58,22 @@ function HistoryChart({ name, days }) {
             dataKey="value"
             name={name}
             type="linear"
-            stroke={COLORS.petrol}
+            stroke={COLORS.soft}
             strokeWidth={2}
             dot={points.length <= FEW_POINTS && DOT}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
+          {point && <ReferenceLine x={point.time} stroke={COLORS.apricot} />}
+          {point && (
+            <ReferenceDot
+              x={point.time}
+              y={point.value}
+              r={6}
+              fill={COLORS.apricot}
+              stroke="none"
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
       <ChartTable name={name} points={points} />

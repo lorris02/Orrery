@@ -731,3 +731,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - `tests/conftest.py` changed only so the fake outbox knows the new address field.
 
 **Packages added:** none.
+
+## Task 32 — Inbox design
+**Plan:** build direction A (Inbox) page by page, with the wall of days from direction B on the repo page. Dark graphite, apricot and the Onest font. One colour rule everywhere: apricot is kept only here, green is still on GitHub.
+**Files:** all of `frontend/src/`. The one stylesheet is split by page into `index.css` (variables and shared parts), `layout.css`, `overview.css`, `repo.css`, `account.css` and `auth.css`.

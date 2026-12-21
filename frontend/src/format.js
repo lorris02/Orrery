@@ -5,30 +5,40 @@ export const DAY_MS = 24 * HOUR_MS
 const clockFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 const weekdayFormat = new Intl.DateTimeFormat('en', { weekday: 'long' })
 const mediumFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const longDayFormat = new Intl.DateTimeFormat('en', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 const agoFormat = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 const chartDayFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })
+const chartMonthFormat = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
 const chartDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
 
 export const formatNumber = (value) => value.toLocaleString()
+export const formatCount = (amount, word) =>
+  `${formatNumber(amount)} ${word}${amount === 1 ? '' : 's'}`
+export const formatDate = (value) => mediumFormat.format(new Date(value))
+export const formatTime = (value) => clockFormat.format(new Date(value))
+export const formatLongDay = (time) => longDayFormat.format(time)
 export const formatChartDay = (time) => chartDayFormat.format(time)
+export const formatChartMonth = (time) => chartMonthFormat.format(time)
 export const formatChartDate = (time) => chartDateFormat.format(time)
 export const startOfUtcDay = (time) => time - (time % DAY_MS)
+export const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10)
 
-function dayName(date) {
-  const midnight = (value) => new Date(value).setHours(0, 0, 0, 0)
-  const daysAgo = Math.round((midnight(Date.now()) - midnight(date)) / DAY_MS)
-  if (daysAgo <= 0) return 'Today'
-  if (daysAgo === 1) return 'Yesterday'
-  return daysAgo < 7 ? weekdayFormat.format(date) : mediumFormat.format(date)
-}
-
-export function formatMoment(value) {
+export function formatDay(value) {
   const date = new Date(value)
-  return `${dayName(date)}, ${clockFormat.format(date)}`
+  const midnight = (value) => new Date(value).setHours(0, 0, 0, 0)
+  const passed = Math.round((midnight(Date.now()) - midnight(date)) / DAY_MS)
+  if (passed <= 0) return 'Today'
+  if (passed === 1) return 'Yesterday'
+  return passed < 7 ? weekdayFormat.format(date) : mediumFormat.format(date)
 }
 
 export function formatAgo(value) {

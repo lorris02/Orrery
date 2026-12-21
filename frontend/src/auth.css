@@ -1,0 +1,68 @@
+.auth__intro {
+  padding: 1.25rem 1rem;
+  background: var(--side);
+}
+
+.auth__brand {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.auth__promise {
+  display: none;
+}
+
+.auth__text {
+  margin: 0;
+}
+
+.auth__main {
+  padding: 2rem 1rem 3rem;
+}
+
+.auth-form {
+  max-width: 24rem;
+}
+
+.auth-form__footer {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 1.5rem;
+}
+
+.auth-form__footer p {
+  margin: 0;
+}
+
+@media (width >= 60rem) {
+  .auth {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 100vh;
+  }
+
+  .auth__intro,
+  .auth__main {
+    padding: 4rem;
+  }
+
+  .auth__brand {
+    margin-bottom: 4rem;
+    font-size: 1.125rem;
+  }
+
+  .auth__promise {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .auth__text {
+    max-width: 44ch;
+    font-size: 1.125rem;
+  }
+}

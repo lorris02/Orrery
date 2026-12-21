@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { GitFork, Star } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { getRepo, getRepoTraffic, getStarHistory } from '../api.js'
 import ChartSection from '../components/ChartSection.jsx'
@@ -7,7 +8,8 @@ import Loading from '../components/Loading.jsx'
 import Readme from '../components/Readme.jsx'
 import Referrers from '../components/Referrers.jsx'
 import TrafficSection from '../components/TrafficSection.jsx'
-import { DAY_MS, formatNumber } from '../format.js'
+import Wall from '../components/Wall.jsx'
+import { daysAgo, formatCount } from '../format.js'
 import { useApi } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 
@@ -17,8 +19,7 @@ const RANGES = [
   [365, 'Last year'],
 ]
 
-const firstDay = (days) => new Date(Date.now() - (days - 1) * DAY_MS).toISOString().slice(0, 10)
-const count = (amount, word) => `${formatNumber(amount)} ${word}${amount === 1 ? '' : 's'}`
+const LONGEST_RANGE = 365
 
 function RangeSelect({ value, onChange }) {
   return (
@@ -40,19 +41,34 @@ function RangeSelect({ value, onChange }) {
 function RepoHistory({ id }) {
   const [range, setRange] = useState(90)
   const loadStars = useCallback(() => getStarHistory(id), [id])
-  const loadTraffic = useCallback(() => getRepoTraffic(id, firstDay(range)), [id, range])
+  const loadTraffic = useCallback(() => getRepoTraffic(id, daysAgo(LONGEST_RANGE - 1)), [id])
   const stars = useApi(loadStars)
   const traffic = useApi(loadTraffic)
+  const [firstDay, setFirstDay] = useState(() => daysAgo(range - 1))
+  const saved = traffic.data?.days
+
+  function showRange(days) {
+    setRange(days)
+    setFirstDay(daysAgo(days - 1))
+  }
 
   return (
     <>
+      {saved?.length !== 0 && (
+        <section className="section">
+          <h2 className="section__title">Last 13 weeks</h2>
+          {traffic.error && !saved && <LoadError what="The days" onRetry={traffic.reload} />}
+          {!saved && !traffic.error && <Loading what="the days" size="chart" />}
+          {saved && <Wall saved={saved} />}
+        </section>
+      )}
       <TrafficSection
         title="Traffic"
-        days={traffic.data?.days}
+        days={saved?.filter((day) => day.date >= firstDay)}
         error={traffic.error}
         onRetry={traffic.reload}
         emptyText="No traffic saved for these days. It is read once a day, for repos the GitHub App is installed on."
-        controls={<RangeSelect value={range} onChange={setRange} />}
+        controls={<RangeSelect value={range} onChange={showRange} />}
       />
       <div className="columns">
         <ChartSection
@@ -78,7 +94,7 @@ function Repo() {
 
   if (!repo) {
     return (
-      <>
+      <div className="page">
         <h1 className="page__title">Repo</h1>
         {error === 'missing' && (
           <>
@@ -90,20 +106,28 @@ function Repo() {
         )}
         {error === 'failed' && <LoadError what="This repo" onRetry={reload} />}
         {!error && <Loading what="this repo" size="chart" />}
-      </>
+      </div>
     )
   }
 
-  const facts = [count(repo.stars, 'star'), count(repo.forks, 'fork'), repo.language]
-
   return (
-    <article>
+    <article className="page">
       <header className="page__header">
         <h1 className="page__title">{repo.name}</h1>
-        <a href={repo.url}>View on GitHub</a>
+        <a className="button button--secondary" href={repo.url}>
+          View on GitHub
+        </a>
       </header>
       {repo.description && <p>{repo.description}</p>}
-      <p className="note">{facts.filter(Boolean).join(', ')}</p>
+      <ul className="facts">
+        <li className="facts__item facts__item--star">
+          <Star size={16} /> {formatCount(repo.stars, 'star')}
+        </li>
+        <li className="facts__item">
+          <GitFork size={16} /> {formatCount(repo.forks, 'fork')}
+        </li>
+        {repo.language && <li className="facts__item">{repo.language}</li>}
+      </ul>
       <RepoHistory id={id} />
       <section className="section" aria-labelledby="readme-title">
         <h2 className="section__title" id="readme-title">

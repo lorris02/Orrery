@@ -1,116 +1,112 @@
-import { Link, useOutletContext } from 'react-router'
-import { API_URL, getDashboard, getFollowerHistory } from '../api.js'
-import ChartSection from '../components/ChartSection.jsx'
-import LoadError from '../components/LoadError.jsx'
+import { Link, useOutletContext, useSearchParams } from 'react-router'
+import { API_URL, getDashboard } from '../api.js'
+import ChangeDetail from '../components/ChangeDetail.jsx'
+import ChangeList from '../components/ChangeList.jsx'
 import Loading from '../components/Loading.jsx'
-import Notifications from '../components/Notifications.jsx'
-import TrafficSection from '../components/TrafficSection.jsx'
-import { formatAgo, formatNumber } from '../format.js'
+import Summary from '../components/Summary.jsx'
+import { formatCount } from '../format.js'
 import { useApi } from '../useApi.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
 
-const PHONE_DAYS = 40
-
-function weekChange(change) {
-  if (change === 0) return 'No change in 7 days'
-  return `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))} in 7 days`
-}
-
-function Figure({ label, value, note }) {
+function ConnectGithub() {
   return (
-    <div className="figures__item">
-      <dt className="figures__label">{label}</dt>
-      <dd className="figures__value">{value === null ? '–' : formatNumber(value)}</dd>
-      <dd className="figures__note">{note}</dd>
+    <div className="page">
+      <h1 className="page__title">Connect GitHub to start your history</h1>
+      <p>
+        GitHub deletes traffic after 14 days. Once it is connected, every day is saved here, along
+        with followers, stars and forks. The app only asks for read-only access.
+      </p>
+      <a className="button" href={`${API_URL}/github/connect`}>
+        Connect GitHub
+      </a>
     </div>
   )
 }
 
-function Figures({ data }) {
+function Reconnect() {
   return (
-    <dl className="figures">
-      <Figure label="Followers" value={data.followers} note={weekChange(data.followers_change)} />
-      <Figure label="Stars" value={data.stars} note={weekChange(data.stars_change)} />
-      <Figure label="Views" value={data.views} note="Last 14 days" />
-      <Figure label="Clones" value={data.clones} note="Last 14 days" />
-    </dl>
+    <section className="notice notice--action" aria-labelledby="stopped-title">
+      <h2 className="notice__title" id="stopped-title">
+        Tracking has stopped
+      </h2>
+      <p>
+        GitHub Tracker no longer has access to your GitHub account. Reconnect it to continue. Your
+        saved history is still here.
+      </p>
+      <Link className="button" to="/settings">
+        Go to Settings
+      </Link>
+    </section>
+  )
+}
+
+function Header({ data }) {
+  return (
+    <header className="inbox__header">
+      <h1 className="page__title">Overview</h1>
+      {data && (
+        <p className="note">
+          {data.followers !== null && `${formatCount(data.followers, 'follower')}, `}
+          {formatCount(data.stars, 'star')}
+        </p>
+      )}
+    </header>
   )
 }
 
 function Overview() {
-  const { data, error, reload } = useApi(getDashboard)
-  const followers = useApi(getFollowerHistory)
-  const notifications = useOutletContext()
-  const onPhone = useMediaQuery('(width < 40rem)')
+  const dashboard = useApi(getDashboard)
+  const { notifications, connection } = useOutletContext()
+  const [searchParams] = useSearchParams()
+  const onPhone = useMediaQuery('(width < 48rem)')
+  const selected = Number(searchParams.get('change')) || null
+  const item = notifications.data?.notifications.find((change) => change.id === selected)
+  const waiting = selected && !notifications.data && !notifications.error
+  const { data } = dashboard
   usePageTitle('Overview')
 
-  if (data && !data.connected) {
+  if (data && !data.connected) return <ConnectGithub />
+
+  const detail = item && (
+    <ChangeDetail
+      key={item.id}
+      item={item}
+      username={connection.data?.username}
+      onRead={notifications.markRead}
+      readError={notifications.readError}
+      onPhone={onPhone}
+    />
+  )
+
+  if (onPhone) {
+    if (waiting) return <Loading what="this change" size="chart" />
+    if (detail) return detail
     return (
       <>
-        <h1 className="page__title">Overview</h1>
-        <p>
-          Connect GitHub to start saving your followers, stars and traffic. The app only asks for
-          read-only access.
-        </p>
-        <a className="button" href={`${API_URL}/github/connect`}>
-          Connect GitHub
-        </a>
+        <Header data={data} />
+        {data?.needs_reconnect && <Reconnect />}
+        <Summary dashboard={dashboard}>
+          <ChangeList notifications={notifications} selected={null} />
+        </Summary>
       </>
     )
   }
-
   return (
-    <>
-      <header className="page__header">
-        <h1 className="page__title">Overview</h1>
-        {data?.updated_at && (
-          <p className="note">
-            Updated <time dateTime={data.updated_at}>{formatAgo(data.updated_at)}</time>
-          </p>
+    <div className="inbox">
+      <section className="inbox__list" aria-label="Changes">
+        <Header data={data} />
+        <ChangeList notifications={notifications} selected={selected} withSummary />
+      </section>
+      <section className="inbox__detail" aria-label="Details">
+        {data?.needs_reconnect && <Reconnect />}
+        {waiting ? (
+          <Loading what="this change" size="chart" />
+        ) : (
+          (detail ?? <Summary dashboard={dashboard} />)
         )}
-      </header>
-      {data?.needs_reconnect && (
-        <section className="notice notice--action" aria-labelledby="stopped-title">
-          <h2 className="notice__title" id="stopped-title">
-            Tracking has stopped
-          </h2>
-          <p>
-            GitHub Tracker no longer has access to your GitHub account. Reconnect it to continue.
-            Your saved history is still here.
-          </p>
-          <Link className="button" to="/settings">
-            Go to Settings
-          </Link>
-        </section>
-      )}
-      <div className="overview">
-        <div className="overview__main">
-          {error && !data ? (
-            <LoadError what="Your overview" onRetry={reload} />
-          ) : (
-            <>
-              {data ? <Figures data={data} /> : <Loading what="your numbers" size="figures" />}
-              <TrafficSection
-                title="Traffic, all repos"
-                days={onPhone ? data?.traffic.slice(-PHONE_DAYS) : data?.traffic}
-                emptyText="No traffic saved yet. It is read once a day, for repos the GitHub App is installed on."
-              />
-            </>
-          )}
-          <ChartSection
-            title="Follower growth"
-            kind="history"
-            name="Followers"
-            days={followers.data?.map((day) => ({ date: day.date, value: day.count }))}
-            error={followers.error}
-            onRetry={followers.reload}
-            emptyText="The first follower check runs within the hour."
-          />
-        </div>
-        <Notifications {...notifications} />
-      </div>
-    </>
+      </section>
+    </div>
   )
 }
 

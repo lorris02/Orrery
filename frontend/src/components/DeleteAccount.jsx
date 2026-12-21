@@ -71,11 +71,7 @@ function DeleteAccount() {
           </div>
         </form>
       ) : (
-        <button
-          className="button button--danger"
-          type="button"
-          onClick={() => setConfirming(true)}
-        >
+        <button className="button button--danger" type="button" onClick={() => setConfirming(true)}>
           Delete account
         </button>
       )}
