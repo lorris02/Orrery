@@ -22,6 +22,7 @@ import {
 } from '../format.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import ChartTable from './ChartTable.jsx'
+import DrawIn from './DrawIn.jsx'
 
 const HEIGHT = 280
 const LABEL_HEIGHT = 28
@@ -142,69 +143,71 @@ function TrafficChart({ name, days, marked, onSelect }) {
   const hasOlder = saved[0].time < windowStart
 
   const chart = (
-    <ResponsiveContainer width="100%" height={HEIGHT}>
-      <BarChart
-        data={points}
-        margin={MARGIN}
-        barCategoryGap="14%"
-        title={`${name} per day`}
-        accessibilityLayer={!onSelect}
-      >
-        <ReferenceArea
-          x1={windowStart}
-          x2={last}
-          ifOverflow="visible"
-          shape={({ x, y, width, height }) => (
-            <GithubWindow
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              plotStart={yAxisWidth}
-              hasOlder={hasOlder}
+    <DrawIn>
+      <ResponsiveContainer width="100%" height={HEIGHT}>
+        <BarChart
+          data={points}
+          margin={MARGIN}
+          barCategoryGap="14%"
+          title={`${name} per day`}
+          accessibilityLayer={!onSelect}
+        >
+          <ReferenceArea
+            x1={windowStart}
+            x2={last}
+            ifOverflow="visible"
+            shape={({ x, y, width, height }) => (
+              <GithubWindow
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                plotStart={yAxisWidth}
+                hasOlder={hasOlder}
+              />
+            )}
+          />
+          <CartesianGrid vertical={false} stroke={COLORS.line} />
+          <XAxis
+            dataKey="time"
+            interval="equidistantPreserveStart"
+            minTickGap={40}
+            tickFormatter={formatChartDay}
+            tick={TICK}
+            tickLine={false}
+            axisLine={{ stroke: COLORS.line }}
+          />
+          <YAxis
+            width={yAxisWidth}
+            allowDecimals={false}
+            tickFormatter={formatNumber}
+            tick={TICK}
+            tickLine={false}
+            axisLine={false}
+          />
+          {(canHover || !onSelect) && (
+            <Tooltip
+              {...TOOLTIP}
+              formatter={(value) => [formatNumber(value), name]}
+              labelFormatter={formatChartDate}
+              cursor={{ fill: COLORS.raised }}
             />
           )}
-        />
-        <CartesianGrid vertical={false} stroke={COLORS.line} />
-        <XAxis
-          dataKey="time"
-          interval="equidistantPreserveStart"
-          minTickGap={40}
-          tickFormatter={formatChartDay}
-          tick={TICK}
-          tickLine={false}
-          axisLine={{ stroke: COLORS.line }}
-        />
-        <YAxis
-          width={yAxisWidth}
-          allowDecimals={false}
-          tickFormatter={formatNumber}
-          tick={TICK}
-          tickLine={false}
-          axisLine={false}
-        />
-        {(canHover || !onSelect) && (
-          <Tooltip
-            {...TOOLTIP}
-            formatter={(value) => [formatNumber(value), name]}
-            labelFormatter={formatChartDate}
-            cursor={{ fill: COLORS.raised }}
-          />
-        )}
-        {GROUPS.map(([group, color]) => (
-          <Bar
-            key={group}
-            dataKey={group}
-            name={name}
-            stackId="day"
-            fill={color}
-            maxBarSize={24}
-            radius={[2, 2, 0, 0]}
-            isAnimationActive={false}
-          />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
+          {GROUPS.map(([group, color]) => (
+            <Bar
+              key={group}
+              dataKey={group}
+              name={name}
+              stackId="day"
+              fill={color}
+              maxBarSize={24}
+              radius={[2, 2, 0, 0]}
+              isAnimationActive={false}
+            />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </DrawIn>
   )
 
   return (
