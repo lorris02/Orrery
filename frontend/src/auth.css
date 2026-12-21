@@ -5,7 +5,7 @@
 }
 
 .auth__intro {
-  padding: 1.25rem 1rem;
+  padding: 1rem;
   background: var(--side);
 }
 
@@ -24,7 +24,7 @@
 }
 
 .auth__days {
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
 
 .auth__text {
@@ -59,7 +59,7 @@
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 
 .auth-form__footer p {
