@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { getCurrentUser, getGithubConnection, getRepos } from '../api.js'
 import { setSession } from '../session.js'
 import { useApi } from '../useApi.js'
+import { useMilestones } from '../useMilestones.js'
 import { useNotifications } from '../useNotifications.js'
 import { useRefresh } from '../useRefresh.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
@@ -22,6 +23,7 @@ function AppLayout() {
   const refresh = useRefresh({ connection, repos, notifications })
   const changeAppearance = useSavedAppearance(user.data)
   const header = useStickyHeader()
+  useMilestones(repos.data?.repos)
   const { pathname } = useLocation()
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
