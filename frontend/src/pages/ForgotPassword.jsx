@@ -32,7 +32,14 @@ function ForgotPassword() {
         </p>
       }
     >
-      <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
+      <Field
+        label="Email"
+        hint="We’ll email you a 6-digit code."
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={setEmail}
+      />
     </AuthForm>
   )
 }
