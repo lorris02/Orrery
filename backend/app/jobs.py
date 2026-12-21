@@ -9,6 +9,7 @@ from app.mailer import send_email
 from app.models import GithubAccount
 from app.services.checks import check_account
 from app.services.github import GithubRateLimitError
+from app.services.traffic import save_account_traffic
 
 logger = logging.getLogger(__name__)
 
@@ -51,3 +52,20 @@ def check_account_job(account_id: int) -> None:
             check_account(db, account_id)
     except GithubRateLimitError:
         logger.warning("Check skipped for account %s: GitHub allowance is low", account_id)
+
+
+@celery_app.task(base=RetryingTask)
+def save_all_traffic() -> None:
+    with SessionLocal() as db:
+        account_ids = db.scalars(select(GithubAccount.id)).all()
+    for account_id in account_ids:
+        save_traffic_job.delay(account_id)
+
+
+@celery_app.task(base=RetryingTask)
+def save_traffic_job(account_id: int) -> None:
+    try:
+        with SessionLocal() as db:
+            save_account_traffic(db, account_id)
+    except GithubRateLimitError:
+        logger.warning("Traffic skipped for account %s: GitHub allowance is low", account_id)

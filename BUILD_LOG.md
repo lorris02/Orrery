@@ -349,3 +349,27 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - A follower who renames their account shows as one unfollow and one follow, because the plan stores logins, not ids.
 - Fork counts are updated, but fork events (FR12) are not part of this task.
 - The private key added for the stargazer test is not used by the app.
+
+## Task 12 — Daily traffic job
+**Plan:** a daily job reads views, clones and referrers for each repo and saves them, so history goes past GitHub's 14 days. Running it again updates the same rows.
+**Files:** `backend/app/` (`models.py`, `celery_app.py`, `jobs.py`, `services/github.py`, `services/traffic.py`), one migration, `backend/tests/` (`fake_github.py`, `test_traffic.py`).
+
+**Done.** Checks: pytest 138 passed, ruff and mypy clean. Run twice with the real worker and GitHub account: 196 rows both times (14 repos, 14 days each) and 3 referrers. Not merged yet, because this branch sits on top of task 11, which is waiting for its last check.
+
+**Each file's job**
+- `backend/app/services/traffic.py`: saves each repo's days and referrers.
+- `backend/app/services/github.py`: `get_traffic` reads views, clones and referrers, and tells "no access" apart from a rate limit.
+- `backend/app/jobs.py`, `celery_app.py`: the daily job at 02:30 UTC, one job per account.
+- `backend/alembic/versions/58aba64f880f_...`: `traffic_daily` and `traffic_referrers`.
+
+**Key decisions**
+- Saved numbers for a day can go up but never down, so a day GitHub starts to drop keeps its full count.
+- Referrers are saved as a daily snapshot. GitHub only gives their totals for the last 14 days, so snapshots must not be added together.
+- A repo the app has no access to is skipped. The others are still saved.
+- Traffic uses the user's token, so no private key is needed. The GitHub App must have "Administration: read" and be installed on the repos.
+
+**Packages added:** none.
+
+**Not sure about**
+- A user who connects without installing the app gets no traffic, and nothing in the app tells them yet.
+- `GET /repos/{id}/traffic` is left for the charts in task 16.

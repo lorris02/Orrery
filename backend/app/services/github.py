@@ -1,7 +1,8 @@
 import logging
 import secrets
+from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -35,6 +36,10 @@ class GithubRateLimitError(GithubError):
     pass
 
 
+class GithubAccessError(GithubError):
+    pass
+
+
 class GithubAccountTakenError(Exception):
     pass
 
@@ -54,6 +59,27 @@ class PublicRepo:
     language: str | None
     stars: int
     forks: int
+
+
+@dataclass
+class TrafficDay:
+    views: int = 0
+    unique_views: int = 0
+    clones: int = 0
+    unique_clones: int = 0
+
+
+@dataclass
+class Referrer:
+    referrer: str
+    count: int
+    uniques: int
+
+
+@dataclass
+class Traffic:
+    days: dict[date, TrafficDay]
+    referrers: list[Referrer]
 
 
 def new_client() -> httpx2.Client:
@@ -210,6 +236,50 @@ def _get_all(
         if len(batch) < PAGE_SIZE:
             return items
         page += 1
+
+
+def get_traffic(client: httpx2.Client, token: str, username: str, repo: str) -> Traffic:
+    path = f"/repos/{username}/{repo}/traffic"
+    views = _get_traffic_part(client, token, f"{path}/views")
+    clones = _get_traffic_part(client, token, f"{path}/clones")
+    referrers = _get_traffic_part(client, token, f"{path}/popular/referrers")
+
+    days: defaultdict[date, TrafficDay] = defaultdict(TrafficDay)
+    try:
+        for item in views["views"]:
+            day = days[_day(item)]
+            day.views, day.unique_views = item["count"], item["uniques"]
+        for item in clones["clones"]:
+            day = days[_day(item)]
+            day.clones, day.unique_clones = item["count"], item["uniques"]
+        return Traffic(
+            days=dict(days),
+            referrers=[
+                Referrer(referrer=item["referrer"], count=item["count"], uniques=item["uniques"])
+                for item in referrers
+            ],
+        )
+    except (KeyError, TypeError, ValueError):
+        raise GithubError from None
+
+
+def _day(item: dict[str, Any]) -> date:
+    return datetime.fromisoformat(item["timestamp"]).date()
+
+
+def _get_traffic_part(client: httpx2.Client, token: str, path: str) -> Any:
+    try:
+        response = _api_get(client, token, path)
+        remaining = int(response.headers.get("x-ratelimit-remaining", CHECK_RESERVE))
+        # GitHub also uses 403 for its rate limits, so those are ruled out first.
+        if remaining < CHECK_RESERVE or "retry-after" in response.headers:
+            raise GithubRateLimitError
+        if response.status_code in (httpx2.codes.FORBIDDEN, httpx2.codes.NOT_FOUND):
+            raise GithubAccessError
+        response.raise_for_status()
+        return response.json()
+    except (httpx2.HTTPError, ValueError):
+        raise GithubError from None
 
 
 def get_readme(client: httpx2.Client, token: str, username: str, repo: str) -> str | None:
