@@ -14,7 +14,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 7 | Connect GitHub with OAuth, token encrypted, minimum scopes | FR7, NFR2, NFR7 | Settings shows GitHub username; token unreadable in DB | Done |
 | 8 | Import repos; list and detail with README | FR9, FR10 | Public repos appear with stars, forks, language, README | Done |
 | 9 | Disconnect GitHub and delete its data | FR8 | No GitHub rows remain for that user | Done |
-| 10 | Celery worker and Beat on Redis, with retries; move signup email to Celery | NFR4 | Test job runs on schedule and retries 3 times on failure | To do |
+| 10 | Celery worker and Beat on Redis, with retries; move signup email to Celery | NFR4 | Test job runs on schedule and retries 3 times on failure | Done |
 | 11 | Hourly follower and star checks, under the rate limit | FR11a, FR12, NFR6 | Follow or star from a second account creates an event within the hour | To do |
 | 12 | Daily traffic job | FR11a, FR17 | One row per repo per day, no duplicates on re-run | To do |
 | 13 | In-app notifications: list, unread count, mark read | FR12, FR13 | New follow shows in the sidebar and can be marked read | To do |

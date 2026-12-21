@@ -10,3 +10,4 @@ redis==8.2.1
 pyjwt==2.15.1
 httpx2==2.18.1
 cryptography==51.0.1
+celery[redis]==5.7.0

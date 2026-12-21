@@ -17,3 +17,12 @@ plugins = ["pydantic.mypy"]
 python_version = "3.11"
 strict = true
 files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "kombu.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.jobs"]
+disallow_subclassing_any = false
+disallow_untyped_decorators = false

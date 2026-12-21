@@ -1,0 +1,18 @@
+from celery import Celery
+
+from app.config import settings
+
+celery_app = Celery("github_tracker", broker=settings.redis_url, include=["app.jobs"])
+
+celery_app.conf.update(
+    task_ignore_result=True,
+    # A job is only removed from the queue once it finishes, so a crashed worker doesn't lose it.
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    broker_connection_retry_on_startup=True,
+    task_publish_retry_policy={"max_retries": 1},
+    timezone="UTC",
+    beat_schedule={
+        "heartbeat": {"task": "app.jobs.heartbeat", "schedule": 60.0},
+    },
+)

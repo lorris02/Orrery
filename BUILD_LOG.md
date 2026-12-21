@@ -295,3 +295,30 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 
 **Not sure about**
 - Revoking access was tested against a fake GitHub only. The real one was called with a made-up token and refused it, as it should.
+
+## Task 10 — Background jobs
+**Plan:** Celery worker and Beat on the existing Redis. Every job is retried 3 times with growing waits. A heartbeat job proves the schedule runs. Auth emails are queued instead of sent during the request.
+**Files:** `backend/app/` (`celery_app.py`, `jobs.py`, `services/auth.py`), `backend/tests/test_jobs.py`, `backend/requirements.txt`, `backend/pyproject.toml`, `.gitignore`, `build-plan/09-dev-setup.md`.
+
+**Done.** Checks: pytest 107 passed, ruff, mypy and `npm run lint` clean. With a real worker and scheduler, the heartbeat ran every minute, a job that always fails was retried after 10, 20 and 40 seconds, and a sign-up email queued while Mailpit was stopped arrived once it was back.
+
+**Each file's job**
+- `backend/app/celery_app.py`: Celery settings and the schedule.
+- `backend/app/jobs.py`: the jobs. `RetryingTask` gives every job the same 3 retries. `queue_email` hands an email to the worker.
+- `backend/app/services/auth.py`: queues its emails instead of sending them.
+- `backend/tests/test_jobs.py`: retries, the schedule and the email queue.
+
+**Key decisions**
+- All three auth emails are queued, not only the sign-up one, because they share the same code. This also closes the timing gap noted in task 6.
+- A job leaves the queue only when it finishes, so a crashed worker doesn't lose it. The cost is that an email could occasionally be sent twice.
+- Email content is hidden from Celery's logs because it can hold a code. The code does sit in Redis until the email is sent.
+- Sign-up now returns 503 only if the queue is down. If the mail server is down, the email arrives late instead.
+- On Windows, the worker needs `--pool=solo` and the scheduler must run as a separate program.
+
+**Packages added**
+- celery[redis] 5.7.0.
+
+**Not sure about**
+- The repo import still runs inside the API (task 8). The plan only moves emails, but it could become a job too.
+- If a code email runs out of retries, the user sees nothing and has to ask for a new code.
+- Manual testing left a few more fake `task10...@example.com` users in the dev database.
