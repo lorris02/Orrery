@@ -36,7 +36,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 28 | Nightly encrypted backup to Cloudflare R2 | Design A10 | A copy is restored into an empty database | Done |
 | 29 | Redesign of every page, from the approved design plan | NFR5, US1 | Every page works at 360, 768 and 1280 px, by keyboard only, and passes an accessibility scan | Done |
 | 30 | GitHub details and avatars: read on connect, refreshed at every check | FR21, FR22 | `/github` returns the profile; notifications carry avatar links | Done |
-| 31 | Change email and password | FR20, FR23 | A new email works only after its code; a new password keeps this session and ends the others | To do |
+| 31 | Change email and password | FR20, FR23 | A new email works only after its code; a new password keeps this session and ends the others | Done |
 | 32a | Inbox design: menu, avatar menu, overview | NFR5, US1, FR22 | Changes and the 14-day point show on the overview | To do |
 | 32b | Inbox design: repos list | FR10 | Every repo with its saved views | To do |
 | 32c | Inbox design: repo page with the wall of days | FR10, FR15, FR17 | Green and apricot days match the saved traffic | To do |

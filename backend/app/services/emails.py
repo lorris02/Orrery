@@ -28,6 +28,7 @@ def add(
     subject: str,
     body: str,
     covers_from: datetime | None = None,
+    to_address: str | None = None,
 ) -> None:
     now = datetime.now(UTC)
     db.add(
@@ -38,6 +39,7 @@ def add(
             # A code would otherwise sit in the database, and its backups, in plain text.
             body=encrypt(body),
             covers_from=covers_from,
+            to_address=to_address,
             next_try_at=now,
             created_at=now,
         )
@@ -76,7 +78,8 @@ def _next_email(db: Session, kind: str | None) -> Email | None:
 
 
 def _send(db: Session, email: Email) -> None:
-    to = db.scalars(select(User.email).where(User.id == email.user_id)).one()
+    own_address = select(User.email).where(User.id == email.user_id)
+    to = email.to_address or db.scalars(own_address).one()
     # The same key for every try, so an email that did arrive isn't sent twice.
     key = f"{email.id}-{int(email.created_at.timestamp())}"
     try:
@@ -93,7 +96,7 @@ def _handle_failure(db: Session, email: Email, error: Exception) -> None:
     email.attempts += 1
     if _is_refused_address(error):
         email.state, email.body = "failed", None
-        if email.kind != "code":
+        if email.kind != "code" and email.to_address is None:
             db.execute(
                 update(NotificationSettings)
                 .where(NotificationSettings.user_id == email.user_id)
