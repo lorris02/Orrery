@@ -11,6 +11,12 @@ const longDayFormat = new Intl.DateTimeFormat('en', {
   month: 'long',
   timeZone: 'UTC',
 })
+const dayTitleFormat = new Intl.DateTimeFormat('en', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
 const agoFormat = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 const chartDayFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
@@ -26,11 +32,15 @@ export const formatCount = (amount, word) =>
 export const formatDate = (value) => mediumFormat.format(new Date(value))
 export const formatTime = (value) => clockFormat.format(new Date(value))
 export const formatLongDay = (time) => longDayFormat.format(time)
+export const formatDayTitle = (time) => dayTitleFormat.format(time)
 export const formatChartDay = (time) => chartDayFormat.format(time)
 export const formatChartMonth = (time) => chartMonthFormat.format(time)
 export const formatChartDate = (time) => chartDateFormat.format(time)
 export const startOfUtcDay = (time) => time - (time % DAY_MS)
-export const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10)
+export const GITHUB_DAYS = 14
+export const isOnGithub = (time) => time > startOfUtcDay(Date.now()) - GITHUB_DAYS * DAY_MS
+export const toDateText = (time) => new Date(time).toISOString().slice(0, 10)
+export const daysAgo = (days) => toDateText(Date.now() - days * DAY_MS)
 
 export function formatDay(value) {
   const date = new Date(value)

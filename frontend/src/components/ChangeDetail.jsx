@@ -43,7 +43,7 @@ function RepoViews({ id, name, marked }) {
   return (
     <ChartSection
       title={`Views of ${name}`}
-      note={total !== undefined && `${formatNumber(total)} on that day, shown in white.`}
+      note={total !== undefined && `${formatNumber(total)} on that day.`}
       kind="traffic"
       name="Views"
       days={days}

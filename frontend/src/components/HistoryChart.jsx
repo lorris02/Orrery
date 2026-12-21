@@ -42,7 +42,7 @@ function HistoryChart({ name, days, marked }) {
           <YAxis
             width={axisWidth(points.map((item) => item.value))}
             allowDecimals={false}
-            domain={['auto', 'auto']}
+            domain={[0, 'auto']}
             tickFormatter={formatNumber}
             tick={TICK}
             tickLine={false}

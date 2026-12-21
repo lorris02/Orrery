@@ -47,7 +47,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 33b | Full-height layout, footer, Settings in the menu, 404 page, external links in a new tab | FR26 | Every page fills the window and has the footer | Done |
 | 33c | Toasts, skeletons, last and next check, refresh reports what changed | FR27 | Refresh says "2 new stars" or "No changes" | Done |
 | 33d | Repos page: language colour, icons, 30-day sparkline, last push, sort, search, filter | FR10 | Each control changes the list; works by keyboard | Done |
-| 33e | Charts start at 0, with a message below two days | FR15–17 | One day of data shows the message, not a dot | To do |
+| 33e | Charts start at 0, with a message below two days; selecting a day in the overview shows its repos | FR15–17 | One day of data shows the message, not a dot | Done |
 | 33f | Landing page, privacy, terms, changelog and status | FR25 | Logged-out visitors see it at `/` without waiting for the API | To do |
 | 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | To do |
 | 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |

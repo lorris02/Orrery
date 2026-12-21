@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -14,7 +14,7 @@ from app.models import (
     TrafficReferrer,
     User,
 )
-from app.schemas import DashboardOut, DashboardTraffic, DayCount
+from app.schemas import DashboardOut, DashboardTraffic, DayCount, RepoTraffic
 
 CHANGE_DAYS = 7
 TRAFFIC_DAYS = 14
@@ -144,6 +144,21 @@ def dashboard(db: Session, user: User) -> DashboardOut:
         updated_at=updated_at,
         traffic=traffic,
     )
+
+
+def day_traffic(db: Session, user: User, day: date) -> list[RepoTraffic]:
+    rows = db.execute(
+        select(Repo.id, Repo.name, TrafficDaily.views, TrafficDaily.clones)
+        .join(TrafficDaily, TrafficDaily.repo_id == Repo.id)
+        .join(GithubAccount, GithubAccount.id == Repo.github_account_id)
+        .where(
+            GithubAccount.user_id == user.id,
+            TrafficDaily.date == day,
+            or_(TrafficDaily.views > 0, TrafficDaily.clones > 0),
+        )
+        .order_by(TrafficDaily.views.desc(), TrafficDaily.clones.desc(), Repo.name)
+    )
+    return [RepoTraffic.model_validate(row) for row in rows]
 
 
 def _today() -> date:

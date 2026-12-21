@@ -197,6 +197,18 @@ a:hover {
   border-top: 1px solid var(--line);
 }
 
+.section__waiting {
+  display: grid;
+  place-items: center;
+  max-width: none;
+  min-height: 12rem;
+  padding: 1.25rem;
+  margin: 0;
+  text-align: center;
+  border: 1px dashed var(--control);
+  border-radius: 0.625rem;
+}
+
 .note {
   margin: 0 0 0.5rem;
   font-size: 0.875rem;

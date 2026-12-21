@@ -1,5 +1,7 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { getFollowerHistory } from '../api.js'
-import { formatNumber } from '../format.js'
+import { formatNumber, toDateText } from '../format.js'
 import { useApi } from '../useApi.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import ChartSection from './ChartSection.jsx'
@@ -28,6 +30,14 @@ function Summary({ dashboard, children }) {
   const { data, error, reload } = dashboard
   const followers = useApi(getFollowerHistory)
   const onPhone = useMediaQuery('(width < 40rem)')
+  const [params, setParams] = useSearchParams()
+  const [day, setDay] = useState(() => Date.parse(params.get('day')) || null)
+
+  function selectDay(time) {
+    setDay(time)
+    // Also kept in the address, so going back from a repo shows the same day.
+    setParams(time ? { day: toDateText(time) } : {}, { replace: true, preventScrollReset: true })
+  }
 
   return (
     <div className="detail">
@@ -40,7 +50,10 @@ function Summary({ dashboard, children }) {
         <>
           <TrafficSection
             title="Traffic of all repos"
+            note={data?.traffic.length > 1 && 'Select a day to see which repos it came from.'}
             days={onPhone ? data?.traffic.slice(-PHONE_DAYS) : data?.traffic}
+            marked={day}
+            onSelect={selectDay}
             emptyText="No traffic saved yet. It is read once a day, for repos the GitHub App is installed on."
           />
           {children}

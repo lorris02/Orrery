@@ -27,6 +27,7 @@
 | GET | /followers/history | Follower growth chart data | FR16 |
 | GET | /repos/{id}/traffic?from=&to= | Traffic history | FR17 |
 | GET | /dashboard/summary | Totals for the dashboard | US1 |
+| GET | /dashboard/traffic/{day} | Views and clones of each repo on one day | FR17 |
 | GET | /notifications | Notifications, newest first | FR13 |
 | PATCH | /notifications/{id} | Mark as read | FR13 |
 | GET | /settings/notifications | Alert settings | FR14, FR19 |

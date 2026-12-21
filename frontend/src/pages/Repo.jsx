@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { GitFork, Star } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { getRepo, getRepoTraffic, getStarHistory } from '../api.js'
 import ChartSection from '../components/ChartSection.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
@@ -48,6 +48,8 @@ function RepoHistory({ id }) {
   const traffic = useApi(loadTraffic)
   const [firstDay, setFirstDay] = useState(() => daysAgo(range - 1))
   const saved = traffic.data?.days
+  const [params] = useSearchParams()
+  const day = Date.parse(params.get('day')) || null
 
   function showRange(days) {
     setRange(days)
@@ -61,12 +63,13 @@ function RepoHistory({ id }) {
           <h2 className="section__title">Last 13 weeks</h2>
           {traffic.error && !saved && <LoadError what="The days" onRetry={traffic.reload} />}
           {!saved && !traffic.error && <Loading what="the days" size="chart" />}
-          {saved && <Wall saved={saved} />}
+          {saved && <Wall key={day} saved={saved} selected={day} />}
         </section>
       )}
       <TrafficSection
         title="Traffic"
         days={saved?.filter((day) => day.date >= firstDay)}
+        marked={day}
         error={traffic.error}
         onRetry={traffic.reload}
         emptyText="No traffic saved for these days. It is read once a day, for repos the GitHub App is installed on."

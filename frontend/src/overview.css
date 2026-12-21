@@ -11,7 +11,8 @@
   padding: 0 1rem 2rem;
 }
 
-.detail > .section:first-child {
+.detail > .section:first-child,
+.detail > .traffic:first-child > .section {
   margin-top: 1rem;
 }
 
@@ -48,6 +49,109 @@
 
 .app__main > .notice {
   margin: 1rem;
+}
+
+.day-picker {
+  cursor: pointer;
+  border-radius: 0.375rem;
+}
+
+.day-picker * {
+  outline: none;
+}
+
+.day {
+  --day: var(--mark);
+
+  padding: 1rem 0 0;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.day--github {
+  --day: var(--green);
+}
+
+.day__header {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.day__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.day__date {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.day__facts {
+  margin: 0;
+  color: var(--dim);
+}
+
+.day__place {
+  display: block;
+}
+
+.day__buttons {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.day__content {
+  min-height: 4rem;
+  margin-top: 0.75rem;
+}
+
+.day-repos {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.day-repos__link {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.day-repos__name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--control);
+}
+
+.day-repos__link:hover .day-repos__name {
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentcolor;
+}
+
+.day-repos__amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-repos__bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  min-width: 0.25rem;
+  height: 0.1875rem;
+  background: var(--day);
+  border-radius: 0.125rem;
 }
 
 .figures {
@@ -203,6 +307,53 @@
   overflow-wrap: anywhere;
 }
 
+@media (width < 48rem) {
+  .day {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 24;
+    display: flex;
+    flex-direction: column;
+    max-height: max(15rem, calc(100dvh - 27rem));
+    padding: 0;
+    margin: 0;
+    background: var(--side);
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -0.5rem 2rem -0.5rem rgb(0 0 0 / 40%);
+    animation: open-sheet 0.2s ease-out;
+  }
+
+  .day__header {
+    position: relative;
+    padding: 1.25rem 1rem 0.5rem;
+    touch-action: none;
+  }
+
+  .day__header::before {
+    position: absolute;
+    top: 0.5rem;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+    height: 0.25rem;
+    content: '';
+    background: var(--control);
+    border-radius: 0.125rem;
+  }
+
+  .day__content {
+    padding: 0 1rem 1rem;
+    margin: 0;
+    overflow-y: auto;
+  }
+}
+
+@keyframes open-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @media (width >= 48rem) {
   .inbox {
     display: grid;
@@ -241,7 +392,8 @@
     animation: settle 0.18s ease-out;
   }
 
-  .detail > .section:first-child {
+  .detail > .section:first-child,
+  .detail > .traffic:first-child > .section {
     margin-top: 0;
   }
 

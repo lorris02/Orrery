@@ -12,19 +12,21 @@ import {
 import { COLORS, TICK, TOOLTIP, axisWidth } from '../chartStyle.js'
 import {
   DAY_MS,
+  GITHUB_DAYS,
   formatChartDate,
   formatChartDay,
   formatCount,
+  formatLongDay,
   formatNumber,
   startOfUtcDay,
 } from '../format.js'
+import { useMediaQuery } from '../useMediaQuery.js'
 import ChartTable from './ChartTable.jsx'
 
 const HEIGHT = 280
 const LABEL_HEIGHT = 28
 const LABEL_ROOM = 112
 const SHORT_LABEL = 70
-const GITHUB_DAYS = 14
 const GROUPS = [
   ['kept', COLORS.accent],
   ['github', COLORS.green],
@@ -73,7 +75,55 @@ function GithubWindow({ x, y, width, height, hasOlder }) {
   )
 }
 
-function TrafficChart({ name, days, marked }) {
+const STEPS = { ArrowLeft: -1, ArrowRight: 1, PageUp: -7, PageDown: 7 }
+
+function DayPicker({ saved, shown, plotStart, name, marked, onSelect, children }) {
+  const first = saved[0].time
+  const last = saved.at(-1).time
+  const time = marked ?? last
+  const value = saved.find((point) => point.time === time)?.value
+
+  const select = (next) => onSelect(Math.min(last, Math.max(first, next)))
+
+  function handleClick(event) {
+    const { left, right } = event.currentTarget.getBoundingClientRect()
+    const place = (event.clientX - left - plotStart) / (right - left - plotStart)
+    const index = Math.min(shown.length - 1, Math.floor(place * shown.length))
+    if (index >= 0) select(shown[index].time)
+  }
+
+  function handleKey(event) {
+    const targets = { Home: first, End: last, Enter: time, ' ': time }
+    // The first key press opens the newest day, the next ones move from there.
+    const step = marked ? STEPS[event.key] * DAY_MS : 0
+    const next = targets[event.key] ?? (event.key in STEPS ? time + step : null)
+    if (next === null) return
+    event.preventDefault()
+    select(next)
+  }
+
+  return (
+    <div
+      className="day-picker"
+      role="slider"
+      tabIndex={0}
+      aria-label="Day"
+      aria-valuemin={0}
+      aria-valuemax={(last - first) / DAY_MS}
+      aria-valuenow={(time - first) / DAY_MS}
+      aria-valuetext={`${formatLongDay(time)}, ${
+        value === undefined ? 'not saved' : `${formatNumber(value)} ${name.toLowerCase()}`
+      }`}
+      onClick={handleClick}
+      onKeyDown={handleKey}
+    >
+      {children}
+    </div>
+  )
+}
+
+function TrafficChart({ name, days, marked, onSelect }) {
+  const canHover = useMediaQuery('(hover: hover)')
   const [today] = useState(() => startOfUtcDay(Date.now()))
   const saved = days.map((day) => ({ time: Date.parse(day.date), value: day.value }))
   const last = Math.max(today, saved.at(-1).time)
@@ -83,57 +133,83 @@ function TrafficChart({ name, days, marked }) {
     [groupOf(point.time, windowStart, marked)]: point.value,
   }))
   const gone = saved.filter((point) => point.time < windowStart).length
+  const yAxisWidth = axisWidth(saved.map((item) => item.value))
   const hasOlder = saved[0].time < windowStart
 
-  return (
-    <>
-      <ResponsiveContainer width="100%" height={HEIGHT}>
-        <BarChart data={points} margin={MARGIN} barCategoryGap="14%" title={`${name} per day`}>
-          <ReferenceArea
-            x1={windowStart}
-            x2={last}
-            shape={({ x, y, width, height }) => (
-              <GithubWindow x={x} y={y} width={width} height={height} hasOlder={hasOlder} />
-            )}
-          />
-          <CartesianGrid vertical={false} stroke={COLORS.line} />
-          <XAxis
-            dataKey="time"
-            interval="equidistantPreserveStart"
-            minTickGap={40}
-            tickFormatter={formatChartDay}
-            tick={TICK}
-            tickLine={false}
-            axisLine={{ stroke: COLORS.line }}
-          />
-          <YAxis
-            width={axisWidth(saved.map((item) => item.value))}
-            allowDecimals={false}
-            tickFormatter={formatNumber}
-            tick={TICK}
-            tickLine={false}
-            axisLine={false}
-          />
+  const chart = (
+    <ResponsiveContainer width="100%" height={HEIGHT}>
+      <BarChart
+        data={points}
+        margin={MARGIN}
+        barCategoryGap="14%"
+        title={`${name} per day`}
+        accessibilityLayer={!onSelect}
+      >
+        <ReferenceArea
+          x1={windowStart}
+          x2={last}
+          shape={({ x, y, width, height }) => (
+            <GithubWindow x={x} y={y} width={width} height={height} hasOlder={hasOlder} />
+          )}
+        />
+        <CartesianGrid vertical={false} stroke={COLORS.line} />
+        <XAxis
+          dataKey="time"
+          interval="equidistantPreserveStart"
+          minTickGap={40}
+          tickFormatter={formatChartDay}
+          tick={TICK}
+          tickLine={false}
+          axisLine={{ stroke: COLORS.line }}
+        />
+        <YAxis
+          width={yAxisWidth}
+          allowDecimals={false}
+          tickFormatter={formatNumber}
+          tick={TICK}
+          tickLine={false}
+          axisLine={false}
+        />
+        {(canHover || !onSelect) && (
           <Tooltip
             {...TOOLTIP}
             formatter={(value) => [formatNumber(value), name]}
             labelFormatter={formatChartDate}
             cursor={{ fill: COLORS.raised }}
           />
-          {GROUPS.map(([group, color]) => (
-            <Bar
-              key={group}
-              dataKey={group}
-              name={name}
-              stackId="day"
-              fill={color}
-              maxBarSize={24}
-              radius={[2, 2, 0, 0]}
-              isAnimationActive={false}
-            />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
+        )}
+        {GROUPS.map(([group, color]) => (
+          <Bar
+            key={group}
+            dataKey={group}
+            name={name}
+            stackId="day"
+            fill={color}
+            maxBarSize={24}
+            radius={[2, 2, 0, 0]}
+            isAnimationActive={false}
+          />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  )
+
+  return (
+    <>
+      {onSelect ? (
+        <DayPicker
+          saved={saved}
+          shown={points}
+          plotStart={yAxisWidth}
+          name={name}
+          marked={marked}
+          onSelect={onSelect}
+        >
+          {chart}
+        </DayPicker>
+      ) : (
+        chart
+      )}
       <p className="note">
         {gone > 0 ? (
           <>

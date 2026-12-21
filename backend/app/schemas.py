@@ -228,6 +228,20 @@ class DashboardTraffic(BaseModel):
     clones: int
 
 
+class RepoTraffic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    views: int
+    clones: int
+
+
+class DayTrafficOut(BaseModel):
+    date: dt.date
+    repos: list[RepoTraffic]
+
+
 class DashboardOut(BaseModel):
     connected: bool
     needs_reconnect: bool = False
