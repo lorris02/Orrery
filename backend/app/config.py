@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,8 +8,10 @@ class Settings(BaseSettings):
 
     database_url: str
     redis_url: str
+    jwt_secret: SecretStr = Field(min_length=32)
+    cookie_secure: bool = True
 
-    smtp_host: str = "localhost"
+    smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")

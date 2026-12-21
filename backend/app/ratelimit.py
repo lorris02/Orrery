@@ -10,6 +10,9 @@ def allow_attempt(key: str) -> bool:
         pipe.set(key, 0, ex=WINDOW_SECONDS, nx=True)
         pipe.incr(key)
         attempts = int(pipe.execute()[1])
+    if attempts == MAX_ATTEMPTS:
+        # The block lasts the full window from the last allowed attempt, not from the first.
+        redis_client.expire(key, WINDOW_SECONDS)
     return attempts <= MAX_ATTEMPTS
 
 

@@ -137,3 +137,47 @@
 - The plan has no way to resend a code. If it expires, the account can't be confirmed and signing up again says the email is taken. This needs a decision, probably a resend endpoint.
 - `SMTP_TLS` means STARTTLS (usually port 587). A provider that only offers port 465 would need a small change.
 - Manual testing left one more fake user in the dev database (`task4-...@example.com`).
+
+## Task 5 — Log in, log out, lockout, resend code
+Split into 5a (backend) and 5b (React) because it covers four endpoints and three pages. The resend endpoint wasn't in the plan; it was approved because an expired code left an account stuck. It's now in `07-api-endpoints.md`.
+
+### 5a — Backend
+**Plan:** `POST /auth/login` sets a JWT in an httpOnly cookie, `POST /auth/logout` clears it, `GET /auth/me` returns the current user, `POST /auth/resend-code` emails a new code. Failed logins are counted in Redis (`login_fail:<email>`).
+**Files:** `backend/app/` (`config.py`, `security.py`, `ratelimit.py`, `deps.py`, `schemas.py`, `services/auth.py`, `routers/auth.py`), `backend/tests/` (`helpers.py`, `conftest.py`, `test_login.py`, `test_resend_code.py`, `test_verify_email.py`), `backend/requirements.txt`, `backend/.env.example`.
+
+### 5b — React pages
+**Plan:** React Router with `/signup`, `/verify`, `/login` and a home page that shows who is logged in and a log out button.
+**Files:** `frontend/src/` (`main.jsx`, `App.jsx`, `api.js`, `index.css`, `components/AuthForm.jsx`, `components/Field.jsx`, `pages/Signup.jsx`, `pages/Verify.jsx`, `pages/Login.jsx`, `pages/Home.jsx`), `frontend/package.json`.
+
+### Task 5 — Result
+**Done.** Checks: pytest 47 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Went through the app in the browser: sign up, resend the code, wrong code, right code, wrong password, log in, reload (still logged in), log out. On the running API the 6th wrong password got 429, and so did the right password while blocked.
+
+**Each file's job**
+- `backend/app/deps.py`: `CurrentUser`, which any endpoint can use to require a login.
+- `backend/app/security.py`: adds `verify_password` and creating and reading the JWT.
+- `backend/app/ratelimit.py`: the 5th attempt restarts the 15 minutes, so the block always lasts the full time.
+- `backend/app/services/auth.py`: adds `log_in` and `resend_verify_code`.
+- `backend/app/routers/auth.py`: adds `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/resend-code`.
+- `backend/tests/helpers.py`: steps shared by the auth tests (sign up, verify, log in).
+- `frontend/src/api.js`: one function per endpoint; sends the cookie with every request.
+- `frontend/src/components/AuthForm.jsx`, `Field.jsx`: the form and input the three auth pages share.
+- `frontend/src/pages/`: `Signup` leads to `Verify`, then `Login`, then `Home`, which sends logged-out visitors to `Login`.
+
+**Key decisions**
+- The login lasts 7 days (the plan gives no time). The cookie is httpOnly, so page scripts can't read it.
+- A wrong password and an unknown email get the same answer and take the same time, so login doesn't reveal who has an account.
+- "Confirm your email" (403) only shows after the right password.
+- Resending cancels the old code, is limited to 5 per 15 minutes, and gives the same answer for any email.
+- `COOKIE_SECURE` defaults to true, so forgetting it in production is safe. `.env.example` sets it to false for local HTTP.
+- `localhost` took about 2 seconds per new connection on Windows (IPv6 is tried first), so `.env.example` and the SMTP default now use `127.0.0.1`.
+
+**Packages added**
+- pyjwt 2.15.1; react-router 8.
+
+**New `.env` keys**
+- `JWT_SECRET` (required, at least 32 characters), `COOKIE_SECURE`.
+
+**Not sure about**
+- Logging out clears the cookie, but a copied token would still work until it expires. Ending sessions on the server would need a token list in Redis.
+- Anyone who knows an email can block its login for 15 minutes by guessing wrong. That comes with NFR9 counting per email.
+- Manual testing left one more fake user, `task5@example.com`.

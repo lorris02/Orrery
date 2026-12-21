@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { logIn } from '../api.js'
+import AuthForm from '../components/AuthForm.jsx'
+import Field from '../components/Field.jsx'
+
+const ERROR_TEXT = {
+  401: 'Wrong email or password.',
+  403: 'Confirm your email before logging in.',
+  422: 'Enter a valid email and password.',
+  429: 'Too many attempts. Try again in 15 minutes.',
+}
+
+function Login() {
+  const { state } = useLocation()
+  const [email, setEmail] = useState(state?.email ?? '')
+  const [password, setPassword] = useState('')
+  const navigate = useNavigate()
+
+  return (
+    <AuthForm
+      title="Log in"
+      notice={state?.notice}
+      submitLabel="Log in"
+      errorText={ERROR_TEXT}
+      onSubmit={() => logIn(email, password)}
+      onSuccess={() => navigate('/', { replace: true })}
+      footer={
+        <>
+          <p className="card__text">
+            New here? <Link to="/signup">Create an account</Link>
+          </p>
+          <p className="card__text">
+            Need to confirm your email?{' '}
+            <Link to="/verify" state={{ email }}>
+              Enter your code
+            </Link>
+          </p>
+        </>
+      }
+    >
+      <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
+      <Field
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        maxLength={128}
+        value={password}
+        onChange={setPassword}
+      />
+    </AuthForm>
+  )
+}
+
+export default Login

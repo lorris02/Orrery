@@ -16,6 +16,15 @@ class VerifyEmailRequest(BaseModel):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
 
+class ResendCodeRequest(BaseModel):
+    email: LowercaseEmail
+
+
+class LoginRequest(BaseModel):
+    email: LowercaseEmail
+    password: SecretStr = Field(max_length=128)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

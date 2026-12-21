@@ -4,32 +4,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx2 import Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuthToken, User
-
-Outbox = list[tuple[str, str, str]]
-PASSWORD = "fake-test-password"
-
-
-@pytest.fixture
-def email() -> str:
-    # Attempt counters live in the dev Redis, so each test uses its own address.
-    return f"{uuid4().hex}@example.com"
-
-
-def sign_up(client: TestClient, outbox: Outbox, email: str) -> str:
-    response = client.post("/auth/signup", json={"email": email, "password": PASSWORD})
-    assert response.status_code == 201
-    match = re.search(r"\b\d{6}\b", outbox[-1][2])
-    assert match is not None
-    return match.group()
-
-
-def verify(client: TestClient, email: str, code: str) -> Response:
-    return client.post("/auth/verify-email", json={"email": email, "code": code})
+from tests.helpers import PASSWORD, Outbox, sign_up, verify
 
 
 def wrong(code: str) -> str:

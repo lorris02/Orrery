@@ -5,6 +5,7 @@
 | GET | /health | Health check | — |
 | POST | /auth/signup | Sign up with email and password | FR1 |
 | POST | /auth/verify-email | Confirm the email code | FR3 |
+| POST | /auth/resend-code | Email a new confirmation code | FR3 |
 | POST | /auth/login | Password login, blocked after 5 failures | NFR9 |
 | POST | /auth/logout | Log out | FR6 |
 | GET | /auth/me | Current user | — |

@@ -49,9 +49,15 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
 
 
 @pytest.fixture
+def email() -> str:
+    # Attempt counters live in the dev Redis, so each test uses its own address.
+    return f"{uuid4().hex}@example.com"
+
+
+@pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     try:
-        yield TestClient(app)
+        yield TestClient(app, base_url="https://testserver")
     finally:
         app.dependency_overrides.clear()
