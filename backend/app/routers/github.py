@@ -1,10 +1,14 @@
+from contextlib import suppress
+
 from fastapi import APIRouter, BackgroundTasks, status
 from fastapi.responses import RedirectResponse
+from kombu.exceptions import OperationalError
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession, OptionalUser
+from app.jobs import queue_due_work
 from app.schemas import GithubConnectionOut
-from app.services import github, repos
+from app.services import github, repos, work
 
 router = APIRouter(prefix="/github", tags=["github"])
 
@@ -55,5 +59,10 @@ def callback(
         return back_to_settings("failed")
     except github.GithubAccountTakenError:
         return back_to_settings("taken")
+    work.schedule_account(db, account.id)
+    db.commit()
     repos.start_import(user, account, background)
+    with suppress(OperationalError):
+        # If the queue is down, the next hourly start does it.
+        queue_due_work(work.FIRST_CHECK_AFTER.total_seconds() + 1)
     return back_to_settings("connected")

@@ -4,8 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings as app_settings
-from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily, User
-from app.services import alerts
+from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily
+from app.services import alerts, emails
 
 
 def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
@@ -54,10 +54,11 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         )
     ).one()
 
-    to = db.scalars(select(User.email).where(User.id == account.user_id)).one()
     last = today - timedelta(days=1)
-    alerts.send_email(
-        to,
+    emails.add(
+        db,
+        account.user_id,
+        "weekly",
         "Your weekly GitHub summary",
         f"{first:%d %b %Y} to {last:%d %b %Y}\n\n"
         f"Followers: {followers.get('follow', 0)} new, {followers.get('unfollow', 0)} lost\n"

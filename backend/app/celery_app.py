@@ -21,18 +21,6 @@ celery_app.conf.update(
     timezone="UTC",
     beat_schedule={
         "heartbeat": {"task": "app.jobs.heartbeat", "schedule": 60.0},
-        "hourly-checks": {"task": "app.jobs.check_all_accounts", "schedule": crontab(minute=0)},
-        "daily-summaries": {
-            "task": "app.jobs.send_all_summaries",
-            "schedule": crontab(hour=12, minute=10),
-        },
-        "weekly-summaries": {
-            "task": "app.jobs.send_all_weekly",
-            "schedule": crontab(day_of_week=1, hour=12, minute=20),
-        },
-        "daily-traffic": {
-            "task": "app.jobs.save_all_traffic",
-            "schedule": crontab(hour=2, minute=30),
-        },
+        "hourly-work": {"task": "app.jobs.run_due_work", "schedule": crontab(minute=0)},
     },
 )

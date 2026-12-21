@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 Outbox = list[tuple[str, str, str]]
+Delivered = list[tuple[str, ...]]
 PASSWORD = "fake-test-password"
 
 

@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession
+from app.jobs import send_codes
 from app.models import User
 from app.routers.errors import too_many_attempts
 from app.schemas import (
@@ -37,15 +38,17 @@ def email_not_sent() -> HTTPException:
     response_model=UserOut,
     dependencies=[Depends(limit_visitor("signup", 5, HOUR))],
 )
-def signup(body: SignupRequest, db: DbSession) -> User:
+def signup(body: SignupRequest, db: DbSession, background: BackgroundTasks) -> User:
     try:
-        return auth.sign_up(db, body.email, body.password.get_secret_value())
+        user = auth.sign_up(db, body.email, body.password.get_secret_value())
     except auth.EmailTakenError:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "An account with this email already exists"
         ) from None
     except auth.EmailNotSentError:
         raise email_not_sent() from None
+    background.add_task(send_codes)
+    return user
 
 
 @router.post(
@@ -67,13 +70,14 @@ def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(limit_visitor("resend", 10, HOUR))],
 )
-def resend_code(body: ResendCodeRequest, db: DbSession) -> None:
+def resend_code(body: ResendCodeRequest, db: DbSession, background: BackgroundTasks) -> None:
     try:
         auth.resend_verify_code(db, body.email)
     except auth.EmailNotSentError:
         raise email_not_sent() from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
+    background.add_task(send_codes)
 
 
 @router.post(
@@ -118,13 +122,16 @@ def me(user: CurrentUser) -> User:
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(limit_visitor("reset", 5, HOUR))],
 )
-def request_password_reset(body: PasswordResetRequest, db: DbSession) -> None:
+def request_password_reset(
+    body: PasswordResetRequest, db: DbSession, background: BackgroundTasks
+) -> None:
     try:
         auth.request_password_reset(db, body.email)
     except auth.EmailNotSentError:
         raise email_not_sent() from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
+    background.add_task(send_codes)
 
 
 @router.post(

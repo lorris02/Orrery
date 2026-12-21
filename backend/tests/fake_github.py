@@ -40,6 +40,7 @@ class FakeGithub:
         self.remaining = 4999
         self.traffic: dict[str, object] = {}
         self.traffic_status: dict[str, int] = {}
+        self.limit_headers: dict[str, str] = {}
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
@@ -57,6 +58,8 @@ class FakeGithub:
             return httpx2.Response(self.revoke_status)
         if request.headers["authorization"] != f"Bearer {self.valid_token}":
             return httpx2.Response(401, json={})
+        if self.limit_headers:
+            return httpx2.Response(403, json={}, headers=self.limit_headers)
         path = request.url.path
         if path == "/user":
             return httpx2.Response(200, json={"id": self.user_id, "login": self.login})

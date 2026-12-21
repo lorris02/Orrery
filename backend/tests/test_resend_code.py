@@ -7,6 +7,7 @@ from httpx2 import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import AuthToken
 from tests.helpers import Outbox, last_code, sign_up, verify
 
@@ -66,11 +67,8 @@ def test_sixth_resend_is_blocked(client: TestClient, outbox: Outbox, email: str)
 def test_failed_resend_keeps_the_old_code(
     client: TestClient, outbox: Outbox, email: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def fail(to: str, subject: str, body: str) -> None:
-        raise ConnectionRefusedError
-
     code = sign_up(client, outbox, email)
-    monkeypatch.setattr("app.services.auth.send_email", fail)
+    monkeypatch.setattr(settings, "email_daily_limit", 0)
 
     assert resend(client, email).status_code == 503
     assert verify(client, email, code).status_code == 200

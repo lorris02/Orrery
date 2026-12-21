@@ -1,5 +1,3 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, date, datetime
 
 import pytest
@@ -7,8 +5,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import jobs
-from app.celery_app import celery_app
 from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily, User
 from app.services.weekly import send_weekly_summary
 from tests.fake_github import FakeGithub, connect
@@ -128,28 +124,3 @@ def test_other_accounts_are_not_counted(
     assert to == "other@example.com"
     assert "Followers: 0 new, 0 lost" in body
     assert "Stars: 0 new, 0 lost" in body
-
-
-def test_weekly_job_queues_every_account(
-    db: Session, outbox: Outbox, account: GithubAccount, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    @contextmanager
-    def test_session() -> Iterator[Session]:
-        yield db
-
-    monkeypatch.setattr("app.jobs.SessionLocal", test_session)
-    queued: list[tuple[int, str]] = []
-    monkeypatch.setattr(jobs.send_weekly_job, "delay", lambda *args: queued.append(args))
-    jobs.send_all_weekly.apply()
-
-    assert queued == [(account.id, datetime.now(UTC).date().isoformat())]
-    assert not jobs.send_weekly_job.apply(args=(account.id, "2026-12-21")).failed()
-    assert "14 Dec 2026" in outbox[0][2]
-
-
-def test_weekly_email_is_scheduled_once_a_week() -> None:
-    entry = celery_app.conf.beat_schedule["weekly-summaries"]
-
-    assert entry["task"] == jobs.send_all_weekly.name
-    assert entry["schedule"].day_of_week == {1}
-    assert (len(entry["schedule"].hour), len(entry["schedule"].minute)) == (1, 1)

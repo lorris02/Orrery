@@ -569,3 +569,34 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 
 **Not sure about**
 - Whether Render passes `cf-connecting-ip` on. This must be checked on the live site. The log says "Visitor limits are off" if it doesn't.
+
+## Tasks 24 and 25 — Email outbox and one job for all due work
+**Why together:** both replace the same old jobs, and one new job runs both.
+**Added:** emails are saved before they are sent, with a daily budget. A table lists what is due for each user, and one job works through it.
+**Files:** `backend/app/` (`services/emails.py`, `services/work.py`, `jobs.py`, `celery_app.py`, `models.py`, `config.py`, `mailer.py`, `routers/auth.py`, `routers/github.py`, `routers/jobs.py`, `services/auth.py`, `services/alerts.py`, `services/weekly.py`, `services/traffic.py`, `services/github.py`), one migration, `backend/tests/` (`test_emails.py`, `test_work.py`, `test_jobs.py` and others), `.github/workflows/scheduled-jobs.yml`.
+
+**Checks:** pytest 253 passed, ruff and mypy clean. The real worker checked the connected account and saved traffic for all 14 repos. In a container at Render's size, a sign-up made while email was down succeeded, and the code arrived about 55 seconds later.
+
+**Each file's job**
+- `backend/app/services/emails.py`: saves emails, sends them within the daily limit, and decides when to try again.
+- `backend/app/services/work.py`: what is due, for whom, and when the next turn is.
+- `backend/app/jobs.py`: the one job. It works for about 20 seconds per part, then goes to the back of the queue if there is more.
+
+**Key decisions**
+- Codes are sent straight from the API after the answer, not through the queue. They never wait behind other work, and sign-up works even if Redis' queue is down. This is better than "codes first in the queue" in the design.
+- One hourly start does everything, so the separate daily and weekly schedules are gone. A missed run is caught up by the next, weekly emails included.
+- New users get their first check and traffic about 2 minutes after connecting, and not after up to a day.
+- When the daily limit is used up, sign-up and password reset say so. The message is the same whether or not the account exists.
+- Email text is encrypted while it waits and removed once sent, because it can hold a code and the database is backed up.
+- Celery's own retries now only cover an outage of the database or Redis. NFR4's three retries are in `work.py`.
+
+**Bug found while checking:** while one sender held an email, the job saw it as due and restarted itself over and over (624 Redis commands in one run). It now waits at least 5 seconds.
+
+**Tests changed on purpose:** sign-up used to fail with 503 when email was down. It now succeeds and the code follows. The tests for the old per-user jobs were replaced.
+
+**New settings:** `EMAIL_DAILY_LIMIT` (100) and `EMAIL_CODE_RESERVE` (20), both optional.
+
+**Packages added:** none.
+
+**Not sure about**
+- Resend doesn't say which SMTP code it returns at its limit. The app counts its own emails and also looks for the word "quota".

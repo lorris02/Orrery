@@ -13,6 +13,7 @@ from sqlalchemy import (
     Text,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -74,6 +75,7 @@ class Repo(Base):
     readme_html: Mapped[str | None] = mapped_column(Text)
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    traffic_saved_on: Mapped[dt.date | None] = mapped_column(Date)
 
     account: Mapped[GithubAccount] = relationship()
 
@@ -185,3 +187,38 @@ class NotificationSettings(Base):
     email_enabled: Mapped[bool] = mapped_column(server_default="true")
     in_app_mode: Mapped[str] = mapped_column(String(10), server_default="instant")
     summary_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Email(Base):
+    __tablename__ = "emails"
+    __table_args__ = (
+        CheckConstraint("kind IN ('code', 'alert', 'weekly', 'notice')", name="kind"),
+        CheckConstraint("state IN ('waiting', 'sent', 'failed')", name="state"),
+        Index("ix_emails_waiting", "next_try_at", postgresql_where=text("state = 'waiting'")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    subject: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str | None] = mapped_column(Text)
+    covers_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    state: Mapped[str] = mapped_column(String(10), default="waiting", server_default="waiting")
+    attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    next_try_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ScheduledWork(Base):
+    __tablename__ = "scheduled_work"
+    __table_args__ = (
+        CheckConstraint("kind IN ('check', 'traffic', 'digest', 'weekly')", name="kind"),
+    )
+
+    github_account_id: Mapped[int] = mapped_column(
+        ForeignKey("github_accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")

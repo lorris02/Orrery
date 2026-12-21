@@ -16,6 +16,7 @@ from app.models import (
     RepoEvent,
     User,
 )
+from app.services import emails
 
 Change = dict[str, Any]
 
@@ -26,13 +27,6 @@ SETTING_BY_TYPE = {
     "unstar": "lost_stars",
     "fork": "new_forks",
 }
-
-
-def send_email(to: str, subject: str, body: str) -> None:
-    # Imported here because app.jobs imports this module.
-    from app.jobs import queue_email
-
-    queue_email(to, subject, body)
 
 
 def get_settings(db: Session, user_id: int) -> NotificationSettings:
@@ -144,11 +138,11 @@ def _email_changes(
 ) -> datetime | None:
     if not settings.email_enabled:
         return None
-    to = db.scalars(select(User.email).where(User.id == settings.user_id)).one()
     lines = "\n".join(f"- {_text(change)}" for change in changes)
-    # Queued before the changes are saved, so if the queue is down the next try finds them again.
-    send_email(
-        to,
+    emails.add(
+        db,
+        settings.user_id,
+        "alert",
         subject,
         f"{lines}\n\nChange or turn off these alerts: {app_settings.frontend_url}/settings\n",
     )

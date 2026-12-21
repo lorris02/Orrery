@@ -1,7 +1,8 @@
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from time import monotonic
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -13,23 +14,38 @@ logger = logging.getLogger(__name__)
 COUNTS = ("views", "unique_views", "clones", "unique_clones")
 
 
-def save_account_traffic(db: Session, account_id: int) -> None:
+def save_account_traffic(
+    db: Session, account_id: int, only_missing_on: date | None = None, stop_at: float | None = None
+) -> bool:
+    """Returns False when time ran out and some repos are left."""
     account = db.get(GithubAccount, account_id)
     if account is None:
-        return
+        return True
     token = github.get_access_token(db, account)
     query = select(Repo.id, Repo.name).where(Repo.github_account_id == account_id).order_by(Repo.id)
+    if only_missing_on:
+        query = query.where(
+            or_(Repo.traffic_saved_on.is_(None), Repo.traffic_saved_on < only_missing_on)
+        )
     repos = db.execute(query).all()
 
     with github.new_client() as client:
         for repo_id, name in repos:
+            if stop_at and monotonic() >= stop_at:
+                return False
             try:
                 traffic = github.get_traffic(client, token, account.username, name)
             except github.GithubAccessError:
                 logger.warning("No access to traffic for repo %s", repo_id)
-                continue
-            _save_traffic(db, repo_id, traffic)
+            else:
+                _save_traffic(db, repo_id, traffic)
+            db.execute(
+                update(Repo)
+                .where(Repo.id == repo_id)
+                .values(traffic_saved_on=datetime.now(UTC).date())
+            )
             db.commit()
+    return True
 
 
 def _save_traffic(db: Session, repo_id: int, traffic: github.Traffic) -> None:

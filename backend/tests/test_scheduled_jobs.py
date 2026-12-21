@@ -13,70 +13,57 @@ from app.main import app
 
 SECRET = "fake-cron-secret-that-is-long-enough"
 HEADERS = {"X-Cron-Secret": SECRET}
-JOBS = {
-    "hourly-checks": jobs.check_all_accounts,
-    "daily-traffic": jobs.save_all_traffic,
-    "daily-summaries": jobs.send_all_summaries,
-    "weekly-summaries": jobs.send_all_weekly,
-}
 
 
-@pytest.fixture
-def queued(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    names: list[str] = []
-    for job in JOBS.values():
-        monkeypatch.setattr(job, "delay", lambda name=job.name: names.append(name))
+@pytest.fixture(autouse=True)
+def cron_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "cron_secret", SecretStr(SECRET))
-    return names
 
 
-@pytest.mark.parametrize("name", JOBS)
-def test_right_secret_queues_the_job(client: TestClient, queued: list[str], name: str) -> None:
-    response = client.post(f"/jobs/{name}", headers=HEADERS)
-
-    assert response.status_code == 202
-    assert queued == [JOBS[name].name]
+def test_right_secret_starts_the_work(client: TestClient, queued: list[float | None]) -> None:
+    assert client.post("/jobs/run", headers=HEADERS).status_code == 202
+    assert queued == [None]
 
 
-@pytest.mark.parametrize("headers", [{}, {"X-Cron-Secret": ""}, {"X-Cron-Secret": "wrong"}])
+@pytest.mark.parametrize("given", [None, "", "wrong", "é"])
 def test_missing_or_wrong_secret_is_refused(
-    client: TestClient, queued: list[str], headers: dict[str, str]
+    client: TestClient, queued: list[float | None], given: str | None
 ) -> None:
-    assert client.post("/jobs/hourly-checks", headers=headers).status_code == 401
+    headers = {} if given is None else {b"X-Cron-Secret": given.encode()}
+
+    assert client.post("/jobs/run", headers=headers).status_code == 401
     assert queued == []
-
-
-def test_non_ascii_secret_is_refused(client: TestClient, queued: list[str]) -> None:
-    response = client.post("/jobs/hourly-checks", headers={b"X-Cron-Secret": "é".encode()})
-
-    assert response.status_code == 401
 
 
 @pytest.mark.parametrize("given", ["", SECRET])
 def test_endpoint_is_closed_when_no_secret_is_set(
-    client: TestClient, queued: list[str], monkeypatch: pytest.MonkeyPatch, given: str
+    client: TestClient,
+    queued: list[float | None],
+    monkeypatch: pytest.MonkeyPatch,
+    given: str,
 ) -> None:
     monkeypatch.setattr(settings, "cron_secret", SecretStr(""))
-    response = client.post("/jobs/hourly-checks", headers={"X-Cron-Secret": given})
 
-    assert response.status_code == 401
+    assert client.post("/jobs/run", headers={"X-Cron-Secret": given}).status_code == 401
     assert queued == []
 
 
-def test_unknown_job_is_rejected(client: TestClient, queued: list[str]) -> None:
-    assert client.post("/jobs/heartbeat", headers=HEADERS).status_code == 422
-    assert queued == []
-
-
-def test_queue_outage_is_reported(
-    client: TestClient, queued: list[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def fail() -> None:
+def test_queue_outage_is_reported(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(countdown: float | None = None) -> None:
         raise OperationalError
 
-    monkeypatch.setattr(jobs.check_all_accounts, "delay", fail)
+    monkeypatch.setattr(jobs.run_due_work, "apply_async", fail)
 
-    assert client.post("/jobs/hourly-checks", headers=HEADERS).status_code == 503
+    assert client.post("/jobs/run", headers=HEADERS).status_code == 503
+
+
+@pytest.mark.parametrize(("ran", "status"), [(True, 200), (False, 503)])
+def test_health_shows_whether_jobs_ran(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, ran: bool, status: int
+) -> None:
+    monkeypatch.setattr(jobs, "ran_recently", lambda: ran)
+
+    assert client.get("/health/jobs").status_code == status
 
 
 @pytest.mark.parametrize("enabled", [True, False])

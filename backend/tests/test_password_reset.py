@@ -7,6 +7,7 @@ from httpx2 import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import AuthToken
 from tests.helpers import PASSWORD, Outbox, last_code, log_in, sign_up, verify
 
@@ -156,12 +157,9 @@ def test_short_password_is_rejected_and_keeps_the_code(
     assert confirm(client, account, code).status_code == 204
 
 
-def test_failed_email_returns_503(
+def test_used_up_email_limit_returns_503(
     client: TestClient, account: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def fail(to: str, subject: str, body: str) -> None:
-        raise ConnectionRefusedError
-
-    monkeypatch.setattr("app.services.auth.send_email", fail)
+    monkeypatch.setattr(settings, "email_daily_limit", 0)
 
     assert request_reset(client, account).status_code == 503

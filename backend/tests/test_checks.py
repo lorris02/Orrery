@@ -1,15 +1,10 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import jobs
-from app.celery_app import celery_app
 from app.models import (
     CurrentFollower,
     FollowerCount,
@@ -21,7 +16,6 @@ from app.models import (
 from app.services.checks import check_account
 from app.services.github import GithubError, GithubRateLimitError
 from tests.fake_github import FakeGithub, connect, repo_json
-from tests.helpers import Outbox, log_in, sign_up, verify
 
 
 @pytest.fixture
@@ -218,62 +212,6 @@ def test_import_may_use_the_reserve(
 
 def test_disconnected_account_is_skipped(client: TestClient, db: Session) -> None:
     check_account(db, 0)
-
-
-@pytest.fixture
-def job_session(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    @contextmanager
-    def test_session() -> Iterator[Session]:
-        yield db
-
-    monkeypatch.setattr("app.jobs.SessionLocal", test_session)
-
-
-def test_hourly_job_queues_one_check_per_account(
-    client: TestClient,
-    db: Session,
-    github: FakeGithub,
-    outbox: Outbox,
-    account: GithubAccount,
-    job_session: None,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    other = f"{uuid4().hex}@example.com"
-    verify(client, other, sign_up(client, outbox, other))
-    log_in(client, other)
-    github.user_id = 6_000_000_000
-    connect(client)
-    queued: list[int] = []
-    monkeypatch.setattr(jobs.check_account_job, "delay", queued.append)
-
-    jobs.check_all_accounts.apply()
-
-    assert sorted(queued) == sorted(db.scalars(select(GithubAccount.id)))
-    assert len(queued) == 2
-
-
-def test_hourly_job_is_scheduled_every_hour() -> None:
-    schedule = celery_app.conf.beat_schedule["hourly-checks"]["schedule"]
-    due = schedule.remaining_estimate(datetime.now(UTC))
-
-    assert due <= timedelta(hours=1)
-    assert len(schedule.minute) == 1
-    assert len(schedule.hour) == 24
-
-
-def test_check_job_retries_errors_but_not_a_low_allowance(
-    db: Session, github: FakeGithub, account: GithubAccount, job_session: None
-) -> None:
-    github.followers_status = 500
-    github.requests.clear()
-    assert jobs.check_account_job.apply(args=(account.id,)).failed()
-    assert sum(request.url.path.endswith("/followers") for request in github.requests) == 4
-
-    github.followers_status = 200
-    github.remaining = 10
-    github.requests.clear()
-    assert not jobs.check_account_job.apply(args=(account.id,)).failed()
-    assert sum(request.url.path.endswith("/followers") for request in github.requests) == 1
 
 
 def test_disconnecting_deletes_tracking_rows(
