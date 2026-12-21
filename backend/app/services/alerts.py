@@ -1,24 +1,14 @@
 from collections.abc import Sequence
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings as app_settings
-from app.models import (
-    FollowerEvent,
-    GithubAccount,
-    Notification,
-    NotificationSettings,
-    Repo,
-    RepoEvent,
-    User,
-)
+from app.models import Email, GithubAccount, Notification, NotificationSettings, User
 from app.services import emails
-
-Change = dict[str, Any]
+from app.services.changes import Change, describe, load_history
 
 SETTING_BY_TYPE = {
     "follow": "new_followers",
@@ -27,6 +17,11 @@ SETTING_BY_TYPE = {
     "unstar": "lost_stars",
     "fork": "new_forks",
 }
+MAX_SHOWN_A_DAY = 20
+MAX_EMAIL_LINES = 20
+MAX_EMAILS_A_DAY = 4
+# An unfollow is shown a day later, so the days before today can still change.
+DAYS_UPDATED = 3
 
 
 def get_settings(db: Session, user_id: int) -> NotificationSettings:
@@ -40,43 +35,72 @@ def update_settings(db: Session, user: User, changes: dict[str, bool | str]) -> 
     # Taken before the settings are read, so a check can't run between the two modes.
     account = _lock_account(db, user.id)
     settings = get_settings(db, user.id)
-    old_mode, new_mode = settings.in_app_mode, changes.get("in_app_mode", settings.in_app_mode)
-    if old_mode == "daily" and new_mode == "instant":
-        _add_summary(db, account, settings)
-        settings.summary_from = None
-    elif old_mode == "instant" and new_mode == "daily":
-        settings.summary_from = datetime.now(UTC)
+    now = datetime.now(UTC)
+    if changes.get("in_app_mode", settings.in_app_mode) != settings.in_app_mode:
+        if settings.in_app_mode == "daily" and account is not None:
+            _add_summary(db, account, settings, now)
+        settings.summary_from = now
+    if changes.get("email_enabled") and not settings.email_enabled:
+        settings.email_from = now
     for name, value in changes.items():
         setattr(settings, name, value)
     db.commit()
 
 
-def send_alerts(db: Session, account: GithubAccount, changes: Sequence[Change]) -> None:
+def send_alerts(db: Session, account: GithubAccount) -> None:
+    # Everything is worked out from the saved events, so they have to be in the database.
+    db.flush()
     settings = get_settings(db, account.user_id)
-    wanted = _only_wanted(settings, changes)
-    if settings.in_app_mode == "daily" or not wanted:
-        return
     now = datetime.now(UTC)
-    subject = _text(wanted[0]) if len(wanted) == 1 else f"{len(wanted)} changes on your GitHub"
-    emailed_at = _email_changes(db, settings, subject, wanted)
-    db.add_all(
-        Notification(
-            user_id=account.user_id,
-            type=change["type"],
-            data={key: value for key, value in change.items() if key != "type"},
-            emailed_at=emailed_at,
-            created_at=now,
-        )
-        for change in wanted
-    )
+    if settings.in_app_mode == "instant":
+        _update_notifications(db, account, settings, now)
+    if settings.email_mode == "instant" and _emails_today(db, account.user_id, now) < (
+        MAX_EMAILS_A_DAY
+    ):
+        _email_changes(db, account, settings, now)
 
 
-def send_summary(db: Session, user_id: int) -> None:
+def send_digest(db: Session, user_id: int, with_email: bool = True) -> None:
     account = _lock_account(db, user_id)
+    if account is None:
+        return
     settings = get_settings(db, user_id)
+    now = datetime.now(UTC)
     if settings.in_app_mode == "daily":
-        _add_summary(db, account, settings)
+        _add_summary(db, account, settings, now)
+    if settings.email_mode == "daily" and with_email:
+        _email_changes(db, account, settings, now)
     db.commit()
+
+
+def take_changes_to_email(
+    db: Session, account: GithubAccount, settings: NotificationSettings, now: datetime
+) -> tuple[list[Change], datetime | None]:
+    """The changes no email has reported yet, and when they start."""
+    since = settings.email_from
+    # An email that is still waiting is replaced, so the user gets one instead of two.
+    waiting = db.scalars(
+        select(Email)
+        .where(Email.user_id == account.user_id, Email.kind == "alert", Email.state == "waiting")
+        .with_for_update(skip_locked=True)
+    ).all()
+    starts = [email.covers_from for email in waiting]
+    changes = _changes_since(db, account, settings, since, now)
+    settings.email_from = now
+    if not changes or not waiting:
+        return changes, since
+    since = None if None in starts else min(start for start in starts if start is not None)
+    for email in waiting:
+        db.delete(email)
+    return _changes_since(db, account, settings, since, now), since
+
+
+def list_changes(changes: Sequence[Change]) -> str:
+    lines = [f"- {describe(change)}" for change in changes[:MAX_EMAIL_LINES]]
+    if len(changes) > MAX_EMAIL_LINES:
+        hidden = len(changes) - MAX_EMAIL_LINES
+        lines.append(f"- and {hidden} more: {app_settings.frontend_url}")
+    return "\n".join(lines)
 
 
 def _lock_account(db: Session, user_id: int) -> GithubAccount | None:
@@ -85,79 +109,127 @@ def _lock_account(db: Session, user_id: int) -> GithubAccount | None:
     )
 
 
-def _add_summary(
-    db: Session, account: GithubAccount | None, settings: NotificationSettings
+def _changes_since(
+    db: Session,
+    account: GithubAccount,
+    settings: NotificationSettings,
+    since: datetime | None,
+    now: datetime,
+) -> list[Change]:
+    since = since or datetime.min.replace(tzinfo=UTC) + timedelta(days=365)
+    changes = load_history(db, account.id, since).between(since, now)
+    return [change for change in changes if _is_on(settings, change["type"])]
+
+
+def _is_on(settings: NotificationSettings, kind: str) -> bool:
+    return bool(getattr(settings, SETTING_BY_TYPE[kind]))
+
+
+def _update_notifications(
+    db: Session, account: GithubAccount, settings: NotificationSettings, now: datetime
 ) -> None:
-    since, now = settings.summary_from, datetime.now(UTC)
-    settings.summary_from = now
-    if account is None or since is None:
-        return
-    wanted = _only_wanted(settings, _changes_since(db, account, since))
-    if not wanted:
-        return
-    emailed_at = _email_changes(db, settings, "Your daily GitHub summary", wanted)
-    db.add(
-        Notification(
-            user_id=settings.user_id,
-            type="summary",
-            data={"changes": wanted},
-            emailed_at=emailed_at,
-            created_at=now,
+    today = datetime.combine(now.date(), time(), UTC)
+    first_day = today - timedelta(days=DAYS_UPDATED - 1)
+    history = load_history(db, account.id, first_day)
+    for number in range(DAYS_UPDATED):
+        day = first_day + timedelta(days=number)
+        # Changes before this moment were part of a daily summary.
+        start = max(day, settings.summary_from) if settings.summary_from else day
+        end = min(day + timedelta(days=1), now)
+        if start < end:
+            _save_day(db, settings, start, history.between(start, end), now)
+
+
+def _save_day(
+    db: Session,
+    settings: NotificationSettings,
+    start: datetime,
+    changes: Sequence[Change],
+    now: datetime,
+) -> None:
+    prefix = f"{start.isoformat()} "
+    saved = {
+        item.group_key: item
+        for item in db.scalars(
+            select(Notification).where(
+                Notification.user_id == settings.user_id,
+                Notification.group_key.startswith(prefix, autoescape=True),
+            )
         )
+    }
+    wanted = [change for change in changes if _is_on(settings, change["type"])]
+    shown = wanted[:MAX_SHOWN_A_DAY]
+    if hidden := len(wanted) - len(shown):
+        shown.append({"type": "more", "amount": hidden})
+
+    for change in shown:
+        key = f"{prefix}{change['type']} {change.get('repo_id', '')}"
+        data = {name: value for name, value in change.items() if name != "type"}
+        item = saved.pop(key, None)
+        if item is None:
+            db.add(
+                Notification(
+                    user_id=settings.user_id,
+                    type=change["type"],
+                    data=data,
+                    group_key=key,
+                    created_at=now,
+                )
+            )
+        elif item.data != data:
+            if data["amount"] > item.data["amount"]:
+                item.read_at, item.created_at = None, now
+            item.data = data
+    # What is left was undone during the day. A type that was turned off keeps what it had.
+    for item in saved.values():
+        if item.type == "more" or _is_on(settings, item.type):
+            db.delete(item)
+
+
+def _add_summary(
+    db: Session, account: GithubAccount, settings: NotificationSettings, now: datetime
+) -> None:
+    changes = _changes_since(db, account, settings, settings.summary_from, now)
+    settings.summary_from = now
+    if changes:
+        db.add(
+            Notification(
+                user_id=settings.user_id,
+                type="summary",
+                data={"changes": changes},
+                created_at=now,
+            )
+        )
+
+
+def _emails_today(db: Session, user_id: int, now: datetime) -> int:
+    midnight = datetime.combine(now.date(), time(), UTC)
+    query = select(func.count()).where(
+        Email.user_id == user_id, Email.kind == "alert", Email.created_at >= midnight
     )
-
-
-def _changes_since(db: Session, account: GithubAccount, since: datetime) -> list[Change]:
-    followers = db.execute(
-        select(FollowerEvent.type, FollowerEvent.actor_login)
-        .where(FollowerEvent.github_account_id == account.id, FollowerEvent.detected_at > since)
-        .order_by(FollowerEvent.id)
-    )
-    repos = db.execute(
-        select(RepoEvent.type, Repo.id, Repo.name, RepoEvent.amount)
-        .join(Repo, Repo.id == RepoEvent.repo_id)
-        .where(Repo.github_account_id == account.id, RepoEvent.happened_at > since)
-        .order_by(RepoEvent.id)
-    )
-    return [{"type": kind, "login": login} for kind, login in followers] + [
-        {"type": kind, "repo_id": repo_id, "repo": name, "amount": amount}
-        for kind, repo_id, name, amount in repos
-    ]
-
-
-def _only_wanted(settings: NotificationSettings, changes: Sequence[Change]) -> list[Change]:
-    return [
-        change
-        for change in changes
-        if change["type"] in SETTING_BY_TYPE and getattr(settings, SETTING_BY_TYPE[change["type"]])
-    ]
+    return db.scalar(query) or 0
 
 
 def _email_changes(
-    db: Session, settings: NotificationSettings, subject: str, changes: Sequence[Change]
-) -> datetime | None:
+    db: Session, account: GithubAccount, settings: NotificationSettings, now: datetime
+) -> None:
     if not settings.email_enabled:
-        return None
-    lines = "\n".join(f"- {_text(change)}" for change in changes)
+        return
+    changes, since = take_changes_to_email(db, account, settings, now)
+    if not changes:
+        return
+    if settings.email_mode == "daily":
+        subject = "Your daily GitHub summary"
+    elif len(changes) == 1:
+        subject = describe(changes[0])
+    else:
+        subject = f"{len(changes)} changes on your GitHub"
     emails.add(
         db,
-        settings.user_id,
+        account.user_id,
         "alert",
         subject,
-        f"{lines}\n\nChange or turn off these alerts: {app_settings.frontend_url}/settings\n",
+        f"{list_changes(changes)}\n\n"
+        f"Change or turn off these emails: {app_settings.frontend_url}/settings\n",
+        since,
     )
-    return datetime.now(UTC)
-
-
-def _text(change: Change) -> str:
-    if change["type"] == "follow":
-        return f"{change['login']} followed you"
-    if change["type"] == "unfollow":
-        return f"{change['login']} unfollowed you"
-    amount = change["amount"]
-    if change["type"] == "fork":
-        return f"{change['repo']} got {amount} new {'fork' if amount == 1 else 'forks'}"
-    stars = "star" if amount == 1 else "stars"
-    if change["type"] == "star":
-        return f"{change['repo']} got {amount} new {stars}"
-    return f"{change['repo']} lost {amount} {stars}"

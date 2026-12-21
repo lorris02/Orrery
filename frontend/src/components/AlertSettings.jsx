@@ -10,9 +10,14 @@ const TYPES = [
   ['new_forks', 'New forks'],
 ]
 
-const MODES = [
+const IN_APP_MODES = [
   ['instant', 'After every hourly check'],
   ['daily', 'One summary a day'],
+]
+
+const EMAIL_MODES = [
+  ['daily', 'One email a day'],
+  ['instant', 'As it happens, up to 4 emails a day'],
 ]
 
 function AlertSettings() {
@@ -62,8 +67,8 @@ function AlertSettings() {
             ))}
           </fieldset>
           <fieldset className="alert-settings__group" disabled={saving}>
-            <legend className="alert-settings__legend">How often</legend>
-            {MODES.map(([mode, label]) => (
+            <legend className="alert-settings__legend">In the app</legend>
+            {IN_APP_MODES.map(([mode, label]) => (
               <label className="alert-settings__option" key={mode}>
                 <input
                   type="radio"
@@ -85,6 +90,18 @@ function AlertSettings() {
               />
               Email me these alerts and a weekly summary
             </label>
+            {data.email_enabled &&
+              EMAIL_MODES.map(([mode, label]) => (
+                <label className="alert-settings__option" key={mode}>
+                  <input
+                    type="radio"
+                    name="email_mode"
+                    checked={data.email_mode === mode}
+                    onChange={() => save({ email_mode: mode })}
+                  />
+                  {label}
+                </label>
+              ))}
           </fieldset>
         </form>
       )}

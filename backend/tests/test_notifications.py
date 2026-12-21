@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -39,14 +40,13 @@ def test_new_follow_appears_unread(client: TestClient, new_follow: None) -> None
     assert body["unread_count"] == 1
     [item] = body["notifications"]
     assert item["type"] == "follow"
-    assert item["data"]["login"] == "cat"
+    assert (item["data"]["logins"], item["data"]["amount"]) == (["cat"], 1)
     assert item["read_at"] is None
 
 
-def test_every_change_creates_a_notification(
+def test_every_repo_creates_a_notification(
     client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
 ) -> None:
-    github.followers = ["ann"]
     github.repos = [
         repo_json(1, "small", stargazers_count=0),
         repo_json(9_000_000_000, "popular", stargazers_count=42),
@@ -56,21 +56,28 @@ def test_every_change_creates_a_notification(
 
     items = client.get("/notifications").json()["notifications"]
     found = {item["type"]: item["data"] for item in items}
-    assert set(found) == {"unfollow", "star", "unstar"}
-    assert found["unfollow"]["login"] == "bob"
-    assert found["star"] == {"login": None, "repo_id": popular.id, "repo": "popular", "amount": 2}
+    assert set(found) == {"star", "unstar"}
+    assert found["star"] == {"logins": [], "repo_id": popular.id, "repo": "popular", "amount": 2}
     assert (found["unstar"]["repo"], found["unstar"]["amount"]) == ("small", 1)
 
 
 def test_newest_first_and_limited(
     client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
 ) -> None:
-    for login in ("cat", "dan", "eve"):
-        github.followers.append(login)
-        check_account(db, account.id)
+    now = datetime.now(UTC)
+    db.add_all(
+        Notification(
+            user_id=account.user_id,
+            type="follow",
+            data={"logins": [login], "amount": 1},
+            created_at=now - timedelta(days=days),
+        )
+        for days, login in ((2, "cat"), (1, "dan"), (0, "eve"))
+    )
+    db.commit()
 
     body = client.get("/notifications", params={"limit": 2}).json()
-    assert [item["data"]["login"] for item in body["notifications"]] == ["eve", "dan"]
+    assert [item["data"]["logins"] for item in body["notifications"]] == [["eve"], ["dan"]]
     assert (body["unread_count"], body["has_more"]) == (3, True)
     assert client.get("/notifications", params={"limit": 3}).json()["has_more"] is False
 

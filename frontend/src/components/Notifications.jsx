@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { getNotifications, markNotificationRead } from '../api.js'
 import { SERVER_ERROR, useApi } from '../useApi.js'
 
 const PAGE_SIZE = 20
 const MAX_SHOWN = 500
-const REFRESH_MS = 60000
+const REFRESH_MS = 15 * 60 * 1000
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -13,21 +13,34 @@ function GithubProfile({ login }) {
   return <a href={`https://github.com/${encodeURIComponent(login)}`}>{login}</a>
 }
 
+function People({ logins, amount }) {
+  if (logins.length === 0) return amount === 1 ? '1 person' : `${amount} people`
+  const others = amount - logins.length
+  const parts = logins.map((login) => <GithubProfile key={login} login={login} />)
+  if (others > 0) parts.push(others === 1 ? '1 other' : `${others} others`)
+  return parts.map((part, index) => {
+    let separator = ''
+    if (index > 0) separator = index === parts.length - 1 ? ' and ' : ', '
+    return (
+      <Fragment key={index}>
+        {separator}
+        {part}
+      </Fragment>
+    )
+  })
+}
+
 function Message({ type, data }) {
   if (type === 'summary') {
     return 'Your daily summary'
   }
-  if (type === 'follow') {
-    return (
-      <>
-        <GithubProfile login={data.login} /> followed you
-      </>
-    )
+  if (type === 'more') {
+    return `${data.amount} more ${data.amount === 1 ? 'change' : 'changes'} in your repos`
   }
-  if (type === 'unfollow') {
+  if (type === 'follow' || type === 'unfollow') {
     return (
       <>
-        <GithubProfile login={data.login} /> unfollowed you
+        <People logins={data.logins} amount={data.amount} /> {type}ed you
       </>
     )
   }

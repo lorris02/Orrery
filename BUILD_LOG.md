@@ -617,3 +617,30 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Left out of the design:** `If-None-Match` requests. They would need every page saved to work, and the largest account checked hourly only uses 1% of its limit.
 
 **Packages added:** none.
+
+## Task 27 — Grouped notifications and one email a day
+**Added:** one notification per day, type and repo that grows during the day, one alert email a day by default, and the rules that keep small back-and-forth changes quiet.
+**Files:** `backend/app/` (`services/changes.py`, `services/alerts.py`, `services/weekly.py`, `services/work.py`, `services/checks.py`, `services/repos.py`, `models.py`, `schemas.py`), one migration, `backend/tests/` (`test_alerts.py`, `test_notifications.py`, `test_weekly.py`, `test_work.py`), `frontend/src/components/` (`Notifications.jsx`, `AlertSettings.jsx`).
+
+**Checks:** pytest 297 passed, ruff, mypy, `npm run lint` and the build clean. The migration was run up and down on old-format data, which came back the same. The real worker and the page were checked with the connected account.
+
+**Each file's job**
+- `backend/app/services/changes.py`: works out what changed between two moments from the saved events, and puts it into words.
+- `backend/app/services/alerts.py`: turns that into notifications and emails, following the user's settings.
+
+**Key decisions**
+- Alerts are now computed from the saved events and not from the result of each check. The app, the daily email and the weekly email share one calculation, so cancelling out works everywhere.
+- Notifications for the last three days are recomputed at each check, because an unfollow only counts a day later.
+- A notification becomes unread again when its number grows, not when it shrinks. It disappears when the change is undone.
+- Someone who follows and leaves on the same day is not shown at all. If the daily email went out in between, that email did name them.
+- "As it happens" emails stop after 4 a day. Later changes go into the next day's first email.
+- An unsent alert email is merged into the next one. On Mondays the day's changes are part of the weekly email.
+- Turning an alert type on can show its changes from the last three days.
+
+**Tests changed on purpose:** the old tests expected one notification per follower, an email at every check, and unfollows at once. The approved design replaces those rules.
+
+**Not sure about**
+- If the site is updated before the API, old and new formats can meet for a moment and the page stays blank until a reload. An error screen for this belongs in the redesign.
+- `notifications.emailed_at` is no longer used. The column stays, because removing it deletes data.
+
+**Packages added:** none.

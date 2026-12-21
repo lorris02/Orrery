@@ -10,7 +10,11 @@ from app.services import alerts, emails
 
 def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
     account = db.get(GithubAccount, account_id)
-    if account is None or not alerts.get_settings(db, account.user_id).email_enabled:
+    if account is None:
+        return
+    db.refresh(account, with_for_update=True)
+    settings = alerts.get_settings(db, account.user_id)
+    if not settings.email_enabled:
         return
     # The last 7 full days: today is left out because it isn't over.
     first = today - timedelta(days=7)
@@ -55,6 +59,8 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
     ).one()
 
     last = today - timedelta(days=1)
+    changes, _ = alerts.take_changes_to_email(db, account, settings, datetime.now(UTC))
+    latest = f"Since your last email:\n{alerts.list_changes(changes)}\n\n" if changes else ""
     emails.add(
         db,
         account.user_id,
@@ -65,5 +71,6 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         f"Stars: {repo_events.get('star', 0)} new, {repo_events.get('unstar', 0)} lost\n"
         f"Forks: {repo_events.get('fork', 0)} new\n"
         f"Traffic: {views} views, {clones} clones\n\n"
+        f"{latest}"
         f"Turn off emails: {app_settings.frontend_url}/settings\n",
     )
