@@ -1,5 +1,7 @@
 # Build tasks
 
+Tasks 23 to 28 come from `docs/system-design.md` and are done before task 22.
+
 The core loop is built first, so a working app exists by task 16. Tasks 17 to 20 are heavy extras that can move to v1.1. Each task is built, tested and committed in one sitting. Until webhooks (task 17), stars are checked hourly like followers.
 
 | # | Task | Covers | Done when | Status |
@@ -26,4 +28,10 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
 | 20 | Two-factor authentication | FR5 | With 2FA on, login asks for an authenticator code | To do (v1.1 candidate) |
 | 21 | Delete account | NFR8 | Every row tied to the user is removed | Done |
+| 23 | Login limits: 2 password checks at once with less memory, limits per visitor | Design A1, A3 | 12 logins at once finish or get a clear "busy" answer; a 6th sign-up from one address in an hour is refused | To do |
+| 24 | Email outbox with a daily budget | Design A2 | No email is lost when Resend is down; 20 a day are kept for codes | To do |
+| 25 | Batch jobs, and a check that they ran | Design A4, A11 | One job does all due work; Redis use doesn't grow with users | To do |
+| 26 | Followers by GitHub id, confirmed unfollows, large accounts, lost access | Design A6, A8, A9 | A rename shows nothing; removed access stops checks and tells the user | To do |
+| 27 | Grouped notifications and one email a day | Design A5, A7 | 12 forks in a day show as one notification; a quick refollow shows nothing | To do |
+| 28 | Nightly encrypted backup to Cloudflare R2 | Design A10 | A copy is restored into an empty database | To do |
 | 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

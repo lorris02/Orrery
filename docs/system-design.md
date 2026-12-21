@@ -2,7 +2,7 @@
 
 How GitHub Tracker behaves as it grows, where it breaks first, and what to change.
 
-**Status:** waiting for approval. Nothing here is built yet.
+**Status:** approved on 21 December 2026. Section 10 shows what is built before launch and what comes after.
 
 **Where the numbers come from**
 - **Measured:** the API ran in a container with Render's free size (512 MB, 0.1 CPU), with a database holding 100 made-up users, 14 repos each and one year of history. The databases ran on the same machine, so live requests will be a little slower.
@@ -52,7 +52,7 @@ The API sleeps after 15 minutes without a request. This has two costs:
 | Neon storage | 1 GB | 2.3 MB per user per year. Referrers are 63% of it. | About 430 users for a year |
 | Render traffic | 5 GB a month | About 230 KB for a first visit | About 20,000 first visits |
 | Resend | 100 emails a day | Up to 24 alert emails per user per day | 4 busy users, or 100 weekly emails on a Monday |
-| GitHub Actions | About 2,000 minutes a month | 800 to 1,600, whatever the number of users | Doesn't grow with users |
+| GitHub Actions | No limit, because the repo will be public | One run an hour and one backup a night | Doesn't grow with users |
 
 ## 3. GitHub API
 
@@ -185,7 +185,9 @@ This brings storage to under 1 MB per user per year, so 1 GB lasts about 1,000 u
 
 ### Backups
 - **Today:** Neon's free plan can go back 6 hours. A mistake noticed the next day can't be undone.
-- **Proposed:** a nightly GitHub Actions job makes a copy, encrypts it, and keeps it for 14 days. We restore one copy before launch to prove it works.
+- **Proposed:** a nightly GitHub Actions job makes a copy, encrypts it, and uploads it to a private Cloudflare R2 bucket. We restore one copy before launch to prove it works. Copies are not stored as GitHub artifacts, because the repo is public.
+- **Kept for 14 days.** The bucket deletes older copies by itself, usually within a day of that.
+- **Deleted accounts:** the live database forgets them at once, but they stay in the encrypted copies until those expire, so for about 14 days. The delete form says so. If a copy is ever restored, accounts deleted after it was made must be deleted again.
 - The encryption key for GitHub tokens must also be saved in a password manager. Without it, a restored database can't read them and every user has to reconnect.
 - **Worst case:** up to 24 hours of data lost. GitHub still has 14 days of traffic, so most of it comes back by itself.
 
@@ -194,13 +196,13 @@ This brings storage to under 1 MB per user per year, so 1 GB lasts about 1,000 u
 | Question | Tool | Cost |
 | --- | --- | --- |
 | Is the site up? | UptimeRobot, every 5 minutes, emails you | Free |
-| Did the hourly check really run? | The next scheduled run asks when the last check finished. If that was over 3 hours ago, the run fails and GitHub emails you. | Free |
+| Did the hourly check really run? | A second UptimeRobot check asks whether the jobs ran in the last 3 hours. This also notices if GitHub switches the schedule off, which it does in public repos after 60 days without activity. | Free |
 | What went wrong? | Sentry, 5,000 errors a month. Email addresses, tokens and codes are removed first. | Free |
 | How close are we to the limits? | One log line a day: users, emails sent, queue length, database size | Free |
 
 Render keeps logs for 7 days.
 
-**A useful side effect:** checking every 5 minutes keeps the API awake. A month has at most 744 hours and Render allows 750, so one API fits. It removes the slow first visit, lets jobs run at any time, and makes webhooks possible. It only works if no other free API runs in the same Render workspace.
+**A useful side effect:** checking every 5 minutes keeps the API awake. A month has at most 744 hours and Render allows 750, so one API fits. It removes the slow first visit, lets jobs run at any time, and makes webhooks possible. Two other free APIs already run in the owner's Render workspace, so the tracker gets **its own workspace**. Render's docs say each workspace has its own 750 hours and that one person can have up to five free ones. (Its pricing table says 1, so this is confirmed when the workspace is created. If it isn't possible, there is no uptime monitor and the API sleeps.)
 
 ## 9. When something is down
 
@@ -260,9 +262,11 @@ The first two should carry the app to about 1,000 users for $27 a month (estimat
 - **Caching the dashboard in Redis:** the query takes 1 ms, and it would use up Redis commands.
 - **Splitting tables by date:** not useful below tens of millions of rows.
 
-## 11. Decisions needed
+## 11. Decisions
 
-1. **Email default:** one email a day for new users, in place of up to one an hour?
-2. **Large accounts:** count only above 50,000 followers?
-3. **Keeping the API awake:** is any other free API running in your Render workspace?
-4. **Scope:** build all of A before launch, and B after it?
+1. **Email default:** one email a day.
+2. **Large accounts:** count only above 50,000 followers.
+3. **Keeping the API awake:** its own Render workspace, with the uptime monitor.
+4. **Scope:** all of A before launch, B after it.
+5. **Backups:** encrypted, on Cloudflare R2, for 14 days.
+6. **The repo will be public.**
