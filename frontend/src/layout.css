@@ -281,3 +281,9 @@
     clip-path: inset(50%);
   }
 }
+
+@media (width < 22rem) {
+  .topbar__note {
+    display: none;
+  }
+}

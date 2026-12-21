@@ -1029,3 +1029,29 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Packages:** none.
 
 **Not sure about:** a new browser can miss a milestone that was reached before its first visit. The new stars still show in the list of changes.
+
+## Task 38g — Search, shortcuts, and small extras
+
+**Plan:** a search dialog on Ctrl+K, a list of shortcuts on `?`, a button that shows the password, a copy button on README code, and our own chart tooltip. Touches the header, `Field.jsx`, `Readme.jsx`, and both charts.
+
+**Files**
+- `Commands.jsx`: the search button in the header, and the Ctrl+K and `?` keys.
+- `Palette.jsx`, `Shortcuts.jsx`: the search and the list of shortcuts. `Dialog.jsx` is the frame of both.
+- `places.js`: the pages and the settings tabs, shared by the navigation, the settings page, and the search.
+- `keys.js`: when a page shortcut must rest, for example while someone types.
+- `ChartTip.jsx`: the chart tooltip, such as "5 views · Thu, Dec 17". Other years show the year too.
+- `Field.jsx`: every password field got a show and hide button.
+- `Readme.jsx`: adds a copy button to each code block after the README is cleaned.
+
+**Decisions**
+- The dialogs use the browser's own `<dialog>`, which holds the focus, closes on Escape, and returns the focus.
+- The search follows the combobox pattern: the focus stays in the field, and the arrow keys move the selection.
+- Results are links, so they can be opened in a new tab.
+- The search button is visible for people without a keyboard, and it also leads to the shortcuts.
+- The copy button sits beside the code, so it never covers a long line.
+
+**Fixed on the way**
+- J, K, and E moved the list behind an open account menu, because they looked for a class name that is gone since 38e.
+- The header and the repo rows no longer overflow at 320 px.
+
+**Packages:** none.
