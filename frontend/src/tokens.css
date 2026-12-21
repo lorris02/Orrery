@@ -1,6 +1,8 @@
 :root {
   --side: #eef0f3;
   --bg: var(--bg-light);
+  --popover: #fff;
+  --popover-line: #c3c9d2;
   --hover: #f0f2f5;
   --raise: #e4e7ec;
   --press: #d0d6df;
@@ -59,6 +61,8 @@
 [data-theme='dark'] {
   --side: #1d2026;
   --bg: var(--bg-dark);
+  --popover: #323741;
+  --popover-line: #525966;
   --hover: #2d3138;
   --raise: #353942;
   --press: #454a55;
