@@ -137,3 +137,14 @@
 - The plan has no way to resend a code. If it expires, the account can't be confirmed and signing up again says the email is taken. This needs a decision, probably a resend endpoint.
 - `SMTP_TLS` means STARTTLS (usually port 587). A provider that only offers port 465 would need a small change.
 - Manual testing left one more fake user in the dev database (`task4-...@example.com`).
+
+## Task 5 — Log in, log out, lockout, resend code
+Split into 5a (backend) and 5b (React) because it covers four endpoints and three pages. The resend endpoint wasn't in the plan; it was approved because an expired code left an account stuck. It's now in `07-api-endpoints.md`.
+
+### 5a — Backend
+**Plan:** `POST /auth/login` sets a JWT in an httpOnly cookie, `POST /auth/logout` clears it, `GET /auth/me` returns the current user, `POST /auth/resend-code` emails a new code. Failed logins are counted in Redis (`login_fail:<email>`).
+**Files:** `backend/app/` (`config.py`, `security.py`, `ratelimit.py`, `deps.py`, `schemas.py`, `services/auth.py`, `routers/auth.py`), `backend/tests/` (`helpers.py`, `conftest.py`, `test_login.py`, `test_resend_code.py`, `test_verify_email.py`), `backend/requirements.txt`, `backend/.env.example`.
+
+### 5b — React pages
+**Plan:** React Router with `/signup`, `/verify`, `/login` and a home page that shows who is logged in and a log out button.
+**Files:** `frontend/src/` (`main.jsx`, `App.jsx`, `api.js`, `index.css`, `components/AuthForm.jsx`, `components/Field.jsx`, `pages/Signup.jsx`, `pages/Verify.jsx`, `pages/Login.jsx`, `pages/Home.jsx`), `frontend/package.json`.
