@@ -27,7 +27,7 @@ def account(client: TestClient, db: Session, github: FakeGithub, logged_in: str)
     return account
 
 
-def follower_events(db: Session) -> list[tuple[str, str]]:
+def follower_events(db: Session) -> list[tuple[str, str | None]]:
     query = select(FollowerEvent.type, FollowerEvent.actor_login).order_by(FollowerEvent.id)
     return [(kind, login) for kind, login in db.execute(query)]
 

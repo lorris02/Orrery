@@ -1,9 +1,9 @@
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import httpx2
-from sqlalchemy import Row, delete, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -17,7 +17,15 @@ DAILY_UP_TO = 50_000
 DAILY_GAP = timedelta(hours=23)
 ASK_ABOUT_AT_MOST = 20
 
-Known = Sequence[Row[Any]]
+
+class KnownFollower(NamedTuple):
+    follower_login: str
+    follower_github_id: int | None
+    first_seen: datetime
+    missing_since: datetime | None
+
+
+Known = Sequence[KnownFollower]
 
 
 def follower_tracking(followers: int) -> FollowerTracking:
@@ -80,14 +88,15 @@ def _names_are_due(account: GithubAccount, tracking: FollowerTracking) -> bool:
 
 
 def _known_followers(db: Session, account: GithubAccount) -> Known:
-    return db.execute(
+    rows = db.execute(
         select(
             CurrentFollower.follower_login,
             CurrentFollower.follower_github_id,
             CurrentFollower.first_seen,
             CurrentFollower.missing_since,
         ).where(CurrentFollower.github_account_id == account.id)
-    ).all()
+    )
+    return [KnownFollower(*row) for row in rows]
 
 
 def _find_missing(known: Known, followers: Mapping[int, str]) -> list[str]:
@@ -174,7 +183,9 @@ def _save_followers(
     if first_read:
         return
 
-    people = [("follow", login, github_id) for github_id, login in added.items()]
+    people: list[tuple[str, str, int | None]] = [
+        ("follow", login, github_id) for github_id, login in added.items()
+    ]
     people += [("unfollow", login, github_id) for login, github_id in removed.items()]
     for kind, login, person_id in sorted(people, key=lambda person: person[:2]):
         db.add(

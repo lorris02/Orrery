@@ -53,7 +53,7 @@ def with_avatars(db: Session, user: User, found: Sequence[Notification]) -> list
             FollowerEvent.actor_github_id.is_not(None),
         ).order_by(FollowerEvent.id)
     )
-    avatars = {login: avatar_url(person) for login, person in rows}
+    avatars = {login: avatar_url(person) for login, person in rows if person is not None}
     for item, names in zip(items, logins, strict=True):
         item.avatars = {login: avatars[login] for login in names if login in avatars}
     return items

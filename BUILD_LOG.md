@@ -946,3 +946,5 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Profile sync:** no code change. See task 38a for the cause.
 
 **Packages:** none.
+
+**Failed GitHub check:** main was green. The failure was on Dependabot's branch for SQLAlchemy 2.1, whose stricter types gave three mypy errors. `KnownFollower` in `checks.py` now names the columns instead of using a raw row, which passes with 2.0 and 2.1. All tests pass with both. "Scheduled jobs" fails because the app isn't deployed, so it has no address to call.
