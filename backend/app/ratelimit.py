@@ -1,0 +1,17 @@
+from app.redis_client import redis_client
+
+MAX_ATTEMPTS = 5
+WINDOW_SECONDS = 15 * 60
+
+
+def allow_attempt(key: str) -> bool:
+    # Counting before the check means parallel requests can't slip past the limit.
+    with redis_client.pipeline() as pipe:
+        pipe.set(key, 0, ex=WINDOW_SECONDS, nx=True)
+        pipe.incr(key)
+        attempts = int(pipe.execute()[1])
+    return attempts <= MAX_ATTEMPTS
+
+
+def clear_attempts(key: str) -> None:
+    redis_client.delete(key)

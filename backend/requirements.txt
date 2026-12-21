@@ -6,3 +6,4 @@ psycopg[binary]==3.3.10
 pydantic-settings==2.16.4
 pydantic[email]==2.14.4
 pwdlib[argon2]==0.4.2
+redis==8.2.1

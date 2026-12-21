@@ -4,6 +4,7 @@ import { signUp } from '../api.js'
 const ERROR_TEXT = {
   409: 'An account with this email already exists.',
   422: 'Enter a valid email and a password of 8 to 128 characters.',
+  503: "We couldn't send the confirmation email. Please try again later.",
 }
 
 function Signup() {
@@ -36,8 +37,8 @@ function Signup() {
   if (createdEmail) {
     return (
       <section className="signup" role="status">
-        <h2 className="signup__title">Account created</h2>
-        <p className="signup__text">You signed up as {createdEmail}.</p>
+        <h2 className="signup__title">Check your email</h2>
+        <p className="signup__text">We sent a 6-digit confirmation code to {createdEmail}.</p>
       </section>
     )
   }

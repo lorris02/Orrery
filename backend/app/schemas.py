@@ -11,6 +11,11 @@ class SignupRequest(BaseModel):
     password: SecretStr = Field(min_length=8, max_length=128)
 
 
+class VerifyEmailRequest(BaseModel):
+    email: LowercaseEmail
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
