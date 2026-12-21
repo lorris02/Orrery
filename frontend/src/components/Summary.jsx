@@ -26,7 +26,7 @@ function Figure({ label, value, note }) {
   )
 }
 
-function Summary({ dashboard, children }) {
+function Summary({ dashboard }) {
   const { data, error, reload } = dashboard
   const followers = useApi(getFollowerHistory)
   const onPhone = useMediaQuery('(width < 40rem)')
@@ -42,10 +42,7 @@ function Summary({ dashboard, children }) {
   return (
     <div className="detail">
       {error && !data ? (
-        <>
-          <LoadError what="Your overview" onRetry={reload} />
-          {children}
-        </>
+        <LoadError what="Your overview" onRetry={reload} />
       ) : (
         <>
           <TrafficSection
@@ -56,7 +53,6 @@ function Summary({ dashboard, children }) {
             onSelect={selectDay}
             emptyText="No traffic saved yet. It’s read once a day, for repos the GitHub App is installed on."
           />
-          {children}
           {data ? (
             <dl className="figures">
               <Figure

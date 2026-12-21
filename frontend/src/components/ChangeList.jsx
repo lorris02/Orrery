@@ -67,10 +67,15 @@ function Row({ item, selected }) {
   )
 }
 
-function ChangeList({ notifications, selected, withSummary }) {
+const FIRST_SHOWN = 5
+
+function ChangeList({ notifications, selected, withSummary, onExpand }) {
   const { data, error, reload, markRead, canShowMore, showMore } = notifications
   const list = useRef(null)
   const current = data?.notifications.find((item) => item.id === selected)
+  const items = data?.notifications ?? []
+  const shown = onExpand ? items.slice(0, FIRST_SHOWN) : items
+  const hasMore = canShowMore || shown.length < items.length
   useListKeys(list, () => {
     if (current && !current.read_at) markRead(current.id)
   })
@@ -96,7 +101,7 @@ function ChangeList({ notifications, selected, withSummary }) {
           check.
         </p>
       )}
-      {groupByDay(data?.notifications ?? []).map(([day, items]) => (
+      {groupByDay(shown).map(([day, items]) => (
         <section key={day}>
           <h2 className="changes__day">{day}</h2>
           {items.map((item) => (
@@ -104,8 +109,8 @@ function ChangeList({ notifications, selected, withSummary }) {
           ))}
         </section>
       ))}
-      {canShowMore && (
-        <button className="button button--secondary changes__more" type="button" onClick={showMore}>
+      {hasMore && (
+        <button className="button button--secondary changes__more" type="button" onClick={onExpand ?? showMore}>
           Show older
         </button>
       )}
