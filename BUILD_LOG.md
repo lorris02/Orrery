@@ -271,3 +271,27 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - A repo that is deleted or made private on GitHub stays in the app with its last numbers. Removing it would also delete its traffic history later, which GitHub can't give back.
 - After a username change on GitHub, imports fail until the user reconnects.
 - If the server stops during an import, it shows as running for up to 10 minutes. Task 10's worker can fix that.
+
+## Task 9 — Disconnect GitHub
+**Plan:** `DELETE /github` deletes the GitHub account row, which takes its repos with it, and asks GitHub to revoke the app's access. The settings page gets a Disconnect button with a confirm step.
+**Files:** `backend/app/` (`services/github.py`, `services/repos.py`, `routers/github.py`), `backend/tests/test_disconnect.py`, `backend/tests/test_repos.py`, `frontend/src/` (`api.js`, `pages/Settings.jsx`, `index.css`).
+
+**Done.** Checks: pytest 101 passed, ruff, mypy, `npm run lint` and `npm run build` clean. On the running API, disconnecting a fake GitHub account removed its row and repo and left the other account's 14 repos alone. In the browser the confirm step opened and cancelled; the final button was only tested through the API, to keep the real connection.
+
+**Each file's job**
+- `backend/app/services/github.py`: `disconnect` deletes the account row and then asks GitHub to revoke access.
+- `backend/app/services/repos.py`: an import that is running when the user disconnects now ends quietly.
+- `backend/app/routers/github.py`: `DELETE /github`.
+- `backend/tests/fake_github.py`: the fake GitHub, now shared by the repo and disconnect tests.
+- `backend/tests/conftest.py`: tables are built once per test run, each test rolls back its own changes, and tests use light Argon2 settings.
+- `frontend/src/pages/Settings.jsx`: the Disconnect button and its confirm step.
+
+**Key decisions**
+- The user's data is deleted first. If GitHub can't be reached to revoke access, the data is still gone, and only the app's entry in the user's GitHub settings remains.
+- The database deletes the repos through its foreign keys, so tables added later are covered as long as they use `ON DELETE CASCADE`.
+- Light password hashing applies to tests only. The app still uses the full Argon2 settings.
+
+**Packages added:** none.
+
+**Not sure about**
+- Revoking access was tested against a fake GitHub only. The real one was called with a made-up token and refused it, as it should.

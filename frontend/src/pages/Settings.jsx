@@ -1,18 +1,42 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { API_URL, getGithubConnection } from '../api.js'
-import { useApi } from '../useApi.js'
+import { API_URL, disconnectGithub, getGithubConnection } from '../api.js'
+import { SERVER_ERROR, useApi } from '../useApi.js'
 
 const RESULT_TEXT = {
   connected: 'GitHub is connected. Your repos are being imported.',
+  disconnected: 'GitHub is disconnected and its data is deleted.',
   cancelled: 'Connecting GitHub was cancelled.',
   failed: "GitHub couldn't be connected. Please try again.",
   taken: 'That GitHub account is already connected to another user.',
 }
 
 function Settings() {
-  const { data: connection, error } = useApi(getGithubConnection)
-  const [searchParams] = useSearchParams()
+  const { data: connection, error, reload } = useApi(getGithubConnection)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [confirming, setConfirming] = useState(false)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const [disconnectError, setDisconnectError] = useState('')
   const result = RESULT_TEXT[searchParams.get('github')]
+
+  async function handleDisconnect() {
+    setDisconnectError('')
+    setDisconnecting(true)
+    try {
+      const response = await disconnectGithub()
+      if (response.ok) {
+        setConfirming(false)
+        setSearchParams({ github: 'disconnected' }, { replace: true })
+        reload()
+      } else {
+        setDisconnectError(SERVER_ERROR)
+      }
+    } catch {
+      setDisconnectError(SERVER_ERROR)
+    } finally {
+      setDisconnecting(false)
+    }
+  }
 
   return (
     <section className="card">
@@ -22,9 +46,9 @@ function Settings() {
           {result}
         </p>
       )}
-      {error && (
+      {(error || disconnectError) && (
         <p className="card__notice" role="alert">
-          {error}
+          {error || disconnectError}
         </p>
       )}
       <h3 className="card__subtitle">GitHub account</h3>
@@ -35,6 +59,37 @@ function Settings() {
           <a className="button button--secondary" href={`${API_URL}/github/connect`}>
             Reconnect GitHub
           </a>
+          {confirming ? (
+            <div className="confirm">
+              <p className="card__text">
+                This deletes your imported repos and all GitHub data from this app. Nothing changes
+                in your repos on GitHub.
+              </p>
+              <button
+                className="button button--danger"
+                type="button"
+                disabled={disconnecting}
+                onClick={handleDisconnect}
+              >
+                Yes, disconnect
+              </button>
+              <button
+                className="button button--secondary"
+                type="button"
+                onClick={() => setConfirming(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              className="button button--secondary button--spaced"
+              type="button"
+              onClick={() => setConfirming(true)}
+            >
+              Disconnect GitHub
+            </button>
+          )}
         </>
       )}
       {connection && !connection.username && (

@@ -1,10 +1,11 @@
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import httpx2
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,8 @@ from app.config import settings
 from app.models import GithubAccount, User
 from app.redis_client import redis_client
 from app.security import decrypt, encrypt
+
+logger = logging.getLogger(__name__)
 
 AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 TOKEN_URL = "https://github.com/login/oauth/access_token"
@@ -88,6 +91,39 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
 
 def get_account(db: Session, user: User) -> GithubAccount | None:
     return db.scalar(select(GithubAccount).where(GithubAccount.user_id == user.id))
+
+
+def disconnect(db: Session, user: User) -> None:
+    account = get_account(db, user)
+    if account is None:
+        return
+    try:
+        token = get_access_token(db, account)
+    except GithubError:
+        token = None
+    # The database deletes everything that belongs to the account with it.
+    db.execute(delete(GithubAccount).where(GithubAccount.id == account.id))
+    db.commit()
+    if token:
+        _revoke_access(token)
+
+
+def _revoke_access(token: str) -> None:
+    # The user's data is already gone, so a failure here only leaves the app listed on GitHub.
+    try:
+        with new_client() as client:
+            client.request(
+                "DELETE",
+                f"{API_URL}/applications/{settings.github_client_id}/grant",
+                auth=(
+                    settings.github_client_id,
+                    settings.github_client_secret.get_secret_value(),
+                ),
+                headers={"Accept": "application/vnd.github+json"},
+                json={"access_token": token},
+            ).raise_for_status()
+    except httpx2.HTTPError as error:
+        logger.warning("GitHub access was not revoked: %s", type(error).__name__)
 
 
 def get_access_token(db: Session, account: GithubAccount) -> str:
