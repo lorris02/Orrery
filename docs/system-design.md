@@ -233,6 +233,18 @@ Without these, the app can fail in its first week.
 10. Nightly encrypted backup
 11. Uptime monitor and the "did it run" check
 
+**Status, 21 December 2026:** 1 to 10 are built (tasks 23 to 28). The uptime monitor and the R2 bucket are set up with the deployment. Measured again at Render's size:
+
+| What | Before | Now |
+| --- | --- | --- |
+| 12 logins at once | Over 40 s | 0.8 to 4.2 s |
+| Redis commands a month | About 6,600 per user, plus 300,000 | About 220,000 in total (estimate), almost the same with more users |
+| Dashboard, 20 users at once | 7 a second | 9 a second |
+| Alert emails per user | Up to 24 a day | 1 a day, or up to 4 if chosen |
+| Memory when idle | 96 MB | 95 MB |
+
+The first limit to reach is now email: 80 a day for everything except codes, so about 80 users who all have changes on the same day. After that, some alerts arrive a day late, but sign-up keeps working.
+
 ### B. Soon after launch
 
 12. Quiet hours and time zones

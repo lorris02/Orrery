@@ -43,7 +43,8 @@ function DeleteAccount() {
       <h2 className="card__title">Delete account</h2>
       <p className="card__text">
         This deletes your account and all its data, including your saved history. It can&apos;t be
-        undone. Nothing changes in your repos on GitHub.
+        undone. Encrypted backups keep a copy for up to 14 days. Nothing changes in your repos on
+        GitHub.
       </p>
       {confirming ? (
         <form className="confirm" onSubmit={handleSubmit}>
