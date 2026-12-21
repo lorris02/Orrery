@@ -373,3 +373,28 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - A user who connects without installing the app gets no traffic, and nothing in the app tells them yet.
 - `GET /repos/{id}/traffic` is left for the charts in task 16.
+
+## Task 13 — In-app notifications
+**Plan:** each follow, unfollow, star and unstar event also creates a notification for the user. A sidebar on the signed-in pages lists them, shows the unread count and marks them as read.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `main.py`, `routers/notifications.py`, `services/notifications.py`, `services/checks.py`, `services/repos.py`, `services/github.py`), one migration, `backend/tests/test_notifications.py`, `frontend/src/` (`App.jsx`, `api.js`, `index.css`, `components/Notifications.jsx`).
+
+**Done.** Checks: pytest 148 passed, ruff, mypy, `npm run lint` and `npm run build` clean. In the browser the sidebar listed the real follow and 14 real stars. Marking one as read lowered the unread count and held after a reload.
+
+**Each file's job**
+- `backend/app/services/notifications.py`, `routers/notifications.py`: list, unread count, mark as read.
+- `backend/app/services/checks.py`, `repos.py`: write a notification next to each event.
+- `backend/app/services/github.py`: disconnecting also deletes notifications, because they hold GitHub names.
+- `backend/alembic/versions/50f14d9c109e_...`: the table, plus notifications for changes recorded in task 11.
+- `frontend/src/components/Notifications.jsx`: the sidebar.
+- `frontend/src/App.jsx`: a shared layout puts the sidebar on every signed-in page.
+
+**Key decisions**
+- Events and their notifications are saved in the same transaction, so one can't exist without the other.
+- The list returns the newest 20, and "Show older" asks for 20 more.
+- The sidebar refreshes every minute and on each page change.
+
+**Packages added:** none.
+
+**Not sure about**
+- There is no "mark all as read". The plan doesn't ask for it, but many stars at once make it useful.
+- On narrow screens the sidebar sits below the page content. This was not checked at phone width, because Chrome wouldn't resize the window.

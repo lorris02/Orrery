@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount
+from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount, Notification
 from app.services import github
 from app.services.repos import save_readmes, save_repos
 
@@ -64,6 +64,12 @@ def _save_followers(db: Session, account: GithubAccount, followers: set[str]) ->
             db.add_all(
                 FollowerEvent(
                     github_account_id=account.id, type=kind, actor_login=login, detected_at=now
+                )
+                for login in sorted(logins)
+            )
+            db.add_all(
+                Notification(
+                    user_id=account.user_id, type=kind, data={"login": login}, created_at=now
                 )
                 for login in sorted(logins)
             )

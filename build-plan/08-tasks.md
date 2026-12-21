@@ -17,7 +17,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 10 | Celery worker and Beat on Redis, with retries; move signup email to Celery | NFR4 | Test job runs on schedule and retries 3 times on failure | Done |
 | 11 | Hourly follower and star checks, under the rate limit | FR11a, FR12, NFR6 | Follow or star from a second account creates an event within the hour | Done |
 | 12 | Daily traffic job | FR11a, FR17 | One row per repo per day, no duplicates on re-run | Done |
-| 13 | In-app notifications: list, unread count, mark read | FR12, FR13 | New follow shows in the sidebar and can be marked read | To do |
+| 13 | In-app notifications: list, unread count, mark read | FR12, FR13 | New follow shows in the sidebar and can be marked read | Done |
 | 14 | Email alerts and alert settings | FR13, FR14, FR19 | Turning a type off stops it; daily mode sends one summary | To do |
 | 15 | Weekly summary email | FR18 | Weekly email arrives with followers, stars and traffic | To do |
 | 16 | Dashboard summary plus star, follower and traffic charts | FR15–17, US1 | Charts draw from stored data; dashboard under 1 second | To do |

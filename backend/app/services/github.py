@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import GithubAccount, User
+from app.models import GithubAccount, Notification, User
 from app.redis_client import redis_client
 from app.security import decrypt, encrypt
 
@@ -136,6 +136,7 @@ def disconnect(db: Session, user: User) -> None:
         token = None
     # The database deletes everything that belongs to the account with it.
     db.execute(delete(GithubAccount).where(GithubAccount.id == account.id))
+    db.execute(delete(Notification).where(Notification.user_id == user.id))
     db.commit()
     if token:
         _revoke_access(token)

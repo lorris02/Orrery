@@ -1,4 +1,5 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, Route, Routes, useMatch } from 'react-router'
+import Notifications from './components/Notifications.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
@@ -9,8 +10,18 @@ import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
 import Verify from './pages/Verify.jsx'
 
+function SignedInLayout() {
+  return (
+    <div className="layout">
+      <Outlet />
+      <Notifications />
+    </div>
+  )
+}
+
 function App() {
-  const wide = useLocation().pathname.startsWith('/repos')
+  const matches = [useMatch('/'), useMatch('/repos/*'), useMatch('/settings')]
+  const wide = matches.some(Boolean)
 
   return (
     <main className={wide ? 'page page--wide' : 'page'}>
@@ -20,15 +31,17 @@ function App() {
         </Link>
       </h1>
       <Routes>
-        <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/verify" element={<Verify />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/repos" element={<Repos />} />
-        <Route path="/repos/:id" element={<Repo />} />
+        <Route element={<SignedInLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/repos" element={<Repos />} />
+          <Route path="/repos/:id" element={<Repo />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>

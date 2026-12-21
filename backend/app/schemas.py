@@ -70,3 +70,26 @@ class RepoDetailOut(RepoOut):
 class RepoListOut(BaseModel):
     import_status: Literal["idle", "running", "failed"]
     repos: list[RepoOut]
+
+
+class NotificationData(BaseModel):
+    login: str | None = None
+    repo_id: int | None = None
+    repo: str | None = None
+    amount: int | None = None
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: Literal["follow", "unfollow", "star", "unstar", "fork"]
+    data: NotificationData
+    read_at: datetime | None
+    created_at: datetime
+
+
+class NotificationListOut(BaseModel):
+    unread_count: int
+    has_more: bool
+    notifications: list[NotificationOut]
