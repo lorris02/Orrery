@@ -9,6 +9,8 @@ function request(path, method = 'GET', body = undefined) {
   })
 }
 
+export const getHealth = () => request('/health')
+export const getJobsHealth = () => request('/health/jobs')
 export const signUp = (email, password) => request('/auth/signup', 'POST', { email, password })
 export const verifyEmail = (email, code) => request('/auth/verify-email', 'POST', { email, code })
 export const resendCode = (email) => request('/auth/resend-code', 'POST', { email })

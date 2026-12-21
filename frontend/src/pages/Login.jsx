@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { logIn } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
 import Field from '../components/Field.jsx'
+import { setSession } from '../session.js'
 
 const ERROR_TEXT = {
   401: 'Wrong email or password.',
@@ -18,6 +19,8 @@ function Login() {
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
 
+  useEffect(() => setSession(false), [])
+
   return (
     <AuthForm
       title="Log in"
@@ -25,7 +28,10 @@ function Login() {
       submitLabel="Log in"
       errorText={ERROR_TEXT}
       onSubmit={() => logIn(email, password)}
-      onSuccess={() => navigate('/', { replace: true })}
+      onSuccess={() => {
+        setSession(true)
+        navigate('/', { replace: true })
+      }}
       footer={
         <>
           <p>

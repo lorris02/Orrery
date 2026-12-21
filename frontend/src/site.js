@@ -1,17 +1,21 @@
+// Hidden while null, until the repo is public and the address exists.
+export const SOURCE_URL = null
+export const CONTACT_EMAIL = null
+
 // A link without an address is hidden, and so is a group without links.
 export const FOOTER_GROUPS = [
   {
     title: 'Product',
     links: [
-      { label: 'Features', to: null },
-      { label: 'Changelog', to: null },
-      { label: 'Status', to: null },
+      { label: 'Features', to: '/features' },
+      { label: 'Changelog', to: '/changelog' },
+      { label: 'Status', to: '/status' },
     ],
   },
   {
     title: 'Open source',
     links: [
-      { label: 'GitHub repo', href: null },
+      { label: 'GitHub repo', href: SOURCE_URL },
       { label: 'MIT license', href: null },
       { label: 'Report a bug', href: null },
     ],
@@ -19,9 +23,9 @@ export const FOOTER_GROUPS = [
   {
     title: 'Legal',
     links: [
-      { label: 'Privacy', to: null },
-      { label: 'Terms', to: null },
-      { label: 'Contact', href: null },
+      { label: 'Privacy', to: '/privacy' },
+      { label: 'Terms', to: '/terms' },
+      { label: 'Contact', href: CONTACT_EMAIL && `mailto:${CONTACT_EMAIL}` },
     ],
   },
   {

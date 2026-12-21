@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { getCurrentUser, getGithubConnection, getRepos } from '../api.js'
+import { setSession } from '../session.js'
 import { useApi } from '../useApi.js'
 import { useNotifications } from '../useNotifications.js'
 import { useRefresh } from '../useRefresh.js'
@@ -22,6 +24,11 @@ function AppLayout() {
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
   const checkedAt = connection.data?.checked_at
+  const hasUser = Boolean(user.data)
+
+  useEffect(() => {
+    if (hasUser) setSession(true)
+  }, [hasUser])
 
   return (
     <div className="app">

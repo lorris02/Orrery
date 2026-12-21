@@ -6,17 +6,23 @@ import AppearanceSettings from './components/AppearanceSettings.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
 import DangerZone from './components/DangerZone.jsx'
 import GithubSettings from './components/GithubSettings.jsx'
+import Changelog from './pages/Changelog.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
+import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Overview from './pages/Overview.jsx'
+import Privacy from './pages/Privacy.jsx'
 import Profile from './pages/Profile.jsx'
 import Repo from './pages/Repo.jsx'
 import Repos from './pages/Repos.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
+import Status from './pages/Status.jsx'
+import Terms from './pages/Terms.jsx'
 import Verify from './pages/Verify.jsx'
+import { useSession } from './session.js'
 
 function SettingsStart() {
   const { search } = useLocation()
@@ -25,6 +31,8 @@ function SettingsStart() {
 }
 
 function App() {
+  const hasSession = useSession()
+
   return (
     <Routes>
       <Route element={<AuthLayout />}>
@@ -35,7 +43,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
       <Route element={<AppLayout />}>
-        <Route path="/" element={<Overview />} />
+        {hasSession && <Route path="/" element={<Overview />} />}
         <Route path="/repos" element={<Repos />} />
         <Route path="/repos/:id" element={<Repo />} />
         <Route path="/profile" element={<Profile />} />
@@ -48,6 +56,12 @@ function App() {
           <Route path="danger" element={<DangerZone />} />
         </Route>
       </Route>
+      {!hasSession && <Route path="/" element={<Landing />} />}
+      <Route path="/features" element={<Landing />} />
+      <Route path="/changelog" element={<Changelog />} />
+      <Route path="/status" element={<Status />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

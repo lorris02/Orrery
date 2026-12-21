@@ -857,3 +857,27 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Checked:** pointer, touch and keyboard; sheet at 640, 780 and 844 px height; loading, failure and one day of data; both themes at three widths with an accessibility scan.
 
 **Packages added:** none.
+
+## Task 33f — Landing page and public pages
+
+**Plan:** a landing page at `/` for visitors who aren't logged in, plus privacy, terms, changelog and status pages. Frontend only.
+
+**Files**
+- `session.js`: remembers in the browser that someone is logged in, so `/` can show the right page without waiting for the server. It's only a hint. The login itself is still the cookie.
+- `Landing.jsx`, `landing.css`: the landing page from the approved preview. `/features` always shows it, also when logged in.
+- `PublicHeader.jsx`, `PublicPage.jsx`: header and frame for the public pages and the 404 page.
+- `ExampleWall.jsx`: the day squares, moved out of `AuthLayout.jsx` so both pages share them.
+- `Privacy.jsx`, `Terms.jsx`, `Changelog.jsx`, `Status.jsx`: `Status` asks `/health` and `/health/jobs`.
+- `assets/dashboard-*.webp`: pictures of the real overview with example data, one per theme and size.
+
+**Decisions**
+- Without the hint, the landing page asks `/auth/me` in the background and switches to the overview if there is a login.
+- `SOURCE_URL` and `CONTACT_EMAIL` in `site.js` are null. Links that need them stay hidden until they are filled.
+- The pictures must be taken again when the overview or the name changes.
+
+**Packages:** none.
+
+**Not sure about**
+- Privacy and Terms need the owner's review. Privacy has no contact address yet, and it should have one before launch.
+- Privacy says the server is in the United States (Render, Virginia). The Neon and Upstash regions aren't chosen yet, so check the sentence at deploy.
+- Both pages promise an email before important changes. There is no tool to send one to everyone yet.
