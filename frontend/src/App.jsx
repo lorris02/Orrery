@@ -23,6 +23,7 @@ import Status from './pages/Status.jsx'
 import Terms from './pages/Terms.jsx'
 import Verify from './pages/Verify.jsx'
 import { useSession } from './session.js'
+import { useFadedLocation } from './useFadedLocation.js'
 
 function SettingsStart() {
   const { search } = useLocation()
@@ -32,9 +33,10 @@ function SettingsStart() {
 
 function App() {
   const hasSession = useSession()
+  const location = useFadedLocation()
 
   return (
-    <Routes>
+    <Routes location={location}>
       <Route element={<AuthLayout />}>
         <Route path="/signup" element={<Signup />} />
         <Route path="/verify" element={<Verify />} />
