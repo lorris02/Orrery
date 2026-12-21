@@ -27,7 +27,7 @@ function ForgotPassword() {
         })
       }
       footer={
-        <p className="card__text">
+        <p>
           Remembered it? <Link to="/login">Log in</Link>
         </p>
       }

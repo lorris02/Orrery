@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { API_URL, disconnectGithub, getGithubConnection } from '../api.js'
+import { useSearchParams } from 'react-router'
+import { API_URL, disconnectGithub, getCurrentUser, getGithubConnection } from '../api.js'
 import AlertSettings from '../components/AlertSettings.jsx'
 import DeleteAccount from '../components/DeleteAccount.jsx'
+import LoadError from '../components/LoadError.jsx'
+import Loading from '../components/Loading.jsx'
 import { SERVER_ERROR, useApi } from '../useApi.js'
+import { usePageTitle } from '../usePageTitle.js'
 
 const RESULT_TEXT = {
   connected: 'GitHub is connected. Your repos are being imported.',
@@ -22,7 +25,13 @@ const TRACKING_TEXT = {
     'You have more than 50,000 followers, so only the total is tracked, without names. It is updated every hour.',
 }
 
-function Settings() {
+const SECTIONS = [
+  ['github', 'GitHub'],
+  ['alerts', 'Alerts'],
+  ['account', 'Account'],
+]
+
+function GithubSettings() {
   const { data: connection, error, reload } = useApi(getGithubConnection)
   const [searchParams, setSearchParams] = useSearchParams()
   const [confirming, setConfirming] = useState(false)
@@ -50,43 +59,35 @@ function Settings() {
   }
 
   return (
-    <div>
-      <section className="card">
-        <h2 className="card__title">Settings</h2>
-        {result && (
-          <p className="card__notice" role="status">
-            {result}
+    <section className="settings__section" id="github" aria-labelledby="github-title">
+      <h2 className="section__title" id="github-title">
+        GitHub account
+      </h2>
+      <div role="status">{result && <p className="notice">{result}</p>}</div>
+      {error && !connection && <LoadError what="Your GitHub account" onRetry={reload} />}
+      {!connection && !error && <Loading what="your GitHub account" />}
+      {connection?.username && (
+        <>
+          <p>
+            {connection.needs_reconnect
+              ? `GitHub Tracker no longer has access to ${connection.username}, so tracking has stopped. Your saved history is still here.`
+              : `Connected as ${connection.username}`}
           </p>
-        )}
-        {(error || disconnectError) && (
-          <p className="card__notice" role="alert">
-            {error || disconnectError}
-          </p>
-        )}
-        <h3 className="card__subtitle">GitHub account</h3>
-        {!connection && !error && <p className="card__notice">Loading…</p>}
-        {connection?.username && (
-          <>
-            <p className="card__notice">
-              {connection.needs_reconnect
-                ? `GitHub Tracker no longer has access to ${connection.username}, so tracking has stopped. Your saved history is still here.`
-                : `Connected as ${connection.username}`}
+          {TRACKING_TEXT[connection.follower_tracking] && (
+            <p className="note">{TRACKING_TEXT[connection.follower_tracking]}</p>
+          )}
+          {disconnectError && (
+            <p className="error" role="alert">
+              {disconnectError}
             </p>
-            {TRACKING_TEXT[connection.follower_tracking] && (
-              <p className="card__text">{TRACKING_TEXT[connection.follower_tracking]}</p>
-            )}
-            <a
-              className={connection.needs_reconnect ? 'button' : 'button button--secondary'}
-              href={`${API_URL}/github/connect`}
-            >
-              Reconnect GitHub
-            </a>
-            {confirming ? (
-              <div className="confirm">
-                <p className="card__text">
-                  This deletes your imported repos and all GitHub data from this app. Nothing changes
-                  in your repos on GitHub.
-                </p>
+          )}
+          {confirming ? (
+            <>
+              <p role="status">
+                This deletes your imported repos and all GitHub data from this app. Nothing changes
+                in your repos on GitHub.
+              </p>
+              <div className="actions">
                 <button
                   className="button button--danger"
                   type="button"
@@ -103,40 +104,69 @@ function Settings() {
                   Cancel
                 </button>
               </div>
-            ) : (
+            </>
+          ) : (
+            <div className="actions">
+              <a
+                className={connection.needs_reconnect ? 'button' : 'button button--secondary'}
+                href={`${API_URL}/github/connect`}
+              >
+                Reconnect GitHub
+              </a>
               <button
-                className="button button--secondary button--spaced"
+                className="button button--secondary"
                 type="button"
                 onClick={() => setConfirming(true)}
               >
-                Disconnect GitHub
+                Disconnect
               </button>
-            )}
-          </>
-        )}
-        {connection && !connection.username && (
-          <>
-            <p className="card__notice">
-              Connect GitHub to track your followers, stars and traffic. The app only asks for
-              read-only access.
-            </p>
-            <a className="button" href={`${API_URL}/github/connect`}>
-              Connect GitHub
+            </div>
+          )}
+        </>
+      )}
+      {connection && !connection.username && (
+        <>
+          <p>
+            Connect GitHub to track your followers, stars and traffic. The app only asks for
+            read-only access.
+          </p>
+          <a className="button" href={`${API_URL}/github/connect`}>
+            Connect GitHub
+          </a>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Settings() {
+  const { data: user } = useApi(getCurrentUser)
+  usePageTitle('Settings')
+
+  return (
+    <>
+      <h1 className="page__title">Settings</h1>
+      <div className="settings">
+        <nav className="settings__nav" aria-label="Settings sections">
+          {SECTIONS.map(([id, label]) => (
+            <a className="settings__link" key={id} href={`#${id}`}>
+              {label}
             </a>
-          </>
-        )}
-        <div className="card__footer">
-          <p className="card__text">
-            <Link to="/repos">Your repos</Link>
-          </p>
-          <p className="card__text">
-            <Link to="/">Back to your account</Link>
-          </p>
+          ))}
+        </nav>
+        <div className="settings__main">
+          <GithubSettings />
+          <AlertSettings />
+          <section className="settings__section" id="account" aria-labelledby="account-title">
+            <h2 className="section__title" id="account-title">
+              Account
+            </h2>
+            {user && <p>Logged in as {user.email}</p>}
+            <DeleteAccount />
+          </section>
         </div>
-      </section>
-      <AlertSettings />
-      <DeleteAccount />
-    </div>
+      </div>
+    </>
   )
 }
 

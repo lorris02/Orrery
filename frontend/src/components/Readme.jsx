@@ -25,6 +25,9 @@ function prepare(html, repoUrl) {
     image.src = absolute(image.getAttribute('src'), `${repoUrl}/raw/HEAD/`)
     image.loading = 'lazy'
   })
+  root.querySelectorAll('pre, table').forEach((block) => {
+    block.tabIndex = 0
+  })
   return root.innerHTML
 }
 

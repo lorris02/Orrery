@@ -23,9 +23,9 @@ export function useApi(load) {
           return
         }
         if (body) setData(body)
-        setError(body ? '' : response.status === 404 ? 'Not found.' : SERVER_ERROR)
+        setError(body ? '' : response.status === 404 ? 'missing' : 'failed')
       } catch {
-        if (active) setError(SERVER_ERROR)
+        if (active) setError('failed')
       }
     }
 

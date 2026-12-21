@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { getAlertSettings, updateAlertSettings } from '../api.js'
 import { SERVER_ERROR, useApi } from '../useApi.js'
+import LoadError from './LoadError.jsx'
+import Loading from './Loading.jsx'
 
 const TYPES = [
   ['new_followers', 'New followers'],
@@ -20,94 +22,94 @@ const EMAIL_MODES = [
   ['instant', 'As it happens, up to 4 emails a day'],
 ]
 
+function Option({ label, saved, ...inputProps }) {
+  return (
+    <div className="option">
+      <label className="option__label">
+        <input className="option__input" {...inputProps} />
+        {label}
+      </label>
+      <span className="option__saved" role="status">
+        {saved && 'Saved'}
+      </span>
+    </div>
+  )
+}
+
 function AlertSettings() {
   const { data, error, reload } = useApi(getAlertSettings)
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
+  const [changes, setChanges] = useState({})
+  const [saved, setSaved] = useState('')
   const [saveError, setSaveError] = useState('')
+  const settings = data && { ...data, ...changes }
 
-  async function save(changes) {
-    setMessage('')
+  async function save(name, value) {
+    const previous = settings[name]
+    setSaved('')
     setSaveError('')
-    setSaving(true)
+    setChanges((current) => ({ ...current, [name]: value }))
     try {
-      const response = await updateAlertSettings(changes)
-      if (response.ok) setMessage('Saved.')
-      else setSaveError(SERVER_ERROR)
-      reload()
+      const response = await updateAlertSettings({ [name]: value })
+      if (!response.ok) throw new Error('Not saved')
+      setSaved(name)
     } catch {
+      setChanges((current) => ({ ...current, [name]: previous }))
       setSaveError(SERVER_ERROR)
-    } finally {
-      setSaving(false)
     }
   }
 
+  const checkbox = (name, label) => (
+    <Option
+      key={name}
+      label={label}
+      type="checkbox"
+      checked={settings[name]}
+      saved={saved === name}
+      onChange={(event) => save(name, event.target.checked)}
+    />
+  )
+  const radio = (name, mode, label) => (
+    <Option
+      key={mode}
+      label={label}
+      type="radio"
+      name={name}
+      checked={settings[name] === mode}
+      saved={saved === name && settings[name] === mode}
+      onChange={() => save(name, mode)}
+    />
+  )
+
   return (
-    <section className="card card--spaced">
-      <h2 className="card__title">Alerts</h2>
-      {(error || saveError) && (
-        <p className="card__notice" role="alert">
-          {error || saveError}
+    <section className="settings__section" id="alerts" aria-labelledby="alerts-title">
+      <h2 className="section__title" id="alerts-title">
+        Alerts
+      </h2>
+      {error && !data && <LoadError what="Your alert settings" onRetry={reload} />}
+      {saveError && (
+        <p className="error" role="alert">
+          {saveError}
         </p>
       )}
-      {!data && !error && <p className="card__notice">Loading…</p>}
-      {data && (
-        <form className="alert-settings">
-          <fieldset className="alert-settings__group" disabled={saving}>
-            <legend className="alert-settings__legend">Tell me about</legend>
-            {TYPES.map(([name, label]) => (
-              <label className="alert-settings__option" key={name}>
-                <input
-                  type="checkbox"
-                  checked={data[name]}
-                  onChange={(event) => save({ [name]: event.target.checked })}
-                />
-                {label}
-              </label>
-            ))}
+      {!data && !error && <Loading what="your alert settings" size="list" />}
+      {settings && (
+        <form>
+          <fieldset className="option-group">
+            <legend className="option-group__title">Tell me about</legend>
+            {TYPES.map(([name, label]) => checkbox(name, label))}
           </fieldset>
-          <fieldset className="alert-settings__group" disabled={saving}>
-            <legend className="alert-settings__legend">In the app</legend>
-            {IN_APP_MODES.map(([mode, label]) => (
-              <label className="alert-settings__option" key={mode}>
-                <input
-                  type="radio"
-                  name="in_app_mode"
-                  checked={data.in_app_mode === mode}
-                  onChange={() => save({ in_app_mode: mode })}
-                />
-                {label}
-              </label>
-            ))}
+          <fieldset className="option-group">
+            <legend className="option-group__title">In the app</legend>
+            {IN_APP_MODES.map(([mode, label]) => radio('in_app_mode', mode, label))}
           </fieldset>
-          <fieldset className="alert-settings__group" disabled={saving}>
-            <legend className="alert-settings__legend">Email</legend>
-            <label className="alert-settings__option">
-              <input
-                type="checkbox"
-                checked={data.email_enabled}
-                onChange={(event) => save({ email_enabled: event.target.checked })}
-              />
-              Email me these alerts and a weekly summary
-            </label>
-            {data.email_enabled &&
-              EMAIL_MODES.map(([mode, label]) => (
-                <label className="alert-settings__option" key={mode}>
-                  <input
-                    type="radio"
-                    name="email_mode"
-                    checked={data.email_mode === mode}
-                    onChange={() => save({ email_mode: mode })}
-                  />
-                  {label}
-                </label>
-              ))}
+          <fieldset className="option-group">
+            <legend className="option-group__title">Email</legend>
+            {checkbox('email_enabled', 'Email me these alerts and a weekly summary')}
+            {settings.email_enabled &&
+              EMAIL_MODES.map(([mode, label]) => radio('email_mode', mode, label))}
           </fieldset>
         </form>
       )}
-      <p className="card__text" role="status">
-        {message}
-      </p>
     </section>
   )
 }

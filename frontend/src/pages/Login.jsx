@@ -28,15 +28,15 @@ function Login() {
       onSuccess={() => navigate('/', { replace: true })}
       footer={
         <>
-          <p className="card__text">
+          <p>
             <Link to="/forgot-password" state={{ email }}>
               Forgot your password?
             </Link>
           </p>
-          <p className="card__text">
+          <p>
             New here? <Link to="/signup">Create an account</Link>
           </p>
-          <p className="card__text">
+          <p>
             Need to confirm your email?{' '}
             <Link to="/verify" state={{ email }}>
               Enter your code

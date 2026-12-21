@@ -28,6 +28,8 @@ You're building GitHub Tracker from the plan in `build-plan/`. Read `build-plan/
 - Backend: FastAPI routers → services → SQLAlchemy models; Pydantic schemas for all input and output; correct REST status codes; Alembic migration for every schema change.
 - Security: never log or print secrets or tokens; secrets only in `.env`; hash passwords (Argon2), encrypt GitHub tokens.
 - Frontend: semantic HTML (accessibility, SEO, readability), BEM class names, good typography and box model; use lint rules instead of comments.
+- CSS: stylelint enforces BEM names and property order. Use the colour variables at the top of `index.css`; gold means "look here", red only means errors and deleting.
+- Check each page at 360, 768 and 1280 px, by keyboard only, and with an accessibility scan.
 - Comments explain code only. Caveats and notes go in `BUILD_LOG.md`, not in code.
 
 ## Environment

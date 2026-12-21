@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { SERVER_ERROR } from '../useApi.js'
+import { usePageTitle } from '../usePageTitle.js'
+import SlowNotice from './SlowNotice.jsx'
 
 function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, footer, children }) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  usePageTitle(title)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -16,22 +20,20 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
         setError(errorText[response.status] ?? 'Something went wrong. Please try again.')
       }
     } catch {
-      setError("Can't reach the server. Please try again.")
+      setError(SERVER_ERROR)
     } finally {
       setSending(false)
     }
   }
 
   return (
-    <section className="card">
-      <h2 className="card__title">{title}</h2>
-      <p className="card__notice" role="status">
-        {notice}
-      </p>
-      <form className="auth-form" onSubmit={handleSubmit}>
+    <div className="auth-form">
+      <h1 className="page__title">{title}</h1>
+      <div role="status">{notice && <p className="notice">{notice}</p>}</div>
+      <form className="form" onSubmit={handleSubmit}>
         {children}
         {error && (
-          <p className="auth-form__error" role="alert">
+          <p className="error" role="alert">
             {error}
           </p>
         )}
@@ -39,8 +41,9 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
           {submitLabel}
         </button>
       </form>
-      <div className="card__footer">{footer}</div>
-    </section>
+      <SlowNotice waiting={sending} />
+      <div className="auth-form__footer">{footer}</div>
+    </div>
   )
 }
 

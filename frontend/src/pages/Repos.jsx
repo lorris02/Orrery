@@ -1,20 +1,57 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getRepos, importRepos } from '../api.js'
-import RepoStats from '../components/RepoStats.jsx'
+import LoadError from '../components/LoadError.jsx'
+import Loading from '../components/Loading.jsx'
+import { formatNumber } from '../format.js'
 import { SERVER_ERROR, useApi } from '../useApi.js'
+import { usePageTitle } from '../usePageTitle.js'
 
 const POLL_MS = 2000
 
 const IMPORT_ERROR = {
-  409: 'Connect GitHub in Settings first, or wait for the current import to finish.',
-  429: 'Too many imports. Try again in 15 minutes.',
+  409: 'Connect GitHub in Settings first, or wait for the current refresh to finish.',
+  429: 'Too many refreshes. Try again in 15 minutes.',
+}
+
+function RepoTable({ repos }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th className="table__number" scope="col">
+            Stars
+          </th>
+          <th className="table__number" scope="col">
+            Forks
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {repos.map((repo) => (
+          <tr key={repo.id}>
+            <td>
+              <Link className="table__link" to={`/repos/${repo.id}`}>
+                {repo.name}
+              </Link>
+              {repo.description && <p className="note">{repo.description}</p>}
+              {repo.language && <p className="note">{repo.language}</p>}
+            </td>
+            <td className="table__number">{formatNumber(repo.stars)}</td>
+            <td className="table__number">{formatNumber(repo.forks)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
 }
 
 function Repos() {
   const { data, error, reload } = useApi(getRepos)
   const [importError, setImportError] = useState('')
   const running = data?.import_status === 'running'
+  usePageTitle('Repos')
 
   useEffect(() => {
     if (!running) return undefined
@@ -34,34 +71,35 @@ function Repos() {
   }
 
   return (
-    <section>
-      <header className="toolbar">
-        <h2 className="toolbar__title">Your repos</h2>
+    <>
+      <header className="page__header">
+        <h1 className="page__title">Repos</h1>
         <button
-          className="button button--secondary button--inline"
+          className="button button--secondary"
           type="button"
           disabled={!data || running}
           onClick={handleImport}
         >
-          {running ? 'Importing…' : 'Import repos'}
+          {running ? 'Refreshing…' : 'Refresh'}
         </button>
       </header>
-      {(error || importError) && (
-        <p className="card__notice" role="alert">
-          {error || importError}
+      {importError && (
+        <p className="error" role="alert">
+          {importError}
         </p>
       )}
       {data?.import_status === 'failed' && (
-        <p className="card__notice" role="alert">
-          The last import didn&apos;t finish. Try again, or reconnect GitHub in{' '}
+        <p className="error" role="alert">
+          The last refresh didn&apos;t finish. Try again, or reconnect GitHub in{' '}
           <Link to="/settings">Settings</Link>.
         </p>
       )}
-      {!data && !error && <p className="card__notice">Loading…</p>}
+      {error && !data && <LoadError what="Your repos" onRetry={reload} />}
+      {!data && !error && <Loading what="your repos" size="list" />}
       {data?.repos.length === 0 && (
-        <p className="card__notice" role="status">
+        <p className="section__empty" role="status">
           {running ? (
-            'Importing your repos from GitHub…'
+            'Reading your repos from GitHub…'
           ) : (
             <>
               No repos yet. Check that GitHub is connected in <Link to="/settings">Settings</Link>.
@@ -69,18 +107,8 @@ function Repos() {
           )}
         </p>
       )}
-      <ul className="repo-list">
-        {data?.repos.map((repo) => (
-          <li className="card repo-list__item" key={repo.id}>
-            <h3 className="card__subtitle">
-              <Link to={`/repos/${repo.id}`}>{repo.name}</Link>
-            </h3>
-            {repo.description && <p className="card__notice">{repo.description}</p>}
-            <RepoStats repo={repo} />
-          </li>
-        ))}
-      </ul>
-    </section>
+      {data?.repos.length > 0 && <RepoTable repos={data.repos} />}
+    </>
   )
 }
 

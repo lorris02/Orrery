@@ -57,7 +57,7 @@ function Verify() {
           >
             Send a new code
           </button>
-          <p className="card__text">
+          <p>
             Already confirmed? <Link to="/login">Log in</Link>
           </p>
         </>

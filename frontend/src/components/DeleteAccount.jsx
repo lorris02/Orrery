@@ -39,15 +39,15 @@ function DeleteAccount() {
   }
 
   return (
-    <section className="card card--spaced">
-      <h2 className="card__title">Delete account</h2>
-      <p className="card__text">
+    <div className="delete-account">
+      <h3 className="section__subtitle">Delete account</h3>
+      <p>
         This deletes your account and all its data, including your saved history. It can&apos;t be
         undone. Encrypted backups keep a copy for up to 14 days. Nothing changes in your repos on
         GitHub.
       </p>
       {confirming ? (
-        <form className="confirm" onSubmit={handleSubmit}>
+        <form className="form" onSubmit={handleSubmit}>
           <Field
             label="Your password"
             type="password"
@@ -57,27 +57,29 @@ function DeleteAccount() {
             onChange={setPassword}
           />
           {error && (
-            <p className="auth-form__error" role="alert">
+            <p className="error" role="alert">
               {error}
             </p>
           )}
-          <button className="button button--danger" type="submit" disabled={deleting}>
-            Delete my account
-          </button>
-          <button className="button button--secondary" type="button" onClick={cancel}>
-            Cancel
-          </button>
+          <div className="actions">
+            <button className="button button--danger" type="submit" disabled={deleting}>
+              Delete my account
+            </button>
+            <button className="button button--secondary" type="button" onClick={cancel}>
+              Cancel
+            </button>
+          </div>
         </form>
       ) : (
         <button
-          className="button button--secondary button--spaced"
+          className="button button--danger"
           type="button"
           onClick={() => setConfirming(true)}
         >
           Delete account
         </button>
       )}
-    </section>
+    </div>
   )
 }
 

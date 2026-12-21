@@ -673,3 +673,31 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Bug fixed:** `.github/workflows/scheduled-jobs.yml` was not valid YAML, because an unquoted line contained `: `. GitHub refused it on every push, so the hourly checks would never have started. Both workflow files are now checked with a YAML parser.
 **Not sure about**
 - Pull request 1 keeps the old commits on GitHub, whatever is pushed. A new repo is the sure way to leave them behind.
+
+## Task 29 — Redesign
+**Plan:** build the approved design: one menu on every page, one large traffic chart that marks the 14 days GitHub still has, a repo table, settings in three sections, and one layout for the sign-up pages. Clear loading, empty and error states.
+**Files:** all of `frontend/src/`, `frontend/stylelint.config.js`, `frontend/package.json`, `backend/app/services/charts.py`, `backend/tests/test_charts.py`, `CLAUDE.md`.
+
+**Checks:** pytest 297 passed, ruff, mypy, `npm run lint` and the build clean. All nine pages were opened at 360, 768 and 1280 px with example data: nothing scrolls sideways, and the axe accessibility scan finds nothing. Keyboard use, slow server, failed loading, empty accounts and a crashing page were tested in Chrome. On the real API: sign up, confirm, log in, change a setting, log out and delete the account.
+
+**Each file's job** (in `frontend/src/`)
+- `components/AppLayout.jsx`, `Header.jsx`: the menu around every signed-in page. `AuthLayout.jsx`: the split page around sign-up, login and codes.
+- `components/TrafficChart.jsx`: the bar chart with the gold 14-day area. `HistoryChart.jsx`: the line chart. `ChartTable.jsx`: the table under both.
+- `components/ChartSection.jsx`, `TrafficSection.jsx`: title, switch and the loading, empty and error states around a chart.
+- `components/Loading.jsx`, `LoadError.jsx`, `SlowNotice.jsx`, `ErrorBoundary.jsx`: the four states every page shares.
+- `components/Referrers.jsx`, `Segmented.jsx`: the visitor sources table and the Views/Clones switch.
+- `pages/Overview.jsx`: replaces `Home.jsx` and `Dashboard.jsx`.
+- `useNotifications.js`, `useMediaQuery.js`, `usePageTitle.js`, `format.js`, `chartStyle.js`: shared logic, dates and chart colours.
+
+**Key decisions**
+- `/dashboard/summary` now returns 90 days of traffic instead of 30, because the approved design shows 90. The response has the same fields. The dashboard test was changed on purpose for this.
+- Notifications are loaded once for the whole app, so the phone menu can show the unread count. The list itself is only on the overview.
+- Days without a reading are left empty in the traffic chart, so gaps are visible. On a phone the overview shows 40 days.
+- "Import repos" is now called "Refresh", as in the design.
+- Alert settings are no longer locked while saving, because that lost the keyboard position. A failed save puts the old value back.
+- A page that breaks shows a message and keeps the menu. This also covers the old and new formats meeting during a deploy (task 27).
+
+**Different from the design**
+- The section links in Settings don't mark the current section. That would need code that follows scrolling.
+
+**Packages added:** `@fontsource-variable/atkinson-hyperlegible-next` (the font, served from our own site), `stylelint`, `stylelint-config-standard`, and `stylelint-config-recess-order` for the order of CSS properties.

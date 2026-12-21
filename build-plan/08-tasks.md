@@ -1,6 +1,6 @@
 # Build tasks
 
-Tasks 23 to 28 come from `docs/system-design.md` and are done before task 22.
+Tasks 23 to 28 come from `docs/system-design.md`. Task 29 is the approved redesign. All are done before task 22.
 
 The core loop is built first, so a working app exists by task 16. Tasks 17 to 20 are heavy extras that can move to v1.1. Each task is built, tested and committed in one sitting. Until webhooks (task 17), stars are checked hourly like followers.
 
@@ -34,4 +34,5 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 26 | Followers by GitHub id, confirmed unfollows, large accounts, lost access | Design A6, A8, A9 | A rename shows nothing; removed access stops checks and tells the user | Done |
 | 27 | Grouped notifications and one email a day | Design A5, A7 | 12 forks in a day show as one notification; a quick refollow shows nothing | Done |
 | 28 | Nightly encrypted backup to Cloudflare R2 | Design A10 | A copy is restored into an empty database | Done |
+| 29 | Redesign of every page, from the approved design plan | NFR5, US1 | Every page works at 360, 768 and 1280 px, by keyboard only, and passes an accessibility scan | Done |
 | 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |
