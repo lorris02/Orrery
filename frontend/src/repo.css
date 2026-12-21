@@ -67,6 +67,7 @@
   gap: 0.5rem 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
+  isolation: isolate;
 }
 
 .repo-row:last-child {
@@ -161,7 +162,30 @@
   fill: var(--mark);
 }
 
+.repo-row::before {
+  position: absolute;
+  inset: 0.25rem -0.75rem;
+  z-index: -1;
+  content: '';
+  background: var(--hover);
+  border-radius: 0.5rem;
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+
 @media (hover: hover) {
+  .repo-row {
+    transition: translate var(--quick);
+  }
+
+  .repo-row:hover {
+    translate: 0 -1px;
+  }
+
+  .repo-row:hover::before {
+    opacity: 1;
+  }
+
   .repo-row:hover .repo-row__link {
     text-decoration-thickness: 2px;
     text-decoration-color: currentcolor;
