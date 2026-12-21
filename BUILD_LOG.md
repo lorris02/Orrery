@@ -239,3 +239,35 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - uvicorn's access log shows the callback URL, including GitHub's one-time code. It has already been used by then and is useless without the client secret, but the live server should leave query strings out of its logs (task 22).
 - Losing or changing `ENCRYPTION_KEY` makes stored tokens unreadable, and users would have to reconnect.
+
+## Task 8 — Import repos
+**Plan:** after GitHub is connected, a background task saves the user's public repos and READMEs; `GET /repos` and `GET /repos/{id}` read them from the database. `POST /repos/import` runs it again. Expired GitHub tokens are renewed. React pages for the list and one repo.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `main.py`, `services/github.py`, `services/repos.py`, `routers/github.py`, `routers/repos.py`), one migration, `backend/tests/` (`conftest.py`, `helpers.py`, `test_github_connect.py`, `test_repos.py`), `frontend/src/` (`App.jsx`, `api.js`, `useApi.js`, `index.css`, `components/Readme.jsx`, `pages/Repos.jsx`, `pages/Repo.jsx`, `pages/Home.jsx`, `pages/Settings.jsx`), `build-plan/07-api-endpoints.md`.
+
+**Done.** Checks: pytest 93 passed, ruff, mypy, `npm run lint` and `npm run build` clean. In the browser, the import brought in 14 public repos, the same number GitHub reports, with stars, forks, language and READMEs. README images with relative paths load.
+
+**Each file's job**
+- `backend/app/services/repos.py`: runs the import, tracks its status in Redis, and reads repos from the database.
+- `backend/app/services/github.py`: adds token renewal, the public repo list and READMEs.
+- `backend/app/routers/repos.py`: `GET /repos`, `GET /repos/{id}`, `POST /repos/import`.
+- `backend/app/routers/errors.py`, `services/errors.py`: the "too many attempts" error, now shared by two routers.
+- `backend/app/models.py`: adds `Repo`; its migration creates `repos`.
+- `backend/tests/test_repos.py`: import, renewal, failures and privacy between users, against a fake GitHub.
+- `frontend/src/useApi.js`: loads data for a page and sends logged-out visitors to log in. Home and Settings now use it too.
+- `frontend/src/components/Readme.jsx`: cleans the README HTML and points relative links and images at GitHub. `RepoStats.jsx` shows stars, forks and language.
+- `frontend/src/pages/Repos.jsx`, `Repo.jsx`: the list and one repo.
+
+**Key decisions**
+- The import runs after the response is sent (FastAPI background task), because Celery only arrives in task 10. Pages read only from the database (NFR3).
+- `POST /repos/import` wasn't in the plan. Without it, a failed import could only be retried by reconnecting. It's limited to 5 per 15 minutes.
+- Tokens are renewed 5 minutes before they expire. The row is locked meanwhile, because a renewal token works only once.
+- README HTML is cleaned by GitHub and again by DOMPurify in the browser, so a README can't run scripts in the app.
+- Forks the user owns count as their repos.
+
+**Packages added**
+- dompurify (frontend).
+
+**Not sure about**
+- A repo that is deleted or made private on GitHub stays in the app with its last numbers. Removing it would also delete its traffic history later, which GitHub can't give back.
+- After a username change on GitHub, imports fail until the user reconnects.
+- If the server stops during an import, it shows as running for up to 10 minutes. Task 10's worker can fix that.

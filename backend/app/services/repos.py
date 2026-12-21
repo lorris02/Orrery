@@ -1,0 +1,129 @@
+import logging
+from datetime import UTC, datetime
+from typing import Literal
+
+from fastapi import BackgroundTasks
+from sqlalchemy import select
+from sqlalchemy.orm import Session, defer, joinedload
+
+from app.db import SessionLocal
+from app.models import GithubAccount, Repo, User
+from app.ratelimit import allow_attempt
+from app.redis_client import redis_client
+from app.services import github
+from app.services.errors import TooManyAttemptsError
+
+logger = logging.getLogger(__name__)
+
+ImportStatus = Literal["idle", "running", "failed"]
+# A crashed import stops counting as running after this long.
+RUNNING_SECONDS = 10 * 60
+FAILED_SECONDS = 24 * 60 * 60
+
+
+class NotConnectedError(Exception):
+    pass
+
+
+class ImportRunningError(Exception):
+    pass
+
+
+def _status_key(user: User) -> str:
+    return f"repo_import:{user.email}"
+
+
+def get_import_status(user: User) -> ImportStatus:
+    status = redis_client.get(_status_key(user))
+    if status == "running":
+        return "running"
+    return "failed" if status == "failed" else "idle"
+
+
+def request_import(db: Session, user: User, background: BackgroundTasks) -> None:
+    account = github.get_account(db, user)
+    if account is None:
+        raise NotConnectedError
+    if get_import_status(user) == "running":
+        raise ImportRunningError
+    if not allow_attempt(f"import:{user.email}"):
+        raise TooManyAttemptsError
+    if not start_import(user, account, background):
+        raise ImportRunningError
+
+
+def start_import(user: User, account: GithubAccount, background: BackgroundTasks) -> bool:
+    key = _status_key(user)
+    if redis_client.set(key, "running", ex=RUNNING_SECONDS, get=True) == "running":
+        return False
+    background.add_task(import_repos, account.id, key)
+    return True
+
+
+def import_repos(account_id: int, status_key: str) -> None:
+    succeeded = False
+    try:
+        with SessionLocal() as db:
+            _import_repos(db, account_id)
+        succeeded = True
+    except github.GithubError:
+        logger.warning("Repo import failed for GitHub account %s", account_id)
+    finally:
+        if succeeded:
+            redis_client.delete(status_key)
+        else:
+            redis_client.set(status_key, "failed", ex=FAILED_SECONDS)
+
+
+def _import_repos(db: Session, account_id: int) -> None:
+    account = db.get(GithubAccount, account_id)
+    if account is None:
+        return
+    token = github.get_access_token(db, account)
+
+    with github.new_client() as client:
+        found = github.list_public_repos(client, token, account.username)
+        github_ids = [item.github_repo_id for item in found]
+        saved = {
+            repo.github_repo_id: repo
+            for repo in db.scalars(select(Repo).where(Repo.github_repo_id.in_(github_ids)))
+        }
+        for item in found:
+            repo = saved.get(item.github_repo_id)
+            if repo is None:
+                repo = saved[item.github_repo_id] = Repo(github_repo_id=item.github_repo_id)
+                db.add(repo)
+            repo.github_account_id = account.id
+            repo.name = item.name
+            repo.description = item.description
+            repo.language = item.language
+            repo.stars = item.stars
+            repo.forks = item.forks
+            repo.synced_at = datetime.now(UTC)
+        # Saved before the READMEs so the list shows up quickly.
+        db.commit()
+
+        for repo_id in github_ids:
+            repo = saved[repo_id]
+            repo.readme_html = github.get_readme(client, token, account.username, repo.name)
+            db.commit()
+
+
+def list_repos(db: Session, user: User) -> list[Repo]:
+    query = (
+        select(Repo)
+        .join(Repo.account)
+        .where(GithubAccount.user_id == user.id)
+        .options(defer(Repo.readme_html))
+        .order_by(Repo.stars.desc(), Repo.name)
+    )
+    return list(db.scalars(query))
+
+
+def get_repo(db: Session, user: User, repo_id: int) -> Repo | None:
+    return db.scalar(
+        select(Repo)
+        .join(Repo.account)
+        .where(Repo.id == repo_id, GithubAccount.user_id == user.id)
+        .options(joinedload(Repo.account))
+    )

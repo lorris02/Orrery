@@ -11,12 +11,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import GithubAccount, User
 from app.redis_client import redis_client
-from app.security import encrypt
+from app.security import decrypt, encrypt
 
 AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 TOKEN_URL = "https://github.com/login/oauth/access_token"
 API_URL = "https://api.github.com"
 STATE_LIFETIME_SECONDS = 10 * 60
+RENEW_BEFORE = timedelta(minutes=5)
+PAGE_SIZE = 100
 
 
 class GithubError(Exception):
@@ -32,6 +34,16 @@ class Tokens:
     access_token: str
     refresh_token: str | None
     expires_at: datetime | None
+
+
+@dataclass
+class PublicRepo:
+    github_repo_id: int
+    name: str
+    description: str | None
+    language: str | None
+    stars: int
+    forks: int
 
 
 def new_client() -> httpx2.Client:
@@ -50,10 +62,10 @@ def use_state(user: User, state: str) -> bool:
     return redis_client.getdel(f"github_state:{state}") == str(user.id)
 
 
-def finish_connection(db: Session, user: User, code: str) -> None:
+def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
     try:
         with new_client() as client:
-            tokens = _exchange_code(client, code)
+            tokens = _request_tokens(client, {"code": code})
             profile = _get_profile(client, tokens.access_token)
             github_user_id, username = int(profile["id"]), str(profile["login"])
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
@@ -65,32 +77,107 @@ def finish_connection(db: Session, user: User, code: str) -> None:
         db.add(account)
     account.github_user_id = github_user_id
     account.username = username
-    account.access_token = encrypt(tokens.access_token)
-    account.refresh_token = encrypt(tokens.refresh_token) if tokens.refresh_token else None
-    account.token_expires_at = tokens.expires_at
+    _store_tokens(account, tokens)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise GithubAccountTakenError from None
+    return account
 
 
 def get_account(db: Session, user: User) -> GithubAccount | None:
     return db.scalar(select(GithubAccount).where(GithubAccount.user_id == user.id))
 
 
-def _exchange_code(client: httpx2.Client, code: str) -> Tokens:
+def get_access_token(db: Session, account: GithubAccount) -> str:
+    if not _needs_renewal(account):
+        return decrypt(account.access_token)
+
+    # A renewal token works once, so the lock stops two jobs from using the same one.
+    db.refresh(account, with_for_update=True)
+    if _needs_renewal(account):
+        if account.refresh_token is None:
+            raise GithubError
+        body = {"grant_type": "refresh_token", "refresh_token": decrypt(account.refresh_token)}
+        try:
+            with new_client() as client:
+                _store_tokens(account, _request_tokens(client, body))
+        except (httpx2.HTTPError, KeyError, TypeError, ValueError):
+            raise GithubError from None
+    db.commit()
+    return decrypt(account.access_token)
+
+
+def list_public_repos(client: httpx2.Client, token: str, username: str) -> list[PublicRepo]:
+    repos: dict[int, PublicRepo] = {}
+    page = 1
+    try:
+        while True:
+            response = _api_get(
+                client,
+                token,
+                f"/users/{username}/repos",
+                params={"type": "owner", "per_page": PAGE_SIZE, "page": page},
+            )
+            response.raise_for_status()
+            items = response.json()
+            for item in items:
+                if not item["private"]:
+                    repos[item["id"]] = PublicRepo(
+                        github_repo_id=item["id"],
+                        name=item["name"],
+                        description=item["description"],
+                        language=item["language"],
+                        stars=item["stargazers_count"],
+                        forks=item["forks_count"],
+                    )
+            if len(items) < PAGE_SIZE:
+                return list(repos.values())
+            page += 1
+    except (httpx2.HTTPError, KeyError, TypeError, ValueError):
+        raise GithubError from None
+
+
+def get_readme(client: httpx2.Client, token: str, username: str, repo: str) -> str | None:
+    try:
+        response = _api_get(
+            client,
+            token,
+            f"/repos/{username}/{repo}/readme",
+            accept="application/vnd.github.html+json",
+        )
+        if response.status_code == httpx2.codes.NOT_FOUND:
+            return None
+        response.raise_for_status()
+    except httpx2.HTTPError:
+        raise GithubError from None
+    return response.text
+
+
+def _needs_renewal(account: GithubAccount) -> bool:
+    expires_at = account.token_expires_at
+    return expires_at is not None and expires_at <= datetime.now(UTC) + RENEW_BEFORE
+
+
+def _store_tokens(account: GithubAccount, tokens: Tokens) -> None:
+    account.access_token = encrypt(tokens.access_token)
+    account.refresh_token = encrypt(tokens.refresh_token) if tokens.refresh_token else None
+    account.token_expires_at = tokens.expires_at
+
+
+def _request_tokens(client: httpx2.Client, grant: dict[str, str]) -> Tokens:
     response = client.post(
         TOKEN_URL,
         headers={"Accept": "application/json"},
         data={
             "client_id": settings.github_client_id,
             "client_secret": settings.github_client_secret.get_secret_value(),
-            "code": code,
+            **grant,
         },
     )
     response.raise_for_status()
-    # GitHub reports a bad code with status 200 and no access_token, which raises KeyError here.
+    # GitHub reports a refused grant with status 200 and no access_token: a KeyError here.
     body = response.json()
     expires_in = body.get("expires_in")
     return Tokens(
@@ -101,13 +188,21 @@ def _exchange_code(client: httpx2.Client, code: str) -> Tokens:
 
 
 def _get_profile(client: httpx2.Client, access_token: str) -> dict[str, str | int]:
-    response = client.get(
-        f"{API_URL}/user",
-        headers={
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {access_token}",
-        },
-    )
+    response = _api_get(client, access_token, "/user")
     response.raise_for_status()
     profile: dict[str, str | int] = response.json()
     return profile
+
+
+def _api_get(
+    client: httpx2.Client,
+    token: str,
+    path: str,
+    params: dict[str, str | int] | None = None,
+    accept: str = "application/vnd.github+json",
+) -> httpx2.Response:
+    return client.get(
+        f"{API_URL}{path}",
+        params=params,
+        headers={"Accept": accept, "Authorization": f"Bearer {token}"},
+    )

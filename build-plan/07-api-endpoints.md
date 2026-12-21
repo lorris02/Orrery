@@ -21,6 +21,7 @@
 | POST | /webhooks/github | Receives GitHub webhooks, checks the signature | FR11 |
 | GET | /repos | List the user's repos | FR9, FR10 |
 | GET | /repos/{id} | One repo with its README | FR10 |
+| POST | /repos/import | Import the repos again | FR9 |
 | GET | /repos/{id}/stars/history | Star history chart data | FR15 |
 | GET | /followers/history | Follower growth chart data | FR16 |
 | GET | /repos/{id}/traffic?from=&to= | Traffic history | FR17 |

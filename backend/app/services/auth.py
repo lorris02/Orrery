@@ -9,6 +9,7 @@ from app.mailer import send_email
 from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts
 from app.security import generate_code, hash_password, hash_token, verify_password
+from app.services.errors import TooManyAttemptsError
 
 CODE_LIFETIME = timedelta(hours=1)
 
@@ -30,10 +31,6 @@ class InvalidLoginError(Exception):
 
 
 class EmailNotVerifiedError(Exception):
-    pass
-
-
-class TooManyAttemptsError(Exception):
     pass
 
 
