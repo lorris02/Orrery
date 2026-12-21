@@ -5,7 +5,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | # | Task | Covers | Done when | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Project setup: repo, backend/ and frontend/, venv, FastAPI and React hello pages, Postgres and Redis running | C1, C2 | `/health` ok, React page loads, Postgres and Redis accept connections | Done |
-| 2 | SQLAlchemy models and Alembic, starting with `users` | Schema | `alembic upgrade head` creates `users` | To do |
+| 2 | SQLAlchemy models and Alembic, starting with `users` | Schema | `alembic upgrade head` creates `users` | Done |
 | 3 | Sign up with email and password, hashed; React sign-up form | FR1, NFR1 | User row exists with an Argon2 hash | To do |
 | 4 | Email confirmation over SMTP (Mailpit in development) | FR3 | Code arrives by email; account works only after it's entered | To do |
 | 5 | Log in, log out, lockout after 5 failures; React login and verify pages | FR6, NFR9 | Login works, 6th wrong password refused | To do |

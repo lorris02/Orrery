@@ -48,7 +48,7 @@
 **Plan:** settings loaded from `backend/.env`, SQLAlchemy engine and session, `User` model from `06-database.md`, Alembic set up with a first migration that creates `users`. Only `users` for now; other tables come with the tasks that need them.
 **Files:** `backend/app/config.py`, `backend/app/db.py`, `backend/app/models.py`, `backend/alembic.ini`, `backend/alembic/` (`env.py`, `script.py.mako`, first migration), `backend/tests/test_migrations.py`, `backend/requirements.txt`.
 
-**Status: built, not merged.** Postgres rejects the password in `backend/.env`. pytest (6 passed), `alembic upgrade head` and `alembic check` were run with `DATABASE_URL` set in the shell to the documented local default instead. ruff, mypy and `npm run lint` are clean. Still to do: rerun with `.env` alone, then mark Done and merge.
+**Done.** pytest (6 passed), ruff, mypy and `npm run lint` are clean. `alembic upgrade head` created `users`. The first run used the documented local default login because the password in `.env` was wrong; once that was fixed, `alembic current` and pytest were rerun with `.env` alone.
 
 **Each file's job**
 - `backend/app/config.py`: reads settings from the environment or `.env`; the app won't start without `DATABASE_URL`.
