@@ -192,19 +192,19 @@ function Questions() {
       <div className="landing__wrap">
         <h2 className="landing__heading">Common questions</h2>
         {QUESTIONS.map(([question, answer]) => (
-          <details className="question" key={question}>
+          <details className="question fold" key={question}>
             <summary className="question__title">
               {question}
-              <ChevronDown className="question__arrow" size={18} />
+              <ChevronDown className="fold__arrow" size={18} />
             </summary>
             <p>{answer}</p>
           </details>
         ))}
         {SOURCE_URL && (
-          <details className="question">
+          <details className="question fold">
             <summary className="question__title">
               Can I read the source code?
-              <ChevronDown className="question__arrow" size={18} />
+              <ChevronDown className="fold__arrow" size={18} />
             </summary>
             <p>
               Yes. The code is <ExternalLink href={SOURCE_URL}>on GitHub</ExternalLink>.

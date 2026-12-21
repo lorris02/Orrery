@@ -446,6 +446,36 @@ a:hover {
   opacity: 0;
 }
 
+.fold {
+  interpolate-size: allow-keywords;
+}
+
+.fold::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height var(--smooth),
+    content-visibility var(--smooth) allow-discrete;
+}
+
+.fold[open]::details-content {
+  height: auto;
+}
+
+.fold__arrow {
+  flex: none;
+  color: var(--dim);
+  transition: transform var(--smooth);
+}
+
+.fold[open] .fold__arrow {
+  transform: rotate(180deg);
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
 .table {
   width: 100%;
   font-variant-numeric: tabular-nums;
