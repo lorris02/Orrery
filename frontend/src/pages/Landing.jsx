@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { getCurrentUser } from '../api.js'
 import ChangeMark from '../components/ChangeMark.jsx'
@@ -192,13 +193,19 @@ function Questions() {
         <h2 className="landing__heading">Common questions</h2>
         {QUESTIONS.map(([question, answer]) => (
           <details className="question" key={question}>
-            <summary className="question__title">{question}</summary>
+            <summary className="question__title">
+              {question}
+              <ChevronDown className="question__arrow" size={18} />
+            </summary>
             <p>{answer}</p>
           </details>
         ))}
         {SOURCE_URL && (
           <details className="question">
-            <summary className="question__title">Can I read the source code?</summary>
+            <summary className="question__title">
+              Can I read the source code?
+              <ChevronDown className="question__arrow" size={18} />
+            </summary>
             <p>
               Yes. The code is <ExternalLink href={SOURCE_URL}>on GitHub</ExternalLink>.
             </p>
