@@ -14,6 +14,9 @@ function GithubProfile({ login }) {
 }
 
 function Message({ type, data }) {
+  if (type === 'summary') {
+    return 'Your daily summary'
+  }
   if (type === 'follow') {
     return (
       <>
@@ -94,6 +97,15 @@ function Notifications() {
               <p className="notifications__message">
                 <Message type={item.type} data={item.data} />
               </p>
+              {item.type === 'summary' && (
+                <ul className="notifications__changes">
+                  {item.data.changes.map((change, index) => (
+                    <li key={index}>
+                      <Message type={change.type} data={change} />
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="notifications__meta">
                 <time dateTime={item.created_at}>
                   {dateFormat.format(new Date(item.created_at))}

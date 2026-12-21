@@ -5,6 +5,8 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, Sec
 
 LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[SecretStr, Field(min_length=8, max_length=128)]
+AlertType = Literal["follow", "unfollow", "star", "unstar", "fork"]
+AlertMode = Literal["instant", "daily"]
 Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 
 
@@ -79,12 +81,20 @@ class NotificationData(BaseModel):
     amount: int | None = None
 
 
+class SummaryChange(NotificationData):
+    type: AlertType
+
+
+class SummaryData(BaseModel):
+    changes: list[SummaryChange]
+
+
 class NotificationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    type: Literal["follow", "unfollow", "star", "unstar", "fork"]
-    data: NotificationData
+    type: AlertType | Literal["summary"]
+    data: SummaryData | NotificationData
     read_at: datetime | None
     created_at: datetime
 
@@ -93,3 +103,25 @@ class NotificationListOut(BaseModel):
     unread_count: int
     has_more: bool
     notifications: list[NotificationOut]
+
+
+class NotificationSettingsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    new_followers: bool
+    lost_followers: bool
+    new_stars: bool
+    lost_stars: bool
+    email_enabled: bool
+    in_app_mode: AlertMode
+
+
+class NotificationSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_followers: bool | None = None
+    lost_followers: bool | None = None
+    new_stars: bool | None = None
+    lost_stars: bool | None = None
+    email_enabled: bool | None = None
+    in_app_mode: AlertMode | None = None

@@ -19,7 +19,7 @@
 
 ## Notifications
 - `notifications`: user_id, type, data (JSON), read_at, emailed_at, created_at
-- `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled
+- `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled, summary_from (start of the next daily summary)
 
 ## Links
 A user has one GitHub account; a GitHub account has many repos, followers and follower events; a repo has many events and traffic rows; a user has many notifications.
