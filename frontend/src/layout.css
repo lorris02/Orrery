@@ -97,8 +97,8 @@
   right: 0;
   width: 14rem;
   padding: 0.375rem;
-  background: var(--raise);
-  border: 1px solid var(--line);
+  background: var(--popover);
+  border: 1px solid var(--popover-line);
   border-radius: 0.75rem;
   box-shadow: var(--shadow-popover);
   transform-origin: top right;
@@ -134,7 +134,7 @@
 }
 
 .avatar-menu__item:hover {
-  background: var(--press);
+  background: var(--raise);
 }
 
 @keyframes open-menu {

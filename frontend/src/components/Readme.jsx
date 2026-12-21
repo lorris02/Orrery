@@ -9,6 +9,17 @@ function absolute(value, base) {
   }
 }
 
+const HEADING_STEP = 2
+const LOWEST_HEADING = 6
+
+// The page has its own h1 and a "README" h2 above this text.
+function demote(heading) {
+  const level = Math.min(LOWEST_HEADING, Number(heading.localName[1]) + HEADING_STEP)
+  const lower = heading.ownerDocument.createElement(`h${level}`)
+  lower.append(...heading.childNodes)
+  heading.replaceWith(lower)
+}
+
 function prepare(html, repoUrl) {
   const root = DOMPurify.sanitize(html, {
     RETURN_DOM: true,
@@ -26,6 +37,7 @@ function prepare(html, repoUrl) {
     image.src = absolute(image.getAttribute('src'), `${repoUrl}/raw/HEAD/`)
     image.loading = 'lazy'
   })
+  root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(demote)
   root.querySelectorAll('pre, table').forEach((block) => {
     block.tabIndex = 0
   })

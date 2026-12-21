@@ -188,6 +188,10 @@
   font-weight: 600;
 }
 
+.wall__board .wall__sides {
+  padding-left: 2.1875rem;
+}
+
 .wall__side--kept,
 .wall__place--kept {
   color: var(--accent);
@@ -200,7 +204,7 @@
 
 .wall__grid {
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr)) 0.25rem repeat(2, minmax(0, 1fr));
+  grid-template-columns: 2rem repeat(13, minmax(0, 1fr));
   gap: 0.1875rem;
 }
 
@@ -225,6 +229,14 @@
   z-index: 2;
   outline-color: var(--accent);
   outline-offset: 2px;
+}
+
+.wall__weekday {
+  grid-column: 1;
+  align-self: center;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--dim);
 }
 
 .wall__month {
@@ -261,6 +273,7 @@
 .wall__sample {
   width: 0.75rem;
   height: 0.75rem;
+  border: 1px solid transparent;
   border-radius: 22%;
 }
 
@@ -272,20 +285,27 @@
   --day: var(--green);
 }
 
+.wall__day--zero,
+.wall__day--low,
+.wall__day--medium,
+.wall__day--high {
+  border-color: color-mix(in srgb, var(--day) var(--edge), var(--bg));
+}
+
 .wall__day--zero {
-  background: color-mix(in srgb, var(--day) 10%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-zero), var(--bg));
 }
 
 .wall__day--low {
-  background: color-mix(in srgb, var(--day) 30%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-low), var(--bg));
 }
 
 .wall__day--medium {
-  background: color-mix(in srgb, var(--day) 52%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-medium), var(--bg));
 }
 
 .wall__day--high {
-  background: color-mix(in srgb, var(--day) 76%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-high), var(--bg));
 }
 
 .wall__day--top {
@@ -295,6 +315,10 @@
 .wall__day--none {
   background: none;
   border: 1px dashed var(--control);
+}
+
+.wall__day--waiting {
+  background: radial-gradient(circle, var(--control) 0.1875rem, transparent 0.25rem);
 }
 
 .wall__readout {
@@ -368,16 +392,21 @@
   overflow-wrap: anywhere;
 }
 
-.readme h1,
-.readme h2,
-.readme h3 {
+.readme h3,
+.readme h4,
+.readme h5,
+.readme h6 {
   margin: 1.5rem 0 0.5rem;
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.3;
 }
 
-.readme h1 {
+.readme h3 {
   font-size: 1.375rem;
+}
+
+.readme h4 {
+  font-size: 1.125rem;
 }
 
 .readme img {

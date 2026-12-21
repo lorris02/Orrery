@@ -1,6 +1,8 @@
 :root {
   --side: #eef0f3;
   --bg: var(--bg-light);
+  --popover: #fff;
+  --popover-line: #c3c9d2;
   --hover: #f0f2f5;
   --raise: #e4e7ec;
   --press: #d0d6df;
@@ -21,6 +23,11 @@
   --graphite: light-dark(#343a45, #e4e7ec);
   --bg-light: #fcfcfd;
   --bg-dark: #25282f;
+  --edge: 88%;
+  --step-zero: 8%;
+  --step-low: 30%;
+  --step-medium: 52%;
+  --step-high: 76%;
   --shade: rgb(0 0 0 / 55%);
   --shadow-popover: 0 1rem 2.5rem -0.5rem var(--shade);
   --shadow-sheet: 0 -0.5rem 2rem -0.5rem var(--shade);
@@ -30,7 +37,9 @@
   --draw: 400ms var(--ease);
   --breath: 1.4s ease-in-out;
   --topbar: 3.5rem;
+  --page: 80rem;
 
+  scrollbar-gutter: stable;
   color-scheme: light;
   scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
 }
@@ -59,6 +68,8 @@
 [data-theme='dark'] {
   --side: #1d2026;
   --bg: var(--bg-dark);
+  --popover: #323741;
+  --popover-line: #525966;
   --hover: #2d3138;
   --raise: #353942;
   --press: #454a55;
@@ -73,6 +84,10 @@
   --fill: var(--accent);
   --on-fill: #2a1607;
   --mark: var(--accent);
+  --edge: 56%;
+  --step-low: 56%;
+  --step-medium: 70%;
+  --step-high: 85%;
 
   color-scheme: dark;
 }

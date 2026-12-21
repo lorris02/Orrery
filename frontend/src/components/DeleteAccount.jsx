@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useOutletContext } from 'react-router'
 import { deleteAccount } from '../api.js'
 import AccountForm from './AccountForm.jsx'
 import Field from './Field.jsx'
 
 function DeleteAccount() {
+  const { user } = useOutletContext()
   const [confirming, setConfirming] = useState(false)
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
@@ -24,6 +25,7 @@ function DeleteAccount() {
       </p>
       {confirming ? (
         <AccountForm
+          username={user.data?.email}
           submitLabel="Delete my account"
           danger
           onSubmit={() => deleteAccount(password)}

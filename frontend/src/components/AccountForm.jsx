@@ -8,7 +8,16 @@ const COMMON_ERRORS = {
   503: 'The server is busy. Try again in a moment.',
 }
 
-function AccountForm({ submitLabel, danger, errorText, onSubmit, onSuccess, onCancel, children }) {
+function AccountForm({
+  username,
+  submitLabel,
+  danger,
+  errorText,
+  onSubmit,
+  onSuccess,
+  onCancel,
+  children,
+}) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -29,6 +38,16 @@ function AccountForm({ submitLabel, danger, errorText, onSubmit, onSuccess, onCa
 
   return (
     <form className="form account-form" onSubmit={handleSubmit}>
+      {username && (
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={username}
+          readOnly
+          hidden
+        />
+      )}
       {children}
       {error && (
         <p className="error" role="alert">

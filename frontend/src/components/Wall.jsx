@@ -2,37 +2,37 @@ import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   DAY_MS,
-  GITHUB_DAYS,
   formatChartMonth,
+  formatCount,
   formatLongDay,
   formatNumber,
+  isOnGithub,
   startOfUtcDay,
 } from '../format.js'
 
 const COLUMNS = 13
 const ROWS = 7
-const DAYS = COLUMNS * ROWS
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+// The weekday names take the first column of the grid.
+const FIRST_COLUMN = 2
 const LEVELS = ['low', 'medium', 'high', 'top']
 const STEPS = {
   ArrowUp: -1,
   ArrowDown: 1,
   ArrowLeft: -ROWS,
   ArrowRight: ROWS,
-  Home: -DAYS,
-  End: DAYS,
+  Home: -Infinity,
+  End: Infinity,
 }
 
-function findIndex(time, today) {
-  const index = DAYS - 1 - (today - time) / DAY_MS
-  return Number.isInteger(index) && index >= 0 && index < DAYS ? index : null
-}
+const PLACES = { kept: 'Only here', github: 'Still on GitHub' }
 
-const keep = (index) => Math.min(DAYS - 1, Math.max(0, index))
-const columnOf = (index) => Math.floor(index / ROWS)
-const placeOf = (column) => column + (column < COLUMNS - GITHUB_DAYS / ROWS ? 1 : 2)
+function mondayOf(time) {
+  const daysSinceMonday = (new Date(time).getUTCDay() + ROWS - 1) % ROWS
+  return time - daysSinceMonday * DAY_MS
+}
 
 function levelOf(amount, views) {
-  if (amount === undefined) return 'none'
   if (amount === 0) return 'zero'
   const notMore = views.filter((other) => other <= amount).length
   return LEVELS[Math.ceil((notMore / views.length) * LEVELS.length) - 1]
@@ -40,22 +40,33 @@ function levelOf(amount, views) {
 
 function buildDays(saved, today) {
   const byTime = new Map(saved.map((day) => [Date.parse(day.date), day]))
-  const days = Array.from({ length: DAYS }, (_, index) => {
-    const time = today - (DAYS - 1 - index) * DAY_MS
-    return { time, group: index < DAYS - GITHUB_DAYS ? 'kept' : 'github', ...byTime.get(time) }
+  const lastSaved = Math.max(...byTime.keys())
+  const first = mondayOf(today) - (COLUMNS - 1) * ROWS * DAY_MS
+  const days = Array.from({ length: (today - first) / DAY_MS + 1 }, (_, index) => {
+    const time = first + index * DAY_MS
+    return { time, group: isOnGithub(time) ? 'github' : 'kept', ...byTime.get(time) }
   })
   const views = days.map((day) => day.views).filter((amount) => amount > 0)
-  return days.map((day) => ({ ...day, level: levelOf(day.views, views) }))
+  return days.map((day) => {
+    if (day.views !== undefined) return { ...day, level: levelOf(day.views, views) }
+    // GitHub can still report a newer day, but an older one that is missing is gone.
+    const waiting = day.time > lastSaved && day.group === 'github'
+    return { ...day, level: waiting ? 'waiting' : 'none' }
+  })
 }
 
-function placeText({ level, group }) {
-  if (level === 'none') return 'Not saved'
-  return group === 'kept' ? 'Only here' : 'Still on GitHub'
+const isSaved = (day) => day.views !== undefined
+
+function placeText(day) {
+  if (isSaved(day)) return PLACES[day.group]
+  return day.level === 'waiting' ? 'Not read yet' : 'Not saved'
 }
 
 function describe(day) {
-  const views = day.level === 'none' ? '' : `${formatNumber(day.views)} views, `
-  return `${formatLongDay(day.time)}: ${views}${placeText(day).toLowerCase()}`
+  const place = placeText(day)
+  const text = place[0].toLowerCase() + place.slice(1)
+  const views = isSaved(day) ? `${formatCount(day.views, 'view')}, ` : ''
+  return `${formatLongDay(day.time)}: ${views}${text}`
 }
 
 const monthOf = (day) => new Date(day.time).getUTCMonth()
@@ -81,8 +92,8 @@ function Scale({ group, label }) {
   )
 }
 
-function Readout({ day, index, announced, onStep }) {
-  const saved = day.level !== 'none'
+function Readout({ day, isFirst, isLast, announced, onStep }) {
+  const saved = isSaved(day)
 
   return (
     <div className="wall__readout">
@@ -111,7 +122,7 @@ function Readout({ day, index, announced, onStep }) {
           className="button button--secondary button--icon"
           type="button"
           aria-label="Day before"
-          disabled={index === 0}
+          disabled={isFirst}
           onClick={() => onStep(-1)}
         >
           <ChevronLeft size={18} />
@@ -120,7 +131,7 @@ function Readout({ day, index, announced, onStep }) {
           className="button button--secondary button--icon"
           type="button"
           aria-label="Day after"
-          disabled={index === DAYS - 1}
+          disabled={isLast}
           onClick={() => onStep(1)}
         >
           <ChevronRight size={18} />
@@ -132,14 +143,16 @@ function Readout({ day, index, announced, onStep }) {
 
 function Wall({ saved, selected }) {
   const [today] = useState(() => startOfUtcDay(Date.now()))
+  const days = buildDays(saved, today)
+  const last = days.length - 1
   const [shown, setShown] = useState(() => ({
-    index: findIndex(selected, today),
+    index: days.findIndex((day) => day.time === selected),
     announced: false,
   }))
   const grid = useRef(null)
-  const days = buildDays(saved, today)
-  const newest = days.findLastIndex((day) => day.level !== 'none')
-  const index = shown.index ?? keep(newest)
+  const newest = days.findLastIndex(isSaved)
+  const index = [shown.index, newest, last].find((position) => position >= 0)
+  const keep = (position) => Math.min(last, Math.max(0, position))
 
   function handleKey(event) {
     if (!(event.key in STEPS)) return
@@ -157,13 +170,18 @@ function Wall({ saved, selected }) {
           <span className="wall__side wall__side--github">Still on GitHub</span>
         </p>
         <div className="wall__grid" role="group" aria-label="Views per day" ref={grid}>
+          {WEEKDAYS.map((name, row) => (
+            <span className="wall__weekday" key={name} style={{ gridRow: row + 1 }} aria-hidden="true">
+              {name}
+            </span>
+          ))}
           {days.map((day, position) => (
             <button
               className={`wall__day wall__day--${day.group} wall__day--${day.level}`}
               key={day.time}
               type="button"
               style={{
-                gridColumn: placeOf(columnOf(position)),
+                gridColumn: Math.floor(position / ROWS) + FIRST_COLUMN,
                 gridRow: (position % ROWS) + 1,
               }}
               tabIndex={position === index ? 0 : -1}
@@ -177,7 +195,7 @@ function Wall({ saved, selected }) {
             />
           ))}
           {findMonths(days).map(({ column, name }) => (
-            <span className="wall__month" key={column} style={{ gridColumn: placeOf(column) }}>
+            <span className="wall__month" key={column} style={{ gridColumn: column + FIRST_COLUMN }}>
               {name}
             </span>
           ))}
@@ -188,12 +206,16 @@ function Wall({ saved, selected }) {
           <li className="wall__key">
             <span className="wall__sample wall__day--none" /> Not saved
           </li>
+          <li className="wall__key">
+            <span className="wall__sample wall__day--waiting" /> Not read yet
+          </li>
           <li className="wall__key">Stronger color means more views</li>
         </ul>
       </div>
       <Readout
         day={days[index]}
-        index={index}
+        isFirst={index === 0}
+        isLast={index === last}
         announced={shown.announced}
         onStep={(step) => setShown({ index: keep(index + step), announced: true })}
       />
