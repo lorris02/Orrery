@@ -59,7 +59,7 @@ function RepoHistory({ id }) {
   return (
     <>
       {saved?.length !== 0 && (
-        <section className="section">
+        <section className="section card">
           <h2 className="section__title">Last 13 weeks</h2>
           {traffic.error && !saved && <LoadError what="The days" onRetry={traffic.reload} />}
           {!saved && !traffic.error && <Loading what="the days" size="chart" />}
@@ -142,7 +142,7 @@ function Repo() {
         )}
       </ul>
       <RepoHistory id={id} />
-      <section className="section" aria-labelledby="readme-title">
+      <section className="section card" aria-labelledby="readme-title">
         <h2 className="section__title" id="readme-title">
           README
         </h2>

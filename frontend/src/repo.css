@@ -55,7 +55,7 @@
 }
 
 .repo-list__rows {
-  padding: 0;
+  padding-block: 0;
   margin: 0;
   list-style: none;
 }
@@ -67,6 +67,10 @@
   gap: 0.5rem 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.repo-row:last-child {
+  border-bottom: 0;
 }
 
 .repo-row__name {
@@ -316,23 +320,23 @@
 .wall__day--low,
 .wall__day--medium,
 .wall__day--high {
-  border-color: color-mix(in srgb, var(--day) var(--edge), var(--bg));
+  border-color: color-mix(in srgb, var(--day) var(--edge), var(--surface, var(--bg)));
 }
 
 .wall__day--zero {
-  background: color-mix(in srgb, var(--day) var(--step-zero), var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-zero), var(--surface, var(--bg)));
 }
 
 .wall__day--low {
-  background: color-mix(in srgb, var(--day) var(--step-low), var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-low), var(--surface, var(--bg)));
 }
 
 .wall__day--medium {
-  background: color-mix(in srgb, var(--day) var(--step-medium), var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-medium), var(--surface, var(--bg)));
 }
 
 .wall__day--high {
-  background: color-mix(in srgb, var(--day) var(--step-high), var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-high), var(--surface, var(--bg)));
 }
 
 .wall__day--top {
@@ -469,6 +473,6 @@
 @media (width >= 60rem) {
   .columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3rem;
+    gap: 1rem;
   }
 }

@@ -23,7 +23,7 @@ function DisconnectGithub() {
   if (!username) return null
 
   return (
-    <section className="danger">
+    <section className="section card">
       <h2 className="section__title">Disconnect GitHub</h2>
       <p>
         This deletes the imported repos and the whole saved history of <strong>{username}</strong>{' '}

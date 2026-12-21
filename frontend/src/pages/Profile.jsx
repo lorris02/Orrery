@@ -63,7 +63,7 @@ function Details({ github, user }) {
         </Link>
       </div>
       {username && (
-        <dl className="figures">
+        <dl className="figures card">
           <Figure label="Followers" value={github.followers} />
           <Figure label="Following" value={github.following} />
           <Figure label="Public repos" value={github.public_repos} />
@@ -73,7 +73,7 @@ function Details({ github, user }) {
           />
         </dl>
       )}
-      <dl className="profile__facts">
+      <dl className="profile__facts card">
         <Fact icon={<MapPin size={16} />} label="Location">
           {github.location}
         </Fact>

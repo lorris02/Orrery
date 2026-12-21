@@ -45,7 +45,7 @@ function Summary({ dashboard }) {
             emptyText="No traffic saved yet. It’s read once a day, for repos the GitHub App is installed on."
           />
           {data ? (
-            <dl className="figures">
+            <dl className="figures card">
               <Figure
                 label="Followers"
                 value={data.followers}

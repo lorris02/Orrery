@@ -964,3 +964,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The Celery worker needs a restart to save the new numbers.
 
 **Packages:** none.
+
+## Task 38d — Surfaces and sticky header
+
+**Plan:** separate colour tokens for the page, sidebar, cards, and popovers. Sections become cards with a divider under the heading, the sidebar gets its own surface and an accent pill, and the top bar turns blurred once the page scrolls. Touches `tokens.css`, `layout.css`, the page styles, and a small `useStickyHeader.js`. Frontend only.

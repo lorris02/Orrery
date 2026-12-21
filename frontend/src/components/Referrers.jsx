@@ -4,7 +4,7 @@ function Referrers({ items }) {
   if (!items) return null
 
   return (
-    <section className="section">
+    <section className="section card">
       <h2 className="section__title">Where visitors come from</h2>
       <p className="note">GitHub’s totals for the 14 days before the last reading.</p>
       {items.length === 0 && <p className="section__empty">No sites saved for these days.</p>}

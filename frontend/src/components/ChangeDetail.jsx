@@ -59,7 +59,7 @@ function People({ type, data, avatars, username }) {
   const others = data.amount - data.logins.length
 
   return (
-    <section className="section">
+    <section className="section card">
       <h2 className="section__title">{type === 'follow' ? 'New followers' : 'Who unfollowed'}</h2>
       <ul className="people">
         {data.logins.map((login) => (
