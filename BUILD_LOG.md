@@ -1055,3 +1055,9 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The header and the repo rows no longer overflow at 320 px.
 
 **Packages:** none.
+
+## Links and schedules before the deploy
+
+- X is gone from `site.js`. The footer keeps GitHub and LinkedIn.
+- The "Scheduled jobs" and "Nightly backup" workflows are turned off on GitHub until the deploy, because they have no live site to reach. The files stay as they are. Task 22 turns them back on.
+- The app's name and the contact address still have placeholders: the name "GitHub Tracker", and `CONTACT_EMAIL` in `site.js`, which hides the Contact link while it is empty.
