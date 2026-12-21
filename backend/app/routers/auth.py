@@ -1,0 +1,95 @@
+from fastapi import APIRouter, HTTPException, Response, status
+
+from app.config import settings
+from app.deps import CurrentUser, DbSession
+from app.models import User
+from app.schemas import (
+    LoginRequest,
+    ResendCodeRequest,
+    SignupRequest,
+    UserOut,
+    VerifyEmailRequest,
+)
+from app.security import ACCESS_TOKEN_LIFETIME, create_access_token
+from app.services import auth
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+COOKIE_NAME = "access_token"
+
+
+def too_many_attempts() -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts, try again in 15 minutes"
+    )
+
+
+def email_not_sent() -> HTTPException:
+    return HTTPException(
+        status.HTTP_503_SERVICE_UNAVAILABLE, "The confirmation email could not be sent"
+    )
+
+
+@router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=UserOut)
+def signup(body: SignupRequest, db: DbSession) -> User:
+    try:
+        return auth.sign_up(db, body.email, body.password.get_secret_value())
+    except auth.EmailTakenError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "An account with this email already exists"
+        ) from None
+    except auth.EmailNotSentError:
+        raise email_not_sent() from None
+
+
+@router.post("/verify-email", response_model=UserOut)
+def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
+    try:
+        return auth.verify_email(db, body.email, body.code)
+    except auth.InvalidCodeError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired code") from None
+    except auth.TooManyAttemptsError:
+        raise too_many_attempts() from None
+
+
+@router.post("/resend-code", status_code=status.HTTP_202_ACCEPTED)
+def resend_code(body: ResendCodeRequest, db: DbSession) -> None:
+    try:
+        auth.resend_verify_code(db, body.email)
+    except auth.EmailNotSentError:
+        raise email_not_sent() from None
+    except auth.TooManyAttemptsError:
+        raise too_many_attempts() from None
+
+
+@router.post("/login", response_model=UserOut)
+def login(body: LoginRequest, response: Response, db: DbSession) -> User:
+    try:
+        user = auth.log_in(db, body.email, body.password.get_secret_value())
+    except auth.InvalidLoginError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password") from None
+    except auth.EmailNotVerifiedError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirm your email first") from None
+    except auth.TooManyAttemptsError:
+        raise too_many_attempts() from None
+    response.set_cookie(
+        COOKIE_NAME,
+        create_access_token(user.id),
+        max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+    return user
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response) -> None:
+    response.delete_cookie(
+        COOKIE_NAME, httponly=True, secure=settings.cookie_secure, samesite="lax"
+    )
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: CurrentUser) -> User:
+    return user

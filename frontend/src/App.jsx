@@ -1,34 +1,20 @@
-import { useEffect, useState } from 'react'
-import { API_URL } from './api.js'
-
-const STATUS_TEXT = {
-  checking: 'Checking…',
-  ok: 'Online',
-  down: 'Unreachable',
-}
+import { Navigate, Route, Routes } from 'react-router'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import Signup from './pages/Signup.jsx'
+import Verify from './pages/Verify.jsx'
 
 function App() {
-  const [status, setStatus] = useState('checking')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch(`${API_URL}/health`, { signal: controller.signal })
-      .then((response) => setStatus(response.ok ? 'ok' : 'down'))
-      .catch((error) => {
-        if (error.name !== 'AbortError') setStatus('down')
-      })
-    return () => controller.abort()
-  }, [])
-
   return (
-    <main className="hello">
-      <h1 className="hello__title">GitHub Tracker</h1>
-      <p className="hello__status">
-        Backend:{' '}
-        <output className={`hello__badge hello__badge--${status}`}>
-          {STATUS_TEXT[status]}
-        </output>
-      </p>
+    <main className="page">
+      <h1 className="page__title">GitHub Tracker</h1>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/verify" element={<Verify />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </main>
   )
 }

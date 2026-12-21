@@ -43,3 +43,141 @@
 - `eslint-plugin-jsx-a11y` is my addition, from the CLAUDE.md accessibility rule rather than the plan.
 - Mailpit isn't in compose yet; it comes in task 4 (email).
 - `.env.example` uses the placeholder password `change-me`. If you leave the compose defaults, set `DATABASE_URL` to use `tracker` when you fill `.env`.
+
+## Task 2 — SQLAlchemy models and Alembic
+**Plan:** settings loaded from `backend/.env`, SQLAlchemy engine and session, `User` model from `06-database.md`, Alembic set up with a first migration that creates `users`. Only `users` for now; other tables come with the tasks that need them.
+**Files:** `backend/app/config.py`, `backend/app/db.py`, `backend/app/models.py`, `backend/alembic.ini`, `backend/alembic/` (`env.py`, `script.py.mako`, first migration), `backend/tests/test_migrations.py`, `backend/requirements.txt`.
+
+**Done.** pytest (6 passed), ruff, mypy and `npm run lint` are clean. `alembic upgrade head` created `users`. The first run used the documented local default login because the password in `.env` was wrong; once that was fixed, `alembic current` and pytest were rerun with `.env` alone.
+
+**Each file's job**
+- `backend/app/config.py`: reads settings from the environment or `.env`; the app won't start without `DATABASE_URL`.
+- `backend/app/db.py`: engine, `SessionLocal`, `Base`, and `get_db` (one session per request).
+- `backend/app/models.py`: `User`, matching `06-database.md`.
+- `backend/alembic/env.py`: runs migrations with the app's own engine and models, so the database URL lives only in `.env`, not in `alembic.ini`.
+- `backend/alembic/versions/3b2d0d5af60a_create_users_table.py`: creates `users`.
+- `backend/tests/test_migrations.py`: runs the migration, then checks columns, defaults and unique rules.
+
+**Key decisions**
+- Migration tests use the dev Postgres but work in a temporary schema inside a transaction that is always rolled back, so they never touch dev data. They need Docker Postgres running.
+- Settings errors hide their input, because Pydantic otherwise prints the values it read from `.env`.
+- Constraints have fixed names so later migrations can change them.
+- Timestamps are stored with a timezone.
+- Only `DATABASE_URL` is a setting so far; `REDIS_URL` gets added by the task that first uses Redis.
+
+**Packages added**
+- sqlalchemy 2.0.59 (kept on 2.0 to match the plan; 2.1 is out), alembic 1.20.1, psycopg[binary] 3.3.10, pydantic-settings 2.16.4.
+
+**Not sure about**
+- The unique rule on `email` is case-sensitive, so task 3 needs to lowercase emails before saving.
+
+## Task 3 — Sign up
+**Plan:** `POST /auth/signup` saves a user with an Argon2 hash and returns the user without it; React sign-up form. No confirmation email yet (task 4).
+**Files:** `backend/app/security.py`, `backend/app/schemas.py`, `backend/app/services/auth.py`, `backend/app/routers/auth.py`, `backend/app/main.py`, `backend/tests/conftest.py`, `backend/tests/test_signup.py`, `backend/requirements.txt`, `frontend/src/pages/Signup.jsx`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/index.css`.
+
+**Done.** Checks: pytest 13 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Ran the app: signing up in the browser saved a row with an `$argon2id$` hash, and the same email in different capitals showed the "already exists" error.
+
+**Each file's job**
+- `backend/app/routers/auth.py`: `POST /auth/signup`; returns 201, or 409 if the email is taken.
+- `backend/app/services/auth.py`: `sign_up` hashes the password and saves the user.
+- `backend/app/security.py`: `hash_password` (Argon2id with pwdlib's recommended settings).
+- `backend/app/schemas.py`: `SignupRequest` (valid email, password of 8 to 128 characters) and `UserOut` (no password fields).
+- `backend/app/main.py`: includes the auth router and trims 422 responses.
+- `backend/tests/conftest.py`: shared fixtures; the rolled-back schema fixture moved here from `test_migrations.py`.
+- `backend/tests/test_signup.py`: hash, response fields, duplicate emails and invalid input.
+- `frontend/src/pages/Signup.jsx`: the form, its error messages and the "Account created" message.
+- `frontend/src/App.jsx`: page heading and the form; the task 1 backend status line is gone.
+
+**Key decisions**
+- Emails are lowercased before saving, so `A@x.com` and `a@x.com` are one account.
+- Duplicates are caught by the database's unique index instead of a lookup first, so two sign-ups at the same moment can't both succeed.
+- FastAPI's default 422 response repeats what was submitted, including the password. The handler in `main.py` keeps only the error type, field and message.
+- The plan gives no password rules, so I chose 8 to 128 characters. The upper limit stops very long passwords from tying up the server.
+
+**Packages added**
+- pwdlib[argon2] 0.4.2, pydantic[email] 2.14.4 (for email checking).
+
+**Not sure about**
+- The 409 tells anyone whether an email has an account. It's clearer for users, but a stricter design would hide it.
+- One new test was changed after its first run: its fake password was the word `short`, which also appears in the error type `too_short`. Only the fake value changed; the assertion is the same.
+- Manual testing left two fake users in the dev database: `task3@example.com` and `task3b@example.com`.
+
+## Task 4 — Email confirmation
+**Plan:** sign-up emails a 6-digit code over SMTP (Mailpit in development); `POST /auth/verify-email` checks it and marks the email verified. Codes are stored hashed in `auth_tokens`; wrong attempts are counted in Redis (`verify_fail:<email>`). The React verify page is part of task 5, so here the sign-up form only says a code was sent.
+**Files:** `docker-compose.yml`, `backend/.env.example`, `backend/requirements.txt`, `backend/app/` (`config.py`, `models.py`, `schemas.py`, `security.py`, `mailer.py`, `redis_client.py`, `ratelimit.py`, `services/auth.py`, `routers/auth.py`), one migration, `backend/tests/` (`conftest.py`, `test_verify_email.py`, `test_mailer.py`), `frontend/src/pages/Signup.jsx`.
+
+**Done.** Checks: pytest 28 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Ran the API with Mailpit: the code arrived by email, a wrong code got 400, the right one set `email_verified`, and using it again got 400. The new sign-up message wasn't checked in a browser; task 5 replaces that step with the verify page.
+
+**Each file's job**
+- `docker-compose.yml`: adds Mailpit (SMTP on 1025, inbox on 8025, local only).
+- `backend/app/mailer.py`: `send_email` over SMTP, with TLS and login when they're set.
+- `backend/app/redis_client.py`: the shared Redis connection.
+- `backend/app/ratelimit.py`: `allow_attempt` (5 per 15 minutes) and `clear_attempts`.
+- `backend/app/models.py`: adds `AuthToken`; its migration creates `auth_tokens`.
+- `backend/app/security.py`: adds `generate_code` and `hash_token`.
+- `backend/app/services/auth.py`: `sign_up` now creates and emails a code; `verify_email` checks it.
+- `backend/app/routers/auth.py`: `POST /auth/verify-email` (200, 400 for a bad code, 429 when blocked); sign-up returns 503 if the email can't be sent.
+- `backend/tests/test_verify_email.py`, `test_mailer.py`: the code rules and the SMTP steps. Emails are faked in tests.
+
+**Key decisions**
+- The account is saved only after the email is sent, so a mail failure doesn't leave an account nobody can confirm.
+- An unknown email and a wrong code get the same answer, so this endpoint doesn't reveal who has an account.
+- Attempts are counted before the code is checked, so parallel guesses can't get past the limit. The 15 minutes start at the first attempt.
+- Codes last 1 hour (the plan gives no time).
+- `email_verified` is stored here; login enforces it in task 5.
+- SMTP settings default to Mailpit, so development needs no new `.env` values.
+
+**Packages added**
+- redis 8.2.1.
+
+**New `.env` keys**
+- `REDIS_URL` is now required. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` are optional in development.
+
+**Not sure about**
+- The plan has no way to resend a code. If it expires, the account can't be confirmed and signing up again says the email is taken. This needs a decision, probably a resend endpoint.
+- `SMTP_TLS` means STARTTLS (usually port 587). A provider that only offers port 465 would need a small change.
+- Manual testing left one more fake user in the dev database (`task4-...@example.com`).
+
+## Task 5 — Log in, log out, lockout, resend code
+Split into 5a (backend) and 5b (React) because it covers four endpoints and three pages. The resend endpoint wasn't in the plan; it was approved because an expired code left an account stuck. It's now in `07-api-endpoints.md`.
+
+### 5a — Backend
+**Plan:** `POST /auth/login` sets a JWT in an httpOnly cookie, `POST /auth/logout` clears it, `GET /auth/me` returns the current user, `POST /auth/resend-code` emails a new code. Failed logins are counted in Redis (`login_fail:<email>`).
+**Files:** `backend/app/` (`config.py`, `security.py`, `ratelimit.py`, `deps.py`, `schemas.py`, `services/auth.py`, `routers/auth.py`), `backend/tests/` (`helpers.py`, `conftest.py`, `test_login.py`, `test_resend_code.py`, `test_verify_email.py`), `backend/requirements.txt`, `backend/.env.example`.
+
+### 5b — React pages
+**Plan:** React Router with `/signup`, `/verify`, `/login` and a home page that shows who is logged in and a log out button.
+**Files:** `frontend/src/` (`main.jsx`, `App.jsx`, `api.js`, `index.css`, `components/AuthForm.jsx`, `components/Field.jsx`, `pages/Signup.jsx`, `pages/Verify.jsx`, `pages/Login.jsx`, `pages/Home.jsx`), `frontend/package.json`.
+
+### Task 5 — Result
+**Done.** Checks: pytest 47 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Went through the app in the browser: sign up, resend the code, wrong code, right code, wrong password, log in, reload (still logged in), log out. On the running API the 6th wrong password got 429, and so did the right password while blocked.
+
+**Each file's job**
+- `backend/app/deps.py`: `CurrentUser`, which any endpoint can use to require a login.
+- `backend/app/security.py`: adds `verify_password` and creating and reading the JWT.
+- `backend/app/ratelimit.py`: the 5th attempt restarts the 15 minutes, so the block always lasts the full time.
+- `backend/app/services/auth.py`: adds `log_in` and `resend_verify_code`.
+- `backend/app/routers/auth.py`: adds `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/resend-code`.
+- `backend/tests/helpers.py`: steps shared by the auth tests (sign up, verify, log in).
+- `frontend/src/api.js`: one function per endpoint; sends the cookie with every request.
+- `frontend/src/components/AuthForm.jsx`, `Field.jsx`: the form and input the three auth pages share.
+- `frontend/src/pages/`: `Signup` leads to `Verify`, then `Login`, then `Home`, which sends logged-out visitors to `Login`.
+
+**Key decisions**
+- The login lasts 7 days (the plan gives no time). The cookie is httpOnly, so page scripts can't read it.
+- A wrong password and an unknown email get the same answer and take the same time, so login doesn't reveal who has an account.
+- "Confirm your email" (403) only shows after the right password.
+- Resending cancels the old code, is limited to 5 per 15 minutes, and gives the same answer for any email.
+- `COOKIE_SECURE` defaults to true, so forgetting it in production is safe. `.env.example` sets it to false for local HTTP.
+- `localhost` took about 2 seconds per new connection on Windows (IPv6 is tried first), so `.env.example` and the SMTP default now use `127.0.0.1`.
+
+**Packages added**
+- pyjwt 2.15.1; react-router 8.
+
+**New `.env` keys**
+- `JWT_SECRET` (required, at least 32 characters), `COOKIE_SECURE`.
+
+**Not sure about**
+- Logging out clears the cookie, but a copied token would still work until it expires. Ending sessions on the server would need a token list in Redis.
+- Anyone who knows an email can block its login for 15 minutes by guessing wrong. That comes with NFR9 counting per email.
+- Manual testing left one more fake user, `task5@example.com`.
