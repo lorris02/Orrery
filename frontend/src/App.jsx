@@ -55,6 +55,7 @@ function App() {
           <Route path="github" element={<GithubSettings />} />
           <Route path="danger" element={<DangerZone />} />
         </Route>
+        {hasSession && <Route path="*" element={<NotFound inApp />} />}
       </Route>
       {!hasSession && <Route path="/" element={<Landing />} />}
       <Route path="/features" element={<Landing />} />
@@ -62,7 +63,7 @@ function App() {
       <Route path="/status" element={<Status />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
-      <Route path="*" element={<NotFound />} />
+      {!hasSession && <Route path="*" element={<NotFound />} />}
     </Routes>
   )
 }

@@ -44,6 +44,10 @@ function Signup() {
         value={password}
         onChange={setPassword}
       />
+      <p className="note auth-form__terms">
+        By signing up, you agree to the <Link to="/terms">Terms</Link> and the{' '}
+        <Link to="/privacy">Privacy policy</Link>.
+      </p>
     </AuthForm>
   )
 }

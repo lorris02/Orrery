@@ -1,12 +1,10 @@
 import { useEffect } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { getCurrentUser } from '../api.js'
-import dashboardDark from '../assets/dashboard-dark.webp'
-import dashboardLight from '../assets/dashboard-light.webp'
-import dashboardPhoneDark from '../assets/dashboard-phone-dark.webp'
-import dashboardPhoneLight from '../assets/dashboard-phone-light.webp'
 import ChangeMark from '../components/ChangeMark.jsx'
 import ChangeText from '../components/ChangeText.jsx'
+import ExamplePreview from '../components/ExamplePreview.jsx'
 import ExampleWall from '../components/ExampleWall.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
 import Footer from '../components/Footer.jsx'
@@ -56,18 +54,23 @@ const QUESTIONS = [
   ['Does it cost anything?', 'No. GitHub Tracker is free.'],
 ]
 
-function Screenshot({ theme, wide, phone }) {
+function Start({ hasSession }) {
+  if (hasSession) {
+    return (
+      <Link className="button" to="/">
+        Go to Overview
+      </Link>
+    )
+  }
   return (
-    <picture className={`landing-shot__picture landing-shot__picture--${theme}`}>
-      <source media="(width < 40rem)" srcSet={phone} width={780} height={1300} />
-      <img
-        className="landing-shot__image"
-        src={wide}
-        width={2000}
-        height={1560}
-        alt="The overview with example data: a chart of 90 days of views, most of them saved only here, next to a list of new followers, stars, and forks."
-      />
-    </picture>
+    <div className="actions">
+      <Link className="button" to="/signup">
+        Sign up
+      </Link>
+      <Link className="button button--secondary" to="/login">
+        Log in
+      </Link>
+    </div>
   )
 }
 
@@ -81,28 +84,10 @@ function Hero({ hasSession }) {
             GitHub Tracker saves the views and clones of your repos every day. It also tells you
             when your followers, stars, or forks change.
           </p>
-          <div className="actions">
-            {hasSession ? (
-              <Link className="button" to="/">
-                Go to Overview
-              </Link>
-            ) : (
-              <>
-                <Link className="button" to="/signup">
-                  Sign up
-                </Link>
-                <Link className="button button--secondary" to="/login">
-                  Log in
-                </Link>
-              </>
-            )}
-          </div>
-          <p className="note">The picture shows example data.</p>
+          <Start hasSession={hasSession} />
+          <p className="note">The preview shows example data.</p>
         </div>
-        <div className="landing-shot">
-          <Screenshot theme="dark" wide={dashboardDark} phone={dashboardPhoneDark} />
-          <Screenshot theme="light" wide={dashboardLight} phone={dashboardPhoneLight} />
-        </div>
+        <ExamplePreview />
       </div>
     </div>
   )
@@ -129,7 +114,7 @@ function Features() {
           <div>
             <h3 className="landing__subheading">Follower, star, and fork alerts</h3>
             <p>
-              You see the names of people who follow or unfollow you. For stars, and forks you see
+              You see the names of people who follow or unfollow you. For stars and forks, you see
               the numbers, because GitHub doesn’t give this app the names.
             </p>
           </div>
@@ -208,13 +193,19 @@ function Questions() {
         <h2 className="landing__heading">Common questions</h2>
         {QUESTIONS.map(([question, answer]) => (
           <details className="question" key={question}>
-            <summary className="question__title">{question}</summary>
+            <summary className="question__title">
+              {question}
+              <ChevronDown className="question__arrow" size={18} />
+            </summary>
             <p>{answer}</p>
           </details>
         ))}
         {SOURCE_URL && (
           <details className="question">
-            <summary className="question__title">Can I read the source code?</summary>
+            <summary className="question__title">
+              Can I read the source code?
+              <ChevronDown className="question__arrow" size={18} />
+            </summary>
             <p>
               Yes. The code is <ExternalLink href={SOURCE_URL}>on GitHub</ExternalLink>.
             </p>
@@ -274,6 +265,13 @@ function Landing() {
         </section>
         <PrivacySummary />
         <Questions />
+        <section className="landing__section">
+          <div className="landing__wrap">
+            <h2 className="landing__heading">Keep the next 14 days</h2>
+            <p>The first reading saves everything GitHub still has. After that, every new day is added.</p>
+            <Start hasSession={hasSession} />
+          </div>
+        </section>
       </main>
       <Footer />
     </div>

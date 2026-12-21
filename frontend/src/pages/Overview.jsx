@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
@@ -60,6 +61,7 @@ function Overview() {
   const { notifications, connection } = useOutletContext()
   const [searchParams] = useSearchParams()
   const onPhone = useMediaQuery('(width < 48rem)')
+  const [expanded, setExpanded] = useState(false)
   const selected = Number(searchParams.get('change')) || null
   const item = notifications.data?.notifications.find((change) => change.id === selected)
   const waiting = selected && !notifications.data && !notifications.error
@@ -85,9 +87,12 @@ function Overview() {
       <>
         <Header data={data} />
         {data?.needs_reconnect && <Reconnect />}
-        <Summary dashboard={dashboard}>
-          <ChangeList notifications={notifications} selected={null} />
-        </Summary>
+        <ChangeList
+          notifications={notifications}
+          selected={null}
+          onExpand={expanded ? undefined : () => setExpanded(true)}
+        />
+        <Summary dashboard={dashboard} />
       </>
     )
   }

@@ -925,3 +925,26 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - **README:** headings go down two levels, but not below h6.
 
 **Packages:** none.
+
+## Task 38c — Second list from the review
+
+**Plan:** the second list of the review plus its small polish items, one commit each. Touches the repo list, charts, phone overview, 404 page, landing page and login pages. Frontend only.
+
+**Files**
+- `ExamplePreview.jsx`: the overview in the landing hero, drawn with HTML and the colour tokens. It replaces four pictures (270 kB) that were always apricot.
+- `RepoRow.jsx`, `RecentViews.jsx`: fixed columns, so a missing language leaves a gap. The small chart has a baseline, and 0 views sit on it.
+- `NotFound.jsx`: two versions, inside the app when logged in and as a public page when not.
+
+**Decisions**
+- "Last 90 days" keeps its axis at the first saved day and says "Saved since Dec 6". An axis over the full range would be mostly empty at first.
+- "Only here" sits at the left edge of the chart when there are only a few such days. The dashed line then stops below it.
+- On phones the overview starts with the five newest changes, then the chart. "Show older" opens the rest.
+- The questions open smoothly in browsers that support `::details-content`. Others open them at once.
+- Light graphite is a slate blue now, because the old one looked like the black of a selected option.
+- The login pages fit on one screen on desktop. On a phone they are still up to about 110 px too tall, because of the footer, which task 38e rebuilds.
+
+**Profile sync:** no code change. See task 38a for the cause.
+
+**Packages:** none.
+
+**Failed GitHub check:** main was green. The failure was on Dependabot's branch for SQLAlchemy 2.1, whose stricter types gave three mypy errors. `KnownFollower` in `checks.py` now names the columns instead of using a raw row, which passes with 2.0 and 2.1. All tests pass with both. "Scheduled jobs" fails because the app isn't deployed, so it has no address to call.

@@ -27,6 +27,7 @@ const HEIGHT = 280
 const LABEL_HEIGHT = 28
 const LABEL_ROOM = 112
 const SHORT_LABEL = 70
+const OLDER_LABEL = 64
 const GROUPS = [
   ['kept', COLORS.accent],
   ['github', COLORS.green],
@@ -48,24 +49,28 @@ function groupOf(time, windowStart, marked) {
   return time < windowStart ? 'kept' : 'github'
 }
 
-function GithubWindow({ x, y, width, height, hasOlder }) {
+function GithubWindow({ x, y, width, height, plotStart, hasOlder }) {
   const wide = width > LABEL_ROOM
   const label = { y: y - 10, textAnchor: 'end', fontSize: 13, fontWeight: 600 }
+  const beforeLine = Math.min(x, x + width - (wide ? 0 : SHORT_LABEL)) - 8
+  // With only a few older days there is no room left of the line, so the label starts at the edge.
+  const olderEnd = Math.max(beforeLine, plotStart + OLDER_LABEL)
+  const crossesLine = hasOlder && olderEnd > beforeLine
 
   return (
     <g>
       <path
-        d={`M${x} ${width > SHORT_LABEL ? y - LABEL_HEIGHT + 4 : y}V${y + height}`}
+        d={`M${x} ${width > SHORT_LABEL && !crossesLine ? y - LABEL_HEIGHT + 4 : y}V${y + height}`}
         stroke={COLORS.green}
         strokeDasharray="3 3"
       />
       <text {...label} x={x + width} fill={COLORS.green}>
         {wide ? 'Still on GitHub' : 'On GitHub'}
       </text>
-      {hasOlder && x > LABEL_ROOM + 8 && (
+      {hasOlder && (
         <text
           {...label}
-          x={Math.min(x, x + width - (wide ? 0 : SHORT_LABEL)) - 8}
+          x={olderEnd}
           fill={COLORS.accentText}
         >
           Only here
@@ -149,7 +154,14 @@ function TrafficChart({ name, days, marked, onSelect }) {
           x1={windowStart}
           x2={last}
           shape={({ x, y, width, height }) => (
-            <GithubWindow x={x} y={y} width={width} height={height} hasOlder={hasOlder} />
+            <GithubWindow
+              x={x}
+              y={y}
+              width={width}
+              height={height}
+              plotStart={yAxisWidth}
+              hasOlder={hasOlder}
+            />
           )}
         />
         <CartesianGrid vertical={false} stroke={COLORS.line} />
