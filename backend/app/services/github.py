@@ -82,6 +82,7 @@ class PublicRepo:
     language: str | None
     stars: int
     forks: int
+    pushed_at: datetime | None
 
 
 @dataclass
@@ -229,9 +230,7 @@ def get_profile(client: httpx2.Client, token: str) -> Profile:
             location=_text(body.get("location")),
             company=_text(body.get("company")),
             website=_web_link(body.get("blog")),
-            created_at=(
-                datetime.fromisoformat(body["created_at"]) if body.get("created_at") else None
-            ),
+            created_at=_time(body.get("created_at")),
         )
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
@@ -250,6 +249,10 @@ def save_profile(account: GithubAccount, profile: Profile) -> None:
 
 def avatar_url(github_user_id: int) -> str:
     return f"https://avatars.githubusercontent.com/u/{github_user_id}?v=4"
+
+
+def _time(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
 
 
 def _text(value: object) -> str | None:
@@ -306,11 +309,12 @@ def list_public_repos(
                 language=item["language"],
                 stars=item["stargazers_count"],
                 forks=item["forks_count"],
+                pushed_at=_time(item.get("pushed_at")),
             )
             for item in items
             if not item["private"]
         }
-    except (KeyError, TypeError):
+    except (KeyError, TypeError, ValueError):
         raise GithubError from None
     return list(repos.values())
 

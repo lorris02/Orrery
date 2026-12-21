@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { getRepo, getRepoTraffic, getStarHistory } from '../api.js'
 import ChartSection from '../components/ChartSection.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
+import Language from '../components/Language.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import Readme from '../components/Readme.jsx'
@@ -127,7 +128,11 @@ function Repo() {
         <li className="facts__item">
           <GitFork size={16} /> {formatCount(repo.forks, 'fork')}
         </li>
-        {repo.language && <li className="facts__item">{repo.language}</li>}
+        {repo.language && (
+          <li className="facts__item">
+            <Language name={repo.language} />
+          </li>
+        )}
       </ul>
       <RepoHistory id={id} />
       <section className="section" aria-labelledby="readme-title">

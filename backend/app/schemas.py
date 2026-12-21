@@ -109,12 +109,13 @@ class RepoOut(BaseModel):
     language: str | None
     stars: int
     forks: int
+    pushed_at: datetime | None
     synced_at: datetime
 
 
 class RepoListItem(RepoOut):
-    # Views of the last 90 days, or None when no traffic was ever saved.
-    views: int | None = None
+    # One number for each of the last 30 days, or None for a day that was not saved.
+    daily_views: list[int | None] = []
 
 
 class RepoDetailOut(RepoOut):

@@ -827,3 +827,20 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 ## Task 33d — Repos page
 **Plan:** each repo shows its language with GitHub's color, stars, forks, views of the last 30 days as a small chart, and its last push. Search, a language filter and sorting work in the browser on the loaded list.
 **Files:** `backend/app/models.py`, one migration, `services/github.py`, `checks.py`, `repos.py`, `schemas.py`, `tests/test_repo_list.py`; `frontend/src/pages/Repos.jsx`, `components/RepoRow.jsx`, `Sparkline.jsx`, `languageColors.json`, `repo.css`.
+
+**Decisions**
+- `GET /repos` returns one number per day for 30 days instead of a 90-day total. A day that wasn't saved is empty, so the line starts where tracking started.
+- Each small chart has its own scale. The number under it is what sorting uses.
+- Search, filter and sort are in the address, so going back from a repo shows the same list. The page keeps its own copy too: two quick changes overwrote each other when only the address held them.
+- "Updated" is the last push. It stays empty until the next check has read it.
+- `languageColors.json` comes from the `languages.yml` file of GitHub Linguist (MIT license).
+
+**Tests changed:** the 90-day views test in `test_profile.py` moved to `test_repo_list.py` for 30 days.
+
+**Checked:** every control, no match, loading, empty and error at 360 and 1280 px; both themes at three widths with an accessibility scan.
+
+**Packages added:** none.
+
+## Task 33e — Charts and day details
+**Plan:** counts start at 0, and a chart with one day says when tracking started. Selecting a day in the overview chart shows its total and the traffic of each repo. On a phone this opens as a bottom sheet with the chart still in view.
+**Files:** `backend/app/services/charts.py`, `routers/charts.py`, `schemas.py`, `tests/test_day_traffic.py`; `frontend/src/components/DayDetail.jsx`, `TrafficChart.jsx`, `TrafficSection.jsx`, `ChartSection.jsx`, `HistoryChart.jsx`, `Summary.jsx`, `Wall.jsx`, `pages/Repo.jsx`, `overview.css`.

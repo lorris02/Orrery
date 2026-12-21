@@ -1,0 +1,119 @@
+import { useState } from 'react'
+import { Search } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { formatCount } from '../format.js'
+import RepoRow from './RepoRow.jsx'
+
+const SORTS = [
+  ['views', 'Most views'],
+  ['stars', 'Most stars'],
+  ['forks', 'Most forks'],
+  ['name', 'Name'],
+]
+
+const NO_FILTER = { search: '', language: '', sort: 'views' }
+
+function readFilter(params) {
+  const filter = { ...NO_FILTER, ...Object.fromEntries(params) }
+  const known = SORTS.some(([value]) => value === filter.sort)
+  return known ? filter : { ...filter, sort: NO_FILTER.sort }
+}
+
+const sum = (values) => values.reduce((total, value) => total + (value ?? 0), 0)
+const byName = (one, other) => one.name.localeCompare(other.name)
+
+function select(repos, { search, language, sort }) {
+  const words = search.toLowerCase().split(/\s+/)
+  return repos
+    .filter((repo) => {
+      const text = `${repo.name} ${repo.description ?? ''}`.toLowerCase()
+      return (!language || repo.language === language) && words.every((word) => text.includes(word))
+    })
+    .map((repo) => ({ ...repo, views: sum(repo.daily_views) }))
+    .sort((one, other) => (sort === 'name' ? 0 : other[sort] - one[sort]) || byName(one, other))
+}
+
+function RepoList({ repos }) {
+  const [params, setParams] = useSearchParams()
+  const [filter, setFilter] = useState(() => readFilter(params))
+  const { search, language, sort } = filter
+  const languages = [...new Set(repos.map((repo) => repo.language).filter(Boolean))].sort()
+  const found = select(repos, { search, language, sort })
+  const filtered = Boolean(search || language)
+
+  function change(part) {
+    const next = { ...filter, ...part }
+    setFilter(next)
+    // Also kept in the address, so going back from a repo shows the same list.
+    const used = Object.entries(next).filter(([name, value]) => value !== NO_FILTER[name])
+    setParams(used, { replace: true })
+  }
+
+  function clear(event) {
+    event.currentTarget.closest('.repo-list').querySelector('input').focus()
+    change({ search: '', language: '' })
+  }
+
+  return (
+    <div className="repo-list">
+      <search className="repo-list__tools">
+        <label className="repo-list__search">
+          <span className="visually-hidden">Search repos</span>
+          <Search className="repo-list__icon" size={18} />
+          <input
+            className="field__input"
+            type="search"
+            placeholder="Search repos"
+            value={search}
+            onChange={(event) => change({ search: event.target.value })}
+          />
+        </label>
+        <select
+          className="select"
+          aria-label="Language"
+          value={language}
+          onChange={(event) => change({ language: event.target.value })}
+        >
+          <option value="">All languages</option>
+          {languages.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        <select
+          className="select"
+          aria-label="Sort by"
+          value={sort}
+          onChange={(event) => change({ sort: event.target.value })}
+        >
+          {SORTS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </search>
+      <p className="note" role="status">
+        {filtered
+          ? `${found.length} of ${formatCount(repos.length, 'repo')}`
+          : formatCount(repos.length, 'repo')}
+        . Views are from the last 30 days.
+      </p>
+      {found.length > 0 ? (
+        <ul className="repo-list__rows">
+          {found.map((repo) => (
+            <RepoRow key={repo.id} repo={repo} />
+          ))}
+        </ul>
+      ) : (
+        <div className="state">
+          <p className="state__text">No repos match your search.</p>
+          <button className="button button--secondary" type="button" onClick={clear}>
+            Clear search and filter
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default RepoList

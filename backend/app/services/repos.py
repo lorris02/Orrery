@@ -1,11 +1,11 @@
 import json
 import logging
-from collections import Counter
-from datetime import UTC, datetime, timedelta
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
@@ -25,7 +25,7 @@ ImportStatus = Literal["idle", "running", "failed"]
 # A crashed import stops counting as running after this long.
 RUNNING_SECONDS = 10 * 60
 FAILED_SECONDS = 24 * 60 * 60
-VIEW_DAYS = 90
+VIEW_DAYS = 30
 
 
 class NotConnectedError(Exception):
@@ -109,23 +109,29 @@ def _count_changes_since(db: Session, account_id: int, since: datetime) -> dict[
 
 
 def list_repos(db: Session, user: User) -> list[RepoListItem]:
-    first = datetime.now(UTC).date() - timedelta(days=VIEW_DAYS - 1)
-    views = (
-        select(func.sum(TrafficDaily.views).filter(TrafficDaily.date >= first))
-        .where(TrafficDaily.repo_id == Repo.id)
-        .scalar_subquery()
-    )
-    query = (
-        select(Repo, views)
+    repos = db.scalars(
+        select(Repo)
         .join(Repo.account)
         .where(GithubAccount.user_id == user.id)
         .options(defer(Repo.readme_html))
         .order_by(Repo.stars.desc(), Repo.name)
-    )
-    return [
-        RepoListItem.model_validate(repo).model_copy(update={"views": total})
-        for repo, total in db.execute(query)
-    ]
+    ).all()
+    today = datetime.now(UTC).date()
+    days = [today - timedelta(days=age) for age in reversed(range(VIEW_DAYS))]
+    views: dict[int, dict[date, int]] = defaultdict(dict)
+    for repo_id, day, amount in db.execute(
+        select(TrafficDaily.repo_id, TrafficDaily.date, TrafficDaily.views).where(
+            TrafficDaily.repo_id.in_([repo.id for repo in repos]), TrafficDaily.date >= days[0]
+        )
+    ):
+        views[repo_id][day] = amount
+    items = []
+    for repo in repos:
+        item = RepoListItem.model_validate(repo)
+        if saved := views.get(repo.id):
+            item.daily_views = [saved.get(day) for day in days]
+        items.append(item)
+    return items
 
 
 def get_repo(db: Session, user: User, repo_id: int) -> Repo | None:

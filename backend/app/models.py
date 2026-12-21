@@ -101,6 +101,7 @@ class Repo(Base):
     stars: Mapped[int]
     forks: Mapped[int]
     readme_html: Mapped[str | None] = mapped_column(Text)
+    pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     traffic_saved_on: Mapped[dt.date | None] = mapped_column(Date)
