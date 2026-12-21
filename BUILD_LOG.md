@@ -968,3 +968,17 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 ## Task 38d — Surfaces and sticky header
 
 **Plan:** separate colour tokens for the page, sidebar, cards, and popovers. Sections become cards with a divider under the heading, the sidebar gets its own surface and an accent pill, and the top bar turns blurred once the page scrolls. Touches `tokens.css`, `layout.css`, the page styles, and a small `useStickyHeader.js`. Frontend only.
+
+**Files**
+- `tokens.css`: `--card`, `--card-line`, `--side-line`, `--shadow-card`, `--tint` (the accent pill), and `--bar` and `--bar-blur` (the scrolled header).
+- `index.css`: `.card`, used by every section, the numbers, the repo list, and the profile details.
+- `useStickyHeader.js`: marks the header as scrolled or hidden. The styles do the rest, so without JavaScript the header stays visible.
+
+**Decisions**
+- The light page went one step darker, so white cards stand out. Dark cards are lighter than the page and have no shadow.
+- `--surface` holds the colour behind an element, so the day squares and the rings around avatars match the card they sit on.
+- On phones the header stays visible while it has keyboard focus or its menu is open.
+- The public pages use the same header behaviour.
+- The change list on the overview isn't a card. It's a column of its own next to the cards.
+
+**Packages:** none.
