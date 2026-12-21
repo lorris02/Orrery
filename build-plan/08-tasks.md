@@ -32,6 +32,6 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 24 | Email outbox with a daily budget | Design A2 | No email is lost when Resend is down; 20 a day are kept for codes | Done |
 | 25 | Batch jobs, and a check that they ran | Design A4, A11 | One job does all due work; Redis use doesn't grow with users | Done |
 | 26 | Followers by GitHub id, confirmed unfollows, large accounts, lost access | Design A6, A8, A9 | A rename shows nothing; removed access stops checks and tells the user | Done |
-| 27 | Grouped notifications and one email a day | Design A5, A7 | 12 forks in a day show as one notification; a quick refollow shows nothing | To do |
+| 27 | Grouped notifications and one email a day | Design A5, A7 | 12 forks in a day show as one notification; a quick refollow shows nothing | Done |
 | 28 | Nightly encrypted backup to Cloudflare R2 | Design A10 | A copy is restored into an empty database | To do |
 | 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

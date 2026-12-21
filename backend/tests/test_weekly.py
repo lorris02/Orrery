@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily, User
+from app.services.alerts import send_digest
+from app.services.checks import check_account
 from app.services.weekly import send_weekly_summary
 from tests.fake_github import FakeGithub, connect
 from tests.helpers import Outbox
@@ -124,3 +126,17 @@ def test_other_accounts_are_not_counted(
     assert to == "other@example.com"
     assert "Followers: 0 new, 0 lost" in body
     assert "Stars: 0 new, 0 lost" in body
+
+
+def test_weekly_email_includes_the_days_changes(
+    db: Session, github: FakeGithub, outbox: Outbox, account: GithubAccount
+) -> None:
+    github.followers.append("cat")
+    check_account(db, account.id)
+    github.followers.append("dan")
+    check_account(db, account.id)
+    send_weekly_summary(db, account.id, MONDAY)
+    send_digest(db, account.user_id)
+
+    [(_, _, body)] = outbox
+    assert "dan followed you" in body

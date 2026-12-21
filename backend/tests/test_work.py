@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.models import FollowerCount, GithubAccount, Repo, ScheduledWork, TrafficDaily, User
 from app.services import work
+from app.services.checks import check_account
 from app.services.github import GithubRateLimitError
 from app.services.traffic import save_account_traffic
 from tests.fake_github import FakeGithub, connect
+from tests.helpers import Outbox
 
 
 @pytest.fixture
@@ -231,3 +233,21 @@ def test_late_weekly_email_still_covers_its_week(
 )
 def test_next_slot(kind: str, now: datetime, expected: datetime) -> None:
     assert work.next_slot(kind, now.replace(tzinfo=UTC)) == expected.replace(tzinfo=UTC)
+
+
+@pytest.mark.parametrize(("day", "emails_sent"), [(20, 1), (21, 0)])
+def test_mondays_changes_wait_for_the_weekly_email(
+    db: Session,
+    github: FakeGithub,
+    outbox: Outbox,
+    account: GithubAccount,
+    day: int,
+    emails_sent: int,
+) -> None:
+    check_account(db, account.id)
+    github.followers.append("cat")
+    check_account(db, account.id)
+    outbox.clear()
+    work.HANDLERS["digest"](db, account.id, datetime(2026, 12, day, 12, 10, tzinfo=UTC), 0)
+
+    assert len(outbox) == emails_sent

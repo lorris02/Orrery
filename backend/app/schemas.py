@@ -82,10 +82,10 @@ class RepoListOut(BaseModel):
 
 
 class NotificationData(BaseModel):
-    login: str | None = None
+    logins: list[str] = []
     repo_id: int | None = None
     repo: str | None = None
-    amount: int | None = None
+    amount: int
 
 
 class SummaryChange(NotificationData):
@@ -100,7 +100,7 @@ class NotificationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    type: AlertType | Literal["summary"]
+    type: AlertType | Literal["summary", "more"]
     data: SummaryData | NotificationData
     read_at: datetime | None
     created_at: datetime
@@ -121,6 +121,7 @@ class NotificationSettingsOut(BaseModel):
     lost_stars: bool
     new_forks: bool
     email_enabled: bool
+    email_mode: AlertMode
     in_app_mode: AlertMode
 
 
@@ -133,6 +134,7 @@ class NotificationSettingsUpdate(BaseModel):
     lost_stars: bool | None = None
     new_forks: bool | None = None
     email_enabled: bool | None = None
+    email_mode: AlertMode | None = None
     in_app_mode: AlertMode | None = None
 
 

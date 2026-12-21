@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount
 from app.services import github
-from app.services.alerts import Change, send_alerts
+from app.services.alerts import send_alerts
 from app.services.repos import save_readmes, save_repos
 
 FollowerTracking = Literal["hourly", "daily", "count"]
@@ -58,14 +58,13 @@ def check_account(db: Session, account_id: int) -> None:
         # The lock keeps an import running at the same time from recording the same change twice.
         db.refresh(account, with_for_update=True)
         account.username = profile.username
-        changes: list[Change] = []
         if followers is not None:
-            changes = _save_followers(db, account, followers, left)
+            _save_followers(db, account, followers, left)
         elif tracking == "count":
             _save_total(db, account, profile.followers)
         _save_count(db, account, profile.followers)
-        new_repos, repo_changes = save_repos(db, account, found)
-        send_alerts(db, account, changes + repo_changes)
+        new_repos = save_repos(db, account, found)
+        send_alerts(db, account)
         db.commit()
         save_readmes(db, client, token, profile.username, new_repos)
 
@@ -109,7 +108,7 @@ def _confirm_left(
 
 def _save_followers(
     db: Session, account: GithubAccount, followers: Mapping[int, str], left: set[str]
-) -> list[Change]:
+) -> None:
     now = datetime.now(UTC)
     first_read = account.followers_read_at is None
     account.followers_read_at = now
@@ -170,9 +169,8 @@ def _save_followers(
         db.execute(insert(CurrentFollower), new_rows)
     # On the first check every follower is new to the app, but not to the user.
     if first_read:
-        return []
+        return
 
-    changes: list[Change] = []
     people = [("follow", login, github_id) for github_id, login in added.items()]
     people += [("unfollow", login, github_id) for login, github_id in removed.items()]
     for kind, login, person_id in sorted(people, key=lambda person: person[:2]):
@@ -185,8 +183,6 @@ def _save_followers(
                 detected_at=now,
             )
         )
-        changes.append({"type": kind, "login": login})
-    return changes
 
 
 def _save_total(db: Session, account: GithubAccount, followers: int) -> None:

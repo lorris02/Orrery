@@ -11,7 +11,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.models import GithubAccount, ScheduledWork
 from app.services import emails
-from app.services.alerts import get_settings, send_summary
+from app.services.alerts import get_settings, send_digest
 from app.services.checks import check_account
 from app.services.github import GithubAccessLostError, GithubRateLimitError
 from app.services.traffic import save_account_traffic
@@ -41,7 +41,8 @@ def _traffic(db: Session, account_id: int, due_at: datetime, stop_at: float) -> 
 def _digest(db: Session, account_id: int, due_at: datetime, stop_at: float) -> bool:
     user_id = db.scalar(select(GithubAccount.user_id).where(GithubAccount.id == account_id))
     if user_id is not None:
-        send_summary(db, user_id)
+        # On Mondays the changes are part of the weekly email.
+        send_digest(db, user_id, with_email=due_at.weekday() != 0)
     return True
 
 

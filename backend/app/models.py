@@ -174,15 +174,19 @@ class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
         CheckConstraint(
-            "type IN ('follow', 'unfollow', 'star', 'unstar', 'fork', 'summary')", name="type"
+            "type IN ('follow', 'unfollow', 'star', 'unstar', 'fork', 'summary', 'more')",
+            name="type",
         ),
         Index("ix_notifications_user_id_created_at", "user_id", "created_at"),
+        Index("uq_notifications_group_key", "user_id", "group_key", unique=True),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     type: Mapped[str] = mapped_column(String(20))
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # The day, type and repo it is about, so later changes update the same row.
+    group_key: Mapped[str | None] = mapped_column(String(100))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     emailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -190,7 +194,10 @@ class Notification(Base):
 
 class NotificationSettings(Base):
     __tablename__ = "notification_settings"
-    __table_args__ = (CheckConstraint("in_app_mode IN ('instant', 'daily')", name="in_app_mode"),)
+    __table_args__ = (
+        CheckConstraint("in_app_mode IN ('instant', 'daily')", name="in_app_mode"),
+        CheckConstraint("email_mode IN ('instant', 'daily')", name="email_mode"),
+    )
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -203,6 +210,8 @@ class NotificationSettings(Base):
     email_enabled: Mapped[bool] = mapped_column(server_default="true")
     in_app_mode: Mapped[str] = mapped_column(String(10), server_default="instant")
     summary_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_mode: Mapped[str] = mapped_column(String(10), server_default="daily")
+    email_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Email(Base):
