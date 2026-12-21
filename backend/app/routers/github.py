@@ -23,6 +23,12 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
     return GithubConnectionOut(username=account.username if account else None)
 
 
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def disconnect(user: CurrentUser, db: DbSession) -> None:
+    github.disconnect(db, user)
+    repos.clear_import_status(user)
+
+
 @router.get("/connect")
 def connect(user: CurrentUser) -> RedirectResponse:
     return redirect(github.start_connection(user))

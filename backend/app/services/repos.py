@@ -4,6 +4,7 @@ from typing import Literal
 
 from fastapi import BackgroundTasks
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
@@ -40,6 +41,10 @@ def get_import_status(user: User) -> ImportStatus:
     return "failed" if status == "failed" else "idle"
 
 
+def clear_import_status(user: User) -> None:
+    redis_client.delete(_status_key(user))
+
+
 def request_import(db: Session, user: User, background: BackgroundTasks) -> None:
     account = github.get_account(db, user)
     if account is None:
@@ -64,7 +69,13 @@ def import_repos(account_id: int, status_key: str) -> None:
     succeeded = False
     try:
         with SessionLocal() as db:
-            _import_repos(db, account_id)
+            try:
+                _import_repos(db, account_id)
+            except SQLAlchemyError:
+                # Saving fails this way when the user disconnects GitHub during an import.
+                db.rollback()
+                if db.scalar(select(GithubAccount.id).where(GithubAccount.id == account_id)):
+                    raise
         succeeded = True
     except github.GithubError:
         logger.warning("Repo import failed for GitHub account %s", account_id)
