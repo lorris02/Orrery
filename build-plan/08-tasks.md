@@ -51,8 +51,12 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 33f | Landing page, privacy, terms, changelog and status | FR25 | Logged-out visitors see it at `/` without waiting for the API | To do |
 | 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | To do |
 | 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |
-| 35 | Security fixes from the audit | NFR1, NFR2 | Every approved gap is closed and tested | Waiting: approval |
-| 36a | Checks on every push: tests, lint, `pip-audit`, `npm audit`, bandit, gitleaks; Dependabot | — | A failing check shows on the pull request | To do |
+| 35a | Security headers, hidden API docs, origin check, general request limit | NFR13 | Every answer has the headers; another site can't log a user out | Done |
+| 35b | Passwords of 12 characters, checked against known breaches | NFR11 | A leaked password is refused; only 5 characters of its hash leave the server | Done |
+| 35c | Sessions on the server | NFR12 | A copied cookie stops working after logout | Done |
+| 35d | No values in database errors; old rows deleted | NFR2 | Rows older than the limits are gone after the next hourly run | Done |
+| 35e | Tests, lint and security scans on every push; Dependabot | — | A failing check shows on GitHub | Done |
+| 35f | At deploy: a limited database user for the app and an R2 key for one bucket | — | The app's user can't change tables | To do, with 22 |
 | 36b | README with screenshots and setup steps, `.env.example`, LICENSE (MIT), SECURITY.md, CONTRIBUTING.md | — | A new developer can start the app from the README alone | To do |
 | 36c | Keepalive, so GitHub doesn't stop the schedules after 60 days | FR11a | The schedules stay on without a commit | To do |
 | 36d | Sentry for errors, without personal data; Cloudflare Web Analytics, without cookies | — | A test error arrives with no email, token or code in it | Waiting: accounts |

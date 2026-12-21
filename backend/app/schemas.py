@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
 LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
-NewPassword = Annotated[SecretStr, Field(min_length=8, max_length=128)]
+NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
 AlertType = Literal["follow", "unfollow", "star", "unstar", "fork"]
 AlertMode = Literal["instant", "daily"]
 Theme = Literal["light", "dark", "system"]

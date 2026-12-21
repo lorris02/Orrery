@@ -20,7 +20,7 @@ const CODE_ERROR = {
 
 const PASSWORD_ERROR = {
   403: 'Your current password is wrong.',
-  422: 'Use a new password of 8 to 128 characters.',
+  422: 'Use a new password of 12 to 128 characters.',
 }
 
 function useLogInAgain() {
@@ -55,7 +55,7 @@ function EmailSettings({ user }) {
     })
   const finish = (response) =>
     orLogIn(response, () => {
-      reset(`Your email is now ${email}.`)
+      reset(`Your email is now ${email}. Other devices are logged out.`)
       user.reload()
     })
 
@@ -153,10 +153,10 @@ function PasswordSettings() {
         />
         <Field
           label="New password"
-          hint="At least 8 characters"
+          hint="At least 12 characters"
           type="password"
           autoComplete="new-password"
-          minLength={8}
+          minLength={12}
           maxLength={128}
           value={next}
           onChange={setNext}

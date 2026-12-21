@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import User
-from app.security import get_token_user
+from app.services import sessions
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -13,7 +13,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 def get_optional_user(
     db: DbSession, access_token: Annotated[str | None, Cookie()] = None
 ) -> User | None:
-    return get_token_user(db, access_token) if access_token else None
+    return sessions.find_user(db, access_token) if access_token else None
 
 
 OptionalUser = Annotated[User | None, Depends(get_optional_user)]

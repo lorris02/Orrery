@@ -785,3 +785,23 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Checked:** 12 pages at 360, 768 and 1280 px in light and dark, all accents at 1280 px, with an accessibility scan; choice kept across browsers, before the app loads, by keyboard and when saving fails; 404 page; new tabs.
 
 **Packages added:** none.
+
+## Task 35 — Security fixes from the audit
+**Plan:** close the approved gaps: headers, origin check, request limit, stronger passwords, sessions on the server, cleanup of old rows, checks on every push.
+**Files:** `backend/app/protection.py` (headers, origin check, request limit), `services/sessions.py`, `services/breaches.py`, `services/cleanup.py`, one migration, `render.yaml` (headers of the website), `.github/workflows/checks.yml`, `.github/dependabot.yml`, `frontend/src/errorFor.js`, and four new test files.
+
+**Decisions**
+- Each login is a row in `login_sessions`. The cookie holds a random id and the table only its hash, so a copy of the database opens no session. Everyone is logged out once by this change.
+- Changing the password or email ends every session and starts a new one for this browser. Logging out ends only the session of that browser.
+- Leaked passwords are looked up at Pwned Passwords. It gets 5 characters of the SHA-1 hash, never the password. If the service is down, the password is accepted.
+- A refused leaked password uses up neither the reset code nor an attempt.
+- The request limit is 300 a minute per visitor and counts in memory. Counting in Redis would use up the free plan, and there is only one server.
+- The origin check lets requests without an `Origin` header through. Browsers always send it for changes; the hourly GitHub job doesn't.
+- The website's content policy allows no inline scripts or styles. Images may come from any `https` address, because READMEs contain them.
+- Old rows are deleted in the hourly run. `docs/system-design.md` also plans to thin out referrers after 90 days. That isn't built, because it deletes history a user might want.
+- The checks use bandit from medium severity. Its two low findings are an empty default value and a GitHub address.
+- The sign-up form still says when an email has an account, as agreed.
+
+**New setting:** `API_DOCS=true` shows `/docs`. It is off by default, also in development, until it is added to `.env`.
+
+**Packages added:** none in the app. bandit and pip-audit are installed only by the checks workflow.

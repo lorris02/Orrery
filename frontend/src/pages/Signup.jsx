@@ -6,7 +6,7 @@ import Field from '../components/Field.jsx'
 
 const ERROR_TEXT = {
   409: 'An account with this email already exists.',
-  422: 'Enter a valid email and a password of 8 to 128 characters.',
+  422: 'Enter a valid email and a password of 12 to 128 characters.',
   429: 'Too many sign-ups from your network. Try again in an hour.',
   503: "We couldn't send the confirmation email. Please try again later.",
 }
@@ -36,10 +36,10 @@ function Signup() {
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
       <Field
         label="Password"
-        hint="At least 8 characters"
+        hint="At least 12 characters"
         type="password"
         autoComplete="new-password"
-        minLength={8}
+        minLength={12}
         maxLength={128}
         value={password}
         onChange={setPassword}

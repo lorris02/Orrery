@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import SessionLocal
 from app.models import GithubAccount, ScheduledWork
-from app.services import emails
+from app.services import cleanup, emails
 from app.services.alerts import get_settings, send_digest
 from app.services.checks import check_account
 from app.services.github import GithubAccessLostError, GithubRateLimitError
@@ -106,6 +106,7 @@ def run_due() -> float | None:
     """Do what is due. Returns the seconds until more is due, or None if nothing is planned."""
     stop_at = monotonic() + RUN_SECONDS
     with SessionLocal() as db:
+        cleanup.delete_old_rows(db)
         while monotonic() < stop_at:
             claimed = _claim(db)
             if claimed is None:

@@ -4,10 +4,10 @@ from app.deps import CurrentUser, DbSession
 from app.jobs import send_codes
 from app.models import User
 from app.routers.auth import (
+    clear_login_cookie,
     email_not_sent,
     email_taken,
     invalid_code,
-    logout,
     set_login_cookie,
 )
 from app.routers.errors import too_many_attempts
@@ -55,7 +55,9 @@ def request_email_change(
     response_model=UserOut,
     dependencies=[Depends(limit_visitor("code", 30))],
 )
-def confirm_email_change(body: ConfirmEmailRequest, user: CurrentUser, db: DbSession) -> User:
+def confirm_email_change(
+    body: ConfirmEmailRequest, response: Response, user: CurrentUser, db: DbSession
+) -> User:
     try:
         auth.confirm_email_change(db, user, body.code)
     except auth.InvalidCodeError:
@@ -64,6 +66,8 @@ def confirm_email_change(body: ConfirmEmailRequest, user: CurrentUser, db: DbSes
         raise email_taken() from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
+    # The change ended every session, so this browser gets a new one.
+    set_login_cookie(response, db, user)
     return user
 
 
@@ -82,8 +86,8 @@ def change_password(
         raise wrong_password() from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
-    # The old cookie stops working with the old password, so this browser gets a new one.
-    set_login_cookie(response, user)
+    # The change ended every session, so this browser gets a new one.
+    set_login_cookie(response, db, user)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
@@ -97,4 +101,4 @@ def delete_account(
     except TooManyAttemptsError:
         raise too_many_attempts() from None
     repos.clear_import_status(user)
-    logout(response)
+    clear_login_cookie(response)

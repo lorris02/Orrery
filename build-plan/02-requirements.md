@@ -45,6 +45,9 @@
 ## Non-functional
 
 - NFR1 (Security): Passwords shall be stored hashed, never in plain text.
+- NFR11 (Security): New passwords shall have at least 12 characters and not appear in known data breaches.
+- NFR12 (Security): Logging out shall end the session on the server. Changing the password or email shall end all others.
+- NFR13 (Security): Requests that change data shall be refused when they come from another site.
 - NFR2 (Security): GitHub access tokens shall be stored encrypted.
 - NFR9 (Security): Login shall be blocked for 15 minutes after 5 failed attempts.
 - NFR3 (Performance): Dashboard and repo pages shall load in under 1 second.

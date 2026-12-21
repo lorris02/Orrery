@@ -1,4 +1,7 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession
@@ -14,8 +17,7 @@ from app.schemas import (
     UserOut,
     VerifyEmailRequest,
 )
-from app.security import ACCESS_TOKEN_LIFETIME, create_access_token
-from app.services import auth
+from app.services import auth, sessions
 from app.services.errors import TooManyAttemptsError
 from app.visitors import HOUR, limit_visitor
 
@@ -36,11 +38,11 @@ def email_taken() -> HTTPException:
     return HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
 
 
-def set_login_cookie(response: Response, user: User) -> None:
+def set_login_cookie(response: Response, db: Session, user: User) -> None:
     response.set_cookie(
         COOKIE_NAME,
-        create_access_token(user),
-        max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()),
+        sessions.start(db, user),
+        max_age=int(sessions.LIFETIME.total_seconds()),
         httponly=True,
         secure=settings.cookie_secure,
         samesite="lax",
@@ -107,12 +109,20 @@ def login(body: LoginRequest, response: Response, db: DbSession) -> User:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirm your email first") from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
-    set_login_cookie(response, user)
+    set_login_cookie(response, db, user)
     return user
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response) -> None:
+def logout(
+    response: Response, db: DbSession, access_token: Annotated[str | None, Cookie()] = None
+) -> None:
+    if access_token:
+        sessions.end(db, access_token)
+    clear_login_cookie(response)
+
+
+def clear_login_cookie(response: Response) -> None:
     response.delete_cookie(
         COOKIE_NAME, httponly=True, secure=settings.cookie_secure, samesite="lax"
     )
