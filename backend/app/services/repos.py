@@ -1,21 +1,22 @@
+import json
 import logging
-from collections.abc import Sequence
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-import httpx2
 from fastapi import BackgroundTasks
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
-from app.models import GithubAccount, Repo, RepoEvent, TrafficDaily, User
+from app.models import GithubAccount, Repo, TrafficDaily, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
 from app.schemas import RepoListItem
 from app.services import github
-from app.services.alerts import send_alerts
+from app.services.changes import load_history
+from app.services.checks import check_account
 from app.services.errors import TooManyAttemptsError
 
 logger = logging.getLogger(__name__)
@@ -46,8 +47,13 @@ def get_import_status(user: User) -> ImportStatus:
     return "failed" if status == "failed" else "idle"
 
 
+def get_import_changes(user: User) -> dict[str, int] | None:
+    saved = redis_client.get(f"{_status_key(user)}:changes")
+    return json.loads(str(saved)) if saved else None
+
+
 def clear_import_status(user: User) -> None:
-    redis_client.delete(_status_key(user))
+    redis_client.delete(_status_key(user), f"{_status_key(user)}:changes")
 
 
 def request_import(db: Session, user: User, background: BackgroundTasks) -> None:
@@ -72,10 +78,13 @@ def start_import(user: User, account: GithubAccount, background: BackgroundTasks
 
 def import_repos(account_id: int, status_key: str) -> None:
     succeeded = False
+    changes: dict[str, int] = {}
+    started = datetime.now(UTC)
     try:
         with SessionLocal() as db:
             try:
-                _import_repos(db, account_id)
+                check_account(db, account_id, started_by_user=True)
+                changes = _count_changes_since(db, account_id, started)
             except SQLAlchemyError:
                 # Saving fails this way when the user disconnects GitHub during an import.
                 db.rollback()
@@ -86,75 +95,17 @@ def import_repos(account_id: int, status_key: str) -> None:
         logger.warning("Repo import failed for GitHub account %s", account_id)
     finally:
         if succeeded:
+            redis_client.set(f"{status_key}:changes", json.dumps(changes), ex=RUNNING_SECONDS)
             redis_client.delete(status_key)
         else:
             redis_client.set(status_key, "failed", ex=FAILED_SECONDS)
 
 
-def _import_repos(db: Session, account_id: int) -> None:
-    account = db.get(GithubAccount, account_id)
-    if account is None:
-        return
-    token = github.get_access_token(db, account)
-
-    with github.new_client() as client:
-        found = github.list_public_repos(client, token, account.username)
-        db.refresh(account, with_for_update=True)
-        save_repos(db, account, found)
-        send_alerts(db, account)
-        # Saved before the READMEs so the list shows up quickly.
-        db.commit()
-
-        github_ids = [item.github_repo_id for item in found]
-        repos = db.scalars(select(Repo).where(Repo.github_repo_id.in_(github_ids))).all()
-        save_readmes(db, client, token, account.username, repos)
-
-
-def save_repos(
-    db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
-) -> list[Repo]:
-    now = datetime.now(UTC)
-    github_ids = [item.github_repo_id for item in found]
-    query = select(Repo).where(Repo.github_repo_id.in_(github_ids))
-    saved = {
-        repo.github_repo_id: repo
-        for repo in db.scalars(query.execution_options(populate_existing=True))
-    }
-    new_repos: list[Repo] = []
-    for item in found:
-        repo = saved.get(item.github_repo_id)
-        if repo is None:
-            repo = Repo(github_repo_id=item.github_repo_id)
-            db.add(repo)
-            new_repos.append(repo)
-        else:
-            for kind, amount in _count_changes(repo, item):
-                db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
-        repo.github_account_id = account.id
-        repo.name = item.name
-        repo.description = item.description
-        repo.language = item.language
-        repo.stars = item.stars
-        repo.forks = item.forks
-        repo.synced_at = now
-    return new_repos
-
-
-def _count_changes(repo: Repo, item: github.PublicRepo) -> list[tuple[str, int]]:
-    counts = [
-        ("star", item.stars - repo.stars),
-        ("unstar", repo.stars - item.stars),
-        ("fork", item.forks - repo.forks),
-    ]
-    return [(kind, amount) for kind, amount in counts if amount > 0]
-
-
-def save_readmes(
-    db: Session, client: httpx2.Client, token: str, username: str, repos: Sequence[Repo]
-) -> None:
-    for repo in repos:
-        repo.readme_html = github.get_readme(client, token, username, repo.name)
-        db.commit()
+def _count_changes_since(db: Session, account_id: int, since: datetime) -> dict[str, int]:
+    changes: Counter[str] = Counter()
+    for change in load_history(db, account_id, since).between(since, datetime.now(UTC)):
+        changes[change["type"]] += change["amount"]
+    return dict(changes)
 
 
 def list_repos(db: Session, user: User) -> list[RepoListItem]:

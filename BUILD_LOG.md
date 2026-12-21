@@ -805,3 +805,25 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **New setting:** `API_DOCS=true` shows `/docs`. It is off by default, also in development, until it is added to `.env`.
 
 **Packages added:** none in the app. bandit and pip-audit are installed only by the checks workflow.
+
+## Task 33c — Toasts and Refresh
+**Plan:** Refresh runs the same check as every hour, followers included, and reports what it found. Results and errors show as a toast on any page. The repos page says when the last check ran and when the next one is.
+**Files:** `backend/app/services/repos.py`, `checks.py`, `routers/repos.py`, `routers/github.py`, `schemas.py`, `backend/tests/test_refresh.py`; `frontend/src/toast.js`, `components/Toast.jsx`, `useRefresh.js`, `components/TimeAgo.jsx`, `Repos.jsx`, `AppLayout.jsx`, `AlertSettings.jsx`, `useSavedAppearance.js`, `Loading.jsx`, stylesheets.
+
+**Decisions**
+- Refresh used to read only the repos. It now runs `check_account`, so followers count too. The functions that save repos moved to `checks.py`, which is the only place that uses them.
+- A refresh may use the last 500 requests of GitHub's hourly allowance. Hourly checks still leave them alone.
+- The result is kept in Redis for 10 minutes. `GET /repos/import` returns it, so the page doesn't load the whole repo list every 2 seconds.
+- One toast at a time. It goes away after 6 seconds, but not while it has focus or the pointer is on it. An error with **Try again** stays until it is dismissed.
+- The next check is rounded to the hour, because the hourly job can start some minutes late.
+- A lost follower is still reported a day later, so a refresh can say "No changes" right after someone unfollows. That is the rule for all alerts.
+
+**Tests changed:** `test_charts.py` clears the follower count that connecting now saves, because its tests add their own.
+
+**Checked:** changes, no changes, failure with retry, the limit and saving at 360 and 1280 px, by keyboard and with an accessibility scan.
+
+**Packages added:** none.
+
+## Task 33d — Repos page
+**Plan:** each repo shows its language with GitHub's color, stars, forks, views of the last 30 days as a small chart, and its last push. Search, a language filter and sorting work in the browser on the loaded list.
+**Files:** `backend/app/models.py`, one migration, `services/github.py`, `checks.py`, `repos.py`, `schemas.py`, `tests/test_repo_list.py`; `frontend/src/pages/Repos.jsx`, `components/RepoRow.jsx`, `Sparkline.jsx`, `languageColors.json`, `repo.css`.

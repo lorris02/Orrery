@@ -78,12 +78,6 @@
   margin: 0;
 }
 
-.option__saved {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));

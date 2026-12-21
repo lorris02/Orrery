@@ -41,6 +41,13 @@ export function formatDay(value) {
   return passed < 7 ? weekdayFormat.format(date) : mediumFormat.format(date)
 }
 
+export function formatNextCheck(value) {
+  if (!value) return ''
+  const hour = Math.round(Date.parse(value) / HOUR_MS) * HOUR_MS
+  if (hour <= Date.now()) return 'Next check within the hour.'
+  return `Next check around ${formatTime(hour)}.`
+}
+
 export function formatAgo(value) {
   const passed = Math.max(0, Date.now() - Date.parse(value))
   if (passed < MINUTE_MS) return 'just now'

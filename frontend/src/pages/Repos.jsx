@@ -1,18 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useOutletContext } from 'react-router'
-import { importRepos } from '../api.js'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
-import { formatNumber } from '../format.js'
-import { SERVER_ERROR } from '../useApi.js'
+import TimeAgo from '../components/TimeAgo.jsx'
+import { formatNextCheck, formatNumber } from '../format.js'
 import { usePageTitle } from '../usePageTitle.js'
-
-const POLL_MS = 2000
-
-const IMPORT_ERROR = {
-  409: 'Connect GitHub in Settings first, or wait for the current refresh to finish.',
-  429: 'Too many refreshes. Try again in 15 minutes.',
-}
 
 function RepoTable({ repos }) {
   return (
@@ -53,54 +45,47 @@ function RepoTable({ repos }) {
   )
 }
 
+function CheckTimes({ connection }) {
+  if (!connection?.checked_at) return null
+  return (
+    <p className="note">
+      Last checked <TimeAgo value={connection.checked_at} />.{' '}
+      {formatNextCheck(connection.next_check_at)}
+    </p>
+  )
+}
+
 function Repos() {
-  const { data, error, reload } = useOutletContext().repos
-  const [importError, setImportError] = useState('')
-  const running = data?.import_status === 'running'
+  const { repos, refresh, connection } = useOutletContext()
+  const { data, error, reload } = repos
+  const { running } = refresh
   usePageTitle('Repos')
 
   useEffect(() => {
     reload()
   }, [reload])
 
-  useEffect(() => {
-    if (!running) return undefined
-    const timer = setInterval(reload, POLL_MS)
-    return () => clearInterval(timer)
-  }, [running, reload])
-
-  async function handleImport() {
-    setImportError('')
-    try {
-      const response = await importRepos()
-      if (!response.ok) setImportError(IMPORT_ERROR[response.status] ?? SERVER_ERROR)
-      reload()
-    } catch {
-      setImportError(SERVER_ERROR)
-    }
-  }
-
   return (
     <div className="page">
       <header className="page__header">
-        <h1 className="page__title">Repos</h1>
-        <button
-          className="button button--secondary"
-          type="button"
-          disabled={!data || running}
-          onClick={handleImport}
-        >
-          {running ? 'Refreshing…' : 'Refresh'}
-        </button>
+        <div>
+          <h1 className="page__title">Repos</h1>
+          <CheckTimes connection={connection.data} />
+        </div>
+        {connection.data?.username && (
+          <button
+            className="button button--secondary"
+            type="button"
+            disabled={running}
+            onClick={refresh.start}
+          >
+            {running ? 'Refreshing…' : 'Refresh'}
+          </button>
+        )}
       </header>
-      {importError && (
-        <p className="error" role="alert">
-          {importError}
-        </p>
-      )}
       {data?.import_status === 'failed' && (
-        <p className="error" role="alert">
-          The last refresh didn&apos;t finish. Try again, or reconnect GitHub in{' '}
+        <p className="notice">
+          The last refresh didn’t finish. Try again, or reconnect GitHub in{' '}
           <Link to="/settings/github">Settings</Link>.
         </p>
       )}

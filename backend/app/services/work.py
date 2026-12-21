@@ -102,6 +102,16 @@ def schedule_account(db: Session, account_id: int) -> None:
     )
 
 
+def next_check(db: Session, account: GithubAccount) -> datetime | None:
+    if account.access_lost_at is not None:
+        return None
+    return db.scalar(
+        select(ScheduledWork.due_at).where(
+            ScheduledWork.github_account_id == account.id, ScheduledWork.kind == "check"
+        )
+    )
+
+
 def run_due() -> float | None:
     """Do what is due. Returns the seconds until more is due, or None if nothing is planned."""
     stop_at = monotonic() + RUN_SECONDS

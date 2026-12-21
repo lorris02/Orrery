@@ -1,4 +1,4 @@
-const PARTS = { text: 1, figures: 4, chart: 24, list: 7 }
+const PARTS = { text: 1, figures: 4, chart: 24, list: 7, changes: 8 }
 
 function Loading({ what, size = 'text' }) {
   return (

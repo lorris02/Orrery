@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -29,6 +29,9 @@ def noon(days: int) -> datetime:
 @pytest.fixture
 def account(client: TestClient, db: Session, github: FakeGithub, logged_in: str) -> GithubAccount:
     connect(client)
+    # Connecting saves a count for today. These tests add their own.
+    db.execute(delete(FollowerCount))
+    db.commit()
     return db.scalars(select(GithubAccount)).one()
 
 

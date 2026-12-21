@@ -1,27 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { updateAppearance } from './api.js'
 import { setAppearance } from './appearance.js'
+import { showToast } from './toast.js'
 
 export function useSavedAppearance(user) {
-  const [error, setError] = useState('')
   const { theme, accent } = user ?? {}
 
   useEffect(() => {
     if (theme && accent) setAppearance({ theme, accent })
   }, [theme, accent])
 
-  async function change(part) {
+  return async function change(part) {
     setAppearance(part)
-    setError('')
     try {
       const response = await updateAppearance(part)
       if (!response.ok) throw new Error('Not saved')
+      showToast('Saved')
     } catch {
-      setError(
-        'Not saved to your account. This browser keeps your choice. Select it again to retry.',
-      )
+      showToast('Not saved to your account. This browser keeps your choice.', () => change(part))
     }
   }
-
-  return { change, error }
 }

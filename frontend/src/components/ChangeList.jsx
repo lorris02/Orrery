@@ -89,7 +89,7 @@ function ChangeList({ notifications, selected, withSummary }) {
         </Link>
       )}
       {error && !data && <LoadError what="Your changes" onRetry={reload} />}
-      {!data && !error && <Loading what="your changes" size="list" />}
+      {!data && !error && <Loading what="your changes" size="changes" />}
       {data?.notifications.length === 0 && (
         <p className="changes__empty">
           Nothing has changed yet. New followers, stars and forks show up here after the next hourly

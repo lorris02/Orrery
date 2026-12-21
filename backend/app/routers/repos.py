@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from app.deps import CurrentUser, DbSession
 from app.models import Repo
 from app.routers.errors import too_many_attempts
-from app.schemas import RepoDetailOut, RepoListOut
+from app.schemas import RefreshOut, RepoDetailOut, RepoListOut
 from app.services import repos
 from app.services.errors import TooManyAttemptsError
 
@@ -28,6 +28,13 @@ def import_repos(user: CurrentUser, db: DbSession, background: BackgroundTasks) 
         raise HTTPException(status.HTTP_409_CONFLICT, "An import is already running") from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
+
+
+@router.get("/import")
+def get_import(user: CurrentUser) -> RefreshOut:
+    return RefreshOut.model_validate(
+        {"status": repos.get_import_status(user), "changes": repos.get_import_changes(user)}
+    )
 
 
 @router.get("/{repo_id}", response_model=RepoDetailOut)

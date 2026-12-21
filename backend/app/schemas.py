@@ -95,6 +95,7 @@ class GithubConnectionOut(BaseModel):
     website: str | None = None
     github_created_at: datetime | None = None
     checked_at: datetime | None = None
+    next_check_at: datetime | None = None
     needs_reconnect: bool = False
     follower_tracking: Literal["hourly", "daily", "count"] = "hourly"
 
@@ -124,6 +125,12 @@ class RepoDetailOut(RepoOut):
 class RepoListOut(BaseModel):
     import_status: Literal["idle", "running", "failed"]
     repos: list[RepoListItem]
+
+
+class RefreshOut(BaseModel):
+    status: Literal["idle", "running", "failed"]
+    # How many of each change the last finished refresh found.
+    changes: dict[AlertType, int] | None
 
 
 class NotificationData(BaseModel):
