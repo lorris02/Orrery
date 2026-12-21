@@ -1,17 +1,22 @@
 # Dev setup
 
 - Windows + PowerShell. Use `New-Item` (no `touch`), activate with `venv\Scripts\activate`.
-- Docker Postgres is on port **5433** because a native Windows PostgreSQL 17 service uses 5432.
+- Docker Postgres is on port **5434**: a native Windows PostgreSQL 17 service uses 5432 and another project's container uses 5433.
+- Docker Redis is on port **6380** because a native Windows `redis-server` uses 6379.
+- The API runs on port **8001** because another project uses 8000: `uvicorn app.main:app --reload --port 8001`.
 - Run `alembic` and `uvicorn` from `backend/` (that's where `.env` and `alembic.ini` are).
 - Project lives outside OneDrive on purpose (OneDrive sync broke Alembic files and locked the venv).
-- Mailpit inbox: http://localhost:8025. API docs: http://localhost:8000/docs. Frontend: http://localhost:5173.
+- Mailpit inbox: http://localhost:8025. API docs: http://localhost:8001/docs. Frontend: http://localhost:5173.
+- Docker Postgres defaults to user `tracker`, password `tracker`, database `github_tracker` (local only, bound to 127.0.0.1). To change them, set `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` in a root `.env` before the first `docker compose up`, and match `DATABASE_URL`.
 
 ## Ports
 
 | Service | Port |
 | --- | --- |
-| Postgres (Docker) | 5433 |
-| Redis | 6379 |
+| API (uvicorn) | 8001 |
+| Frontend (Vite) | 5173 |
+| Postgres (Docker) | 5434 |
+| Redis (Docker) | 6380 |
 | Mailpit SMTP | 1025 |
 | Mailpit web | 8025 |
 
@@ -22,3 +27,5 @@
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`
 - `JWT_SECRET`
 - `COOKIE_SECURE`
+
+Frontend: `VITE_API_URL` in `frontend/.env` (defaults to http://localhost:8001).

@@ -9,3 +9,37 @@
 ## Task 1 — Project setup
 **Plan:** FastAPI app with `GET /health`, React (Vite) hello page, `docker-compose.yml` with Postgres 17 and Redis 7, backend venv and dev tooling (pytest, ruff, mypy).
 **Files:** `docker-compose.yml`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `backend/pyproject.toml`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/tests/test_health.py`, `frontend/` (Vite React template, trimmed to a hello page).
+
+**Done.** Checks: pytest 2 passed, ruff and mypy (strict) clean, `npm run lint` clean, `npm run build` ok. Ran the app: Postgres and Redis healthy, `/health` returns `{"status":"ok"}` on 8001, React page at 5173 shows "Backend: Online".
+
+**Each file's job**
+- `docker-compose.yml`: Postgres 17 (127.0.0.1:5434) and Redis 7 (127.0.0.1:6380) with health checks; Postgres data in the new `postgres_data` volume.
+- `backend/app/main.py`: FastAPI app, CORS for http://localhost:5173 with credentials (needed later for the auth cookie), `GET /health`.
+- `backend/tests/test_health.py`: `/health` returns 200 `{"status":"ok"}`, and the CORS headers allow the frontend origin.
+- `backend/pyproject.toml`: pytest, ruff and mypy settings (mypy strict over `app` and `tests`).
+- `backend/requirements.txt` / `requirements-dev.txt`: runtime deps / test and lint tools, pinned.
+- `backend/.env.example`: `DATABASE_URL`, `REDIS_URL` placeholders (not read by the code yet; used from task 2).
+- `frontend/src/App.jsx`: hello page that calls `/health` and shows the backend status in an `<output>`.
+- `frontend/src/api.js`: `API_URL` from `VITE_API_URL`, default http://localhost:8001.
+- `frontend/src/index.css`: base typography and box model, BEM block `hello`.
+- `frontend/eslint.config.js`: ESLint flat config with recommended, react-hooks, react-refresh and jsx-a11y rules.
+- `frontend/.env.example`: `VITE_API_URL` placeholder.
+
+**Key decisions**
+- Ports moved because of other things running on this machine: Postgres 5433 → **5434** (`jobagent-db-1` is on 5433), API 8000 → **8001** (`dguard-dguard-1` is on 8000), Redis 6379 → **6380** (a native Windows `redis-server` is on 6379). `09-dev-setup.md` and `CLAUDE.md` updated.
+- New volume `postgres_data` (`githubtrackerapp_postgres_data`) for a fresh start; the old `githubtrackerapp_pgdata` volume is left alone.
+- Ports are bound to 127.0.0.1 so the dev database and Redis aren't reachable from the network.
+- Compose falls back to `tracker`/`tracker`/`github_tracker` when `POSTGRES_USER/PASSWORD/DB` aren't set. These are local-only dev defaults, not real secrets, and let the stack start without a root `.env`. Real values come from `.env` on the VPS (task 22).
+- Create-vite now scaffolds with oxlint; I swapped it for ESLint to match the plan (`04-stack.md`). ESLint is pinned to 9 because `eslint-plugin-jsx-a11y` doesn't support ESLint 10 yet.
+- `no-unused-vars` ignores names starting with a capital letter or `_`, which is the old Vite template's fix for JSX components that core ESLint doesn't count as used.
+- `httpx2` instead of `httpx` for the FastAPI test client: Starlette now warns that `httpx` is deprecated there.
+- The hello page calls `/health` so the CORS and `API_URL` setup is checked end to end from the start.
+
+**Packages added**
+- Backend: fastapi 0.168.3, uvicorn[standard] 0.58.0; dev: pytest 9.2.0, httpx2 2.18.1, ruff 0.17.8, mypy 2.5.0.
+- Frontend: react 19, react-dom 19, vite 8, @vitejs/plugin-react; dev: eslint 9, @eslint/js 9, eslint-plugin-react-hooks, eslint-plugin-react-refresh, eslint-plugin-jsx-a11y, globals.
+
+**Not sure about**
+- `eslint-plugin-jsx-a11y` is my addition, from the CLAUDE.md accessibility rule rather than the plan.
+- Mailpit isn't in compose yet; it comes in task 4 (email).
+- `.env.example` uses the placeholder password `change-me`. If you leave the compose defaults, set `DATABASE_URL` to use `tracker` when you fill `.env`.
