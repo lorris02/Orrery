@@ -53,6 +53,26 @@ const QUESTIONS = [
   ['Does it cost anything?', 'No. GitHub Tracker is free.'],
 ]
 
+function Start({ hasSession }) {
+  if (hasSession) {
+    return (
+      <Link className="button" to="/">
+        Go to Overview
+      </Link>
+    )
+  }
+  return (
+    <div className="actions">
+      <Link className="button" to="/signup">
+        Sign up
+      </Link>
+      <Link className="button button--secondary" to="/login">
+        Log in
+      </Link>
+    </div>
+  )
+}
+
 function Hero({ hasSession }) {
   return (
     <div className="landing__hero">
@@ -63,22 +83,7 @@ function Hero({ hasSession }) {
             GitHub Tracker saves the views and clones of your repos every day. It also tells you
             when your followers, stars, or forks change.
           </p>
-          <div className="actions">
-            {hasSession ? (
-              <Link className="button" to="/">
-                Go to Overview
-              </Link>
-            ) : (
-              <>
-                <Link className="button" to="/signup">
-                  Sign up
-                </Link>
-                <Link className="button button--secondary" to="/login">
-                  Log in
-                </Link>
-              </>
-            )}
-          </div>
+          <Start hasSession={hasSession} />
           <p className="note">The preview shows example data.</p>
         </div>
         <ExamplePreview />
@@ -253,6 +258,13 @@ function Landing() {
         </section>
         <PrivacySummary />
         <Questions />
+        <section className="landing__section">
+          <div className="landing__wrap">
+            <h2 className="landing__heading">Keep the next 14 days</h2>
+            <p>The first reading saves everything GitHub still has. After that, a day is added daily.</p>
+            <Start hasSession={hasSession} />
+          </div>
+        </section>
       </main>
       <Footer />
     </div>

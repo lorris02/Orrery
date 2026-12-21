@@ -14,6 +14,11 @@ function PublicHeader({ children }) {
         <Link className="public-header__link" to={hasSession ? '/' : '/login'}>
           {hasSession ? 'Go to Overview' : 'Log in'}
         </Link>
+        {!hasSession && (
+          <Link className="button public-header__button" to="/signup">
+            Sign up
+          </Link>
+        )}
       </nav>
     </header>
   )
