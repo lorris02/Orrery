@@ -320,8 +320,8 @@
     background: var(--side);
     border: 0;
     border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -0.5rem 2rem -0.5rem rgb(0 0 0 / 40%);
-    animation: open-sheet 0.2s ease-out;
+    box-shadow: var(--shadow-sheet);
+    animation: open-sheet var(--smooth);
   }
 
   .day__header {
@@ -389,7 +389,7 @@
   .detail {
     max-width: 50rem;
     padding: 0;
-    animation: settle 0.18s ease-out;
+    animation: settle var(--smooth);
   }
 
   .detail > .section:first-child,

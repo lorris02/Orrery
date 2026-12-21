@@ -129,31 +129,31 @@
 }
 
 .choice__sample--light {
-  background: #fcfcfd;
+  background: var(--bg-light);
 }
 
 .choice__sample--dark {
-  background: #25282f;
+  background: var(--bg-dark);
 }
 
 .choice__sample--system {
-  background: linear-gradient(105deg, #fcfcfd 50%, #25282f 50%);
+  background: linear-gradient(105deg, var(--bg-light) 50%, var(--bg-dark) 50%);
 }
 
 .choice__sample--apricot {
-  background: #ffb27a;
+  background: var(--apricot);
 }
 
 .choice__sample--blue {
-  background: light-dark(#1c55b3, #92bdff);
+  background: var(--blue);
 }
 
 .choice__sample--violet {
-  background: light-dark(#6239b5, #c9b0ff);
+  background: var(--violet);
 }
 
 .choice__sample--graphite {
-  background: light-dark(#343a45, #e4e7ec);
+  background: var(--graphite);
 }
 
 .profile .actions {

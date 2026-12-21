@@ -210,7 +210,7 @@
   cursor: pointer;
   border: 1px solid transparent;
   border-radius: 22%;
-  transition: transform 0.12s ease-out;
+  transition: transform var(--quick);
 }
 
 .wall__day:hover,
