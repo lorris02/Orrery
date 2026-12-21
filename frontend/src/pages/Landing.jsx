@@ -268,7 +268,7 @@ function Landing() {
         <section className="landing__section">
           <div className="landing__wrap">
             <h2 className="landing__heading">Keep the next 14 days</h2>
-            <p>The first reading saves everything GitHub still has. After that, a day is added daily.</p>
+            <p>The first reading saves everything GitHub still has. After that, every new day is added.</p>
             <Start hasSession={hasSession} />
           </div>
         </section>

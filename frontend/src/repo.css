@@ -337,6 +337,7 @@
 
 .wall__day--top {
   background: var(--day);
+  border-color: var(--day);
 }
 
 .wall__day--none {
