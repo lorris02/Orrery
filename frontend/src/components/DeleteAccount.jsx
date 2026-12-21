@@ -16,7 +16,7 @@ function DeleteAccount() {
   }
 
   return (
-    <section className="danger">
+    <section className="section card">
       <h2 className="section__title">Delete account</h2>
       <p>
         This deletes your account and all its data, including your saved history. It can’t be

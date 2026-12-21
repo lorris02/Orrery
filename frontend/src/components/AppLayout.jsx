@@ -6,6 +6,7 @@ import { useApi } from '../useApi.js'
 import { useNotifications } from '../useNotifications.js'
 import { useRefresh } from '../useRefresh.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
+import { useStickyHeader } from '../useStickyHeader.js'
 import AvatarMenu from './AvatarMenu.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
@@ -20,6 +21,7 @@ function AppLayout() {
   const repos = useApi(getRepos)
   const refresh = useRefresh({ connection, repos, notifications })
   const changeAppearance = useSavedAppearance(user.data)
+  const header = useStickyHeader()
   const { pathname } = useLocation()
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
@@ -35,7 +37,7 @@ function AppLayout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
+      <header className="topbar sticky-header" ref={header}>
         <Link className="topbar__brand" to="/">
           GitHub Tracker
         </Link>

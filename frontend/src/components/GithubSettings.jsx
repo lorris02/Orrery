@@ -62,7 +62,7 @@ function GithubSettings() {
   const result = RESULT_TEXT[searchParams.get('github')]
 
   return (
-    <section>
+    <section className="section card">
       <h2 className="section__title">Connected GitHub</h2>
       <div role="status">{result && <p className="notice">{result}</p>}</div>
       {error && !data && <LoadError what="Your GitHub account" onRetry={reload} />}

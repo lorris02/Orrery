@@ -60,7 +60,7 @@ function EmailSettings({ user }) {
     })
 
   return (
-    <section>
+    <section className="section card">
       <h2 className="section__title">Email</h2>
       {user.data && (
         <p>
@@ -136,7 +136,7 @@ function PasswordSettings({ user }) {
     })
 
   return (
-    <section className="section">
+    <section className="section card">
       <h2 className="section__title">Password</h2>
       <div role="status">{notice && <p className="notice">{notice}</p>}</div>
       <AccountForm

@@ -39,10 +39,8 @@
   max-width: 24rem;
 }
 
-.danger + .danger {
-  padding-top: 2rem;
-  margin-top: 2rem;
-  border-top: 1px solid var(--line);
+.settings__main > .section:first-child {
+  margin-top: 0;
 }
 
 .option-group {
@@ -183,11 +181,12 @@
 
 .profile .figures {
   max-width: 40rem;
-  margin: 0 0 1.75rem;
+  margin: 0 0 1rem;
 }
 
 .profile__facts {
   max-width: 40rem;
+  padding-block: 0.25rem;
   margin: 0 0 1rem;
 }
 
@@ -196,6 +195,10 @@
   gap: 0.125rem;
   padding: 0.75rem 0;
   border-top: 1px solid var(--line);
+}
+
+.profile__fact:first-child {
+  border-top: 0;
 }
 
 .profile__label {
@@ -226,16 +229,12 @@
   .settings {
     display: grid;
     grid-template-columns: 11rem minmax(0, 1fr);
-    gap: 3rem;
+    gap: 2rem;
   }
 
   .settings__nav {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     margin: 0 0 0 -0.75rem;
-  }
-
-  .settings__main {
-    padding-top: 0.5rem;
   }
 }

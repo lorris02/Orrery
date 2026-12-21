@@ -99,7 +99,7 @@ function RepoList({ repos }) {
         . Views are from the last 30 days.
       </p>
       {found.length > 0 ? (
-        <ul className="repo-list__rows">
+        <ul className="repo-list__rows card">
           {found.map((repo) => (
             <RepoRow key={repo.id} repo={repo} />
           ))}

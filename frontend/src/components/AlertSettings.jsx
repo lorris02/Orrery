@@ -73,7 +73,7 @@ function AlertSettings() {
   )
 
   return (
-    <section>
+    <section className="section card">
       <h2 className="section__title">Notifications</h2>
       {error && !data && <LoadError what="Your notification settings" onRetry={reload} />}
       {!data && !error && <Loading what="your notification settings" size="list" />}

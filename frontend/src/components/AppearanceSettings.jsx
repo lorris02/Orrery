@@ -39,7 +39,7 @@ function AppearanceSettings() {
   )
 
   return (
-    <section>
+    <section className="section card">
       <h2 className="section__title">Appearance</h2>
       <p className="note">Saved to your account, so it’s the same on every device.</p>
       {group('theme', 'Theme', THEMES)}

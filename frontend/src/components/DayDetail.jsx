@@ -83,9 +83,9 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
   useEffect(() => {
     if (!window.matchMedia(ON_PHONE).matches) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    sheet.current
-      .closest('.section')
-      .scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+    const section = sheet.current.closest('.section')
+    const chart = section.querySelector('.day-picker') ?? section
+    chart.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   }, [])
 
   useEffect(() => {

@@ -23,7 +23,7 @@ function ChartSection({
   const Chart = kind === 'traffic' ? TrafficChart : HistoryChart
 
   return (
-    <section className="section">
+    <section className="section card">
       <header className="section__header">
         <h2 className="section__title">{title}</h2>
         {controls && <div className="section__controls">{controls}</div>}

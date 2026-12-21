@@ -1,9 +1,12 @@
 :root {
-  --side: #eef0f3;
+  --side: #eaedf1;
+  --side-line: #d8dde5;
   --bg: var(--bg-light);
+  --card: #fff;
+  --card-line: #e0e4ea;
   --popover: #fff;
   --popover-line: #c3c9d2;
-  --hover: #f0f2f5;
+  --hover: #eef0f4;
   --raise: #e4e7ec;
   --press: #d0d6df;
   --line: #d5d9e0;
@@ -21,14 +24,16 @@
   --blue: light-dark(#1c55b3, #92bdff);
   --violet: light-dark(#6239b5, #c9b0ff);
   --graphite: light-dark(#44546f, #e4e7ec);
-  --bg-light: #fcfcfd;
+  --bg-light: #f6f7f9;
   --bg-dark: #25282f;
-  --edge: 88%;
+  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --edge: 92%;
   --step-zero: 8%;
   --step-low: 30%;
   --step-medium: 52%;
   --step-high: 76%;
   --shade: rgb(0 0 0 / 55%);
+  --shadow-card: 0 1px 2px rgb(20 28 45 / 5%), 0 0.25rem 0.75rem -0.25rem rgb(20 28 45 / 8%);
   --shadow-popover: 0 1rem 2.5rem -0.5rem var(--shade);
   --shadow-sheet: 0 -0.5rem 2rem -0.5rem var(--shade);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -36,6 +41,8 @@
   --smooth: 200ms var(--ease);
   --draw: 400ms var(--ease);
   --breath: 1.4s ease-in-out;
+  --bar: color-mix(in srgb, var(--bg) 82%, transparent);
+  --bar-blur: blur(0.75rem);
   --topbar: 3.5rem;
   --page: 80rem;
 
@@ -67,13 +74,16 @@
 
 [data-theme='dark'] {
   --side: #1d2026;
+  --side-line: #333843;
   --bg: var(--bg-dark);
-  --popover: #323741;
-  --popover-line: #525966;
-  --hover: #2d3138;
-  --raise: #353942;
-  --press: #454a55;
-  --line: #3a3f49;
+  --card: #2d313a;
+  --card-line: #373c47;
+  --popover: #383e4a;
+  --popover-line: #596170;
+  --hover: #333842;
+  --raise: #3a404b;
+  --press: #4a505d;
+  --line: #404653;
   --control: #7d8592;
   --ink: #f0f1f3;
   --dim: #b1b8c2;
@@ -88,6 +98,7 @@
   --step-low: 56%;
   --step-medium: 70%;
   --step-high: 85%;
+  --shadow-card: none;
 
   color-scheme: dark;
 }

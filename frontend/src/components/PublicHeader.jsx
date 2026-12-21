@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import { useSession } from '../session.js'
+import { useStickyHeader } from '../useStickyHeader.js'
 
 function PublicHeader({ children }) {
   const hasSession = useSession()
+  const header = useStickyHeader()
 
   return (
-    <header className="public-header">
+    <header className="public-header sticky-header" ref={header}>
       <Link className="public-header__brand" to="/">
         GitHub Tracker
       </Link>

@@ -50,7 +50,7 @@ a:hover {
 
 .page {
   max-width: var(--page);
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.5rem 0.75rem 3rem;
 }
 
 .page__header {
@@ -79,9 +79,33 @@ a:hover {
   margin: 0;
 }
 
+.card {
+  --surface: var(--card);
+
+  padding: 1rem;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+
 .section {
   min-width: 0;
-  margin-top: 2.5rem;
+  margin-top: 1rem;
+}
+
+.section__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.section__header,
+.section > .section__title {
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .section__header {
@@ -90,18 +114,6 @@ a:hover {
   gap: 0.5rem 1rem;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.section__title {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.section__header .section__title {
-  margin: 0;
 }
 
 .section__controls {
@@ -112,9 +124,8 @@ a:hover {
 
 .section__empty {
   max-width: none;
-  padding: 1rem 0;
+  padding: 0.5rem 0;
   margin: 0;
-  border-top: 1px solid var(--line);
 }
 
 .section__waiting {
@@ -632,8 +643,18 @@ a:hover {
   }
 }
 
+@media (width < 40rem) {
+  .segmented__option {
+    padding: 0 0.75rem;
+  }
+}
+
 @media (width >= 40rem) {
   .page {
     padding: 2rem 2.5rem 4rem;
+  }
+
+  .card {
+    padding: 1.25rem;
   }
 }

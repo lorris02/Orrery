@@ -4,10 +4,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: 76rem;
   min-height: 4rem;
-  padding: 0 1rem;
-  margin: 0 auto;
+  padding: 0 max(1rem, (100% - 74rem) / 2);
 }
 
 .public-header__brand {
@@ -47,10 +45,6 @@
   outline: none;
 }
 
-
-.standalone .public-header {
-  max-width: none;
-}
 
 .landing .footer {
   padding-inline: max(1rem, (100% - 71rem) / 2);
@@ -439,7 +433,14 @@
 }
 
 @media (width >= 40rem) {
-  .public-header,
+  .public-header {
+    padding-inline: max(2.5rem, (100% - 71rem) / 2);
+  }
+
+  .standalone .public-header {
+    padding-inline: 2.5rem;
+  }
+
   .landing__wrap {
     padding-right: 2.5rem;
     padding-left: 2.5rem;

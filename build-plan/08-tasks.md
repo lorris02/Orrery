@@ -54,7 +54,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 38b | First fixes from `docs/ui-review.md`: account menu, toast place, autofill, day wall, wall contrast, page widths, README headings | FR10, FR15–17 | Each fix is seen in both themes at 390 px and desktop | Done |
 | 38c | Second list: repo rows, chart labels and range, profile, 404, landing, sign-up terms, and the small polish items | FR10, FR25 | Same as 38b | Done |
 | 38h | Profile stats: following, public repos and joined date saved on the profile sync (one migration); shown with followers on the profile page. After 38c | FR10 | The profile shows all four after the next check | Done |
-| 38d | Surface layers and the sticky header | NFR10 | Page, sidebar, cards and popovers differ in both themes | To do |
+| 38d | Surface layers and the sticky header | NFR10 | Page, sidebar, cards and popovers differ in both themes | Done |
 | 38e | One popover module, theme button, tooltips and the new footer | NFR10 | Every popover works by keyboard and closes with Escape | To do |
 | 38f | Motion and feedback | — | Nothing moves with reduced motion on; nothing but charts and waiting takes over 250 ms | To do |
 | 38g | Command palette, shortcuts, show password, README copy button, chart tooltip | — | Each works by keyboard and passes the accessibility scan | To do |

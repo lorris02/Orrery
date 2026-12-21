@@ -153,6 +153,7 @@ function TrafficChart({ name, days, marked, onSelect }) {
         <ReferenceArea
           x1={windowStart}
           x2={last}
+          ifOverflow="visible"
           shape={({ x, y, width, height }) => (
             <GithubWindow
               x={x}
