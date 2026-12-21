@@ -22,6 +22,7 @@ DEFAULTS = {
     "lost_followers": True,
     "new_stars": True,
     "lost_stars": True,
+    "new_forks": True,
     "email_enabled": True,
     "in_app_mode": "instant",
 }
@@ -101,6 +102,40 @@ def test_one_email_lists_every_change(
         assert line in body
     assert "/settings" in body
     assert db.scalars(select(Notification.emailed_at)).all().count(None) == 0
+
+
+def test_new_forks_are_shown_and_emailed(
+    client: TestClient, db: Session, github: FakeGithub, outbox: Outbox, account: GithubAccount
+) -> None:
+    github.repos = [repo_json(1, "small", forks_count=3)]
+    check_account(db, account.id)
+
+    [item] = shown(client)
+    assert (item["type"], item["data"]["repo"], item["data"]["amount"]) == ("fork", "small", 1)
+    assert "small got 1 new fork" in outbox[0][1]
+
+
+def test_turning_forks_off_stops_them(
+    client: TestClient, db: Session, github: FakeGithub, outbox: Outbox, account: GithubAccount
+) -> None:
+    change_settings(client, new_forks=False)
+    github.repos = [repo_json(1, "small", forks_count=3)]
+    check_account(db, account.id)
+
+    assert shown(client) == []
+    assert outbox == []
+
+
+def test_daily_summary_includes_forks(
+    client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    change_settings(client, in_app_mode="daily")
+    github.repos = [repo_json(1, "small", forks_count=3)]
+    check_account(db, account.id)
+    send_summary(db, account.user_id)
+
+    [change] = shown(client)[0]["data"]["changes"]
+    assert (change["type"], change["amount"]) == ("fork", 1)
 
 
 def test_no_changes_send_no_email(db: Session, outbox: Outbox, account: GithubAccount) -> None:

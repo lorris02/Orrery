@@ -117,6 +117,7 @@ class NotificationSettingsOut(BaseModel):
     lost_followers: bool
     new_stars: bool
     lost_stars: bool
+    new_forks: bool
     email_enabled: bool
     in_app_mode: AlertMode
 
@@ -128,6 +129,7 @@ class NotificationSettingsUpdate(BaseModel):
     lost_followers: bool | None = None
     new_stars: bool | None = None
     lost_stars: bool | None = None
+    new_forks: bool | None = None
     email_enabled: bool | None = None
     in_app_mode: AlertMode | None = None
 

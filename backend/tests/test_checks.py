@@ -118,9 +118,33 @@ def test_star_changes_create_events_with_amounts(
     ]
     check_account(db, account.id)
 
-    assert sorted(repo_events(db)) == [("popular", "star", 2, None), ("small", "unstar", 1, None)]
+    assert sorted(repo_events(db)) == [
+        ("popular", "fork", 3, None),
+        ("popular", "star", 2, None),
+        ("small", "unstar", 1, None),
+    ]
     popular = db.scalars(select(Repo).where(Repo.name == "popular")).one()
     assert (popular.stars, popular.forks) == (42, 5)
+
+
+def test_new_forks_create_one_event_with_the_amount(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    github.repos = [repo_json(1, "small", forks_count=4)]
+    check_account(db, account.id)
+    check_account(db, account.id)
+
+    assert repo_events(db) == [("small", "fork", 2, None)]
+
+
+def test_deleted_forks_are_saved_without_an_event(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    github.repos = [repo_json(1, "small", forks_count=0)]
+    check_account(db, account.id)
+
+    assert repo_events(db) == []
+    assert db.scalars(select(Repo.forks).where(Repo.name == "small")).one() == 0
 
 
 def test_manual_import_does_not_swallow_star_events(
