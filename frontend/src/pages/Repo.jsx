@@ -11,7 +11,7 @@ import Readme from '../components/Readme.jsx'
 import Referrers from '../components/Referrers.jsx'
 import TrafficSection from '../components/TrafficSection.jsx'
 import Wall from '../components/Wall.jsx'
-import { daysAgo, formatCount } from '../format.js'
+import { daysAgo, formatChartDay, formatCount } from '../format.js'
 import { useApi } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 
@@ -68,6 +68,10 @@ function RepoHistory({ id }) {
       )}
       <TrafficSection
         title="Traffic"
+        note={
+          saved?.[0]?.date > firstDay &&
+          `Saved since ${formatChartDay(Date.parse(saved[0].date))}.`
+        }
         days={saved?.filter((day) => day.date >= firstDay)}
         marked={day}
         error={traffic.error}
