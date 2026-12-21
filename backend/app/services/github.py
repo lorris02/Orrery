@@ -72,6 +72,8 @@ class Profile:
     company: str | None
     website: str | None
     created_at: datetime | None
+    following: int | None
+    public_repos: int | None
 
 
 @dataclass
@@ -231,6 +233,8 @@ def get_profile(client: httpx2.Client, token: str) -> Profile:
             company=_text(body.get("company")),
             website=_web_link(body.get("blog")),
             created_at=_time(body.get("created_at")),
+            following=body.get("following"),
+            public_repos=body.get("public_repos"),
         )
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
@@ -244,6 +248,8 @@ def save_profile(account: GithubAccount, profile: Profile) -> None:
     account.company = profile.company
     account.website = profile.website
     account.github_created_at = profile.created_at
+    account.following = profile.following
+    account.public_repos = profile.public_repos
     account.checked_at = datetime.now(UTC)
 
 

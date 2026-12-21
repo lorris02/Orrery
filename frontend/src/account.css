@@ -181,6 +181,11 @@
   font-size: 1.0625rem;
 }
 
+.profile .figures {
+  max-width: 40rem;
+  margin: 0 0 1.75rem;
+}
+
 .profile__facts {
   max-width: 40rem;
   margin: 0 0 1rem;

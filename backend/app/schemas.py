@@ -94,6 +94,9 @@ class GithubConnectionOut(BaseModel):
     company: str | None = None
     website: str | None = None
     github_created_at: datetime | None = None
+    followers: int | None = None
+    following: int | None = None
+    public_repos: int | None = None
     checked_at: datetime | None = None
     next_check_at: datetime | None = None
     needs_reconnect: bool = False

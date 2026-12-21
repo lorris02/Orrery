@@ -84,6 +84,8 @@ class GithubAccount(Base):
     company: Mapped[str | None] = mapped_column(Text)
     website: Mapped[str | None] = mapped_column(Text)
     github_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    following: Mapped[int | None]
+    public_repos: Mapped[int | None]
     checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
