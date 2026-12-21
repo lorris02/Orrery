@@ -979,6 +979,8 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - `--surface` holds the colour behind an element, so the day squares and the rings around avatars match the card they sit on.
 - On phones the header stays visible while it has keyboard focus or its menu is open.
 - The public pages use the same header behaviour.
+- Recharts drops an area whose edge is outside the chart by a rounding error, so at some widths the "Only here" labels ended up in the corner. `ifOverflow="visible"` stops that. This bug was older than this task.
+- Opening a day on a phone scrolls to the chart instead of the section, because the card heading took too much room.
 - The change list on the overview isn't a card. It's a column of its own next to the cards.
 
 **Packages:** none.
