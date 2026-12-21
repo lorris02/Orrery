@@ -1,0 +1,28 @@
+# Build tasks
+
+The core loop is built first, so a working app exists by task 16. Tasks 17 to 20 are heavy extras that can move to v1.1. Each task is built, tested and committed in one sitting. Until webhooks (task 17), stars are checked hourly like followers.
+
+| # | Task | Covers | Done when | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Project setup: repo, backend/ and frontend/, venv, FastAPI and React hello pages, Postgres and Redis running | C1, C2 | `/health` ok, React page loads, Postgres and Redis accept connections | To do |
+| 2 | SQLAlchemy models and Alembic, starting with `users` | Schema | `alembic upgrade head` creates `users` | To do |
+| 3 | Sign up with email and password, hashed; React sign-up form | FR1, NFR1 | User row exists with an Argon2 hash | To do |
+| 4 | Email confirmation over SMTP (Mailpit in development) | FR3 | Code arrives by email; account works only after it's entered | To do |
+| 5 | Log in, log out, lockout after 5 failures; React login and verify pages | FR6, NFR9 | Login works, 6th wrong password refused | To do |
+| 6 | Password reset by email | FR6 | Reset sets a new password that works for login | To do |
+| 7 | Connect GitHub with OAuth, token encrypted, minimum scopes | FR7, NFR2, NFR7 | Settings shows GitHub username; token unreadable in DB | To do |
+| 8 | Import repos; list and detail with README | FR9, FR10 | Public repos appear with stars, forks, language, README | To do |
+| 9 | Disconnect GitHub and delete its data | FR8 | No GitHub rows remain for that user | To do |
+| 10 | Celery worker and Beat on Redis, with retries; move signup email to Celery | NFR4 | Test job runs on schedule and retries 3 times on failure | To do |
+| 11 | Hourly follower and star checks, under the rate limit | FR11a, FR12, NFR6 | Follow or star from a second account creates an event within the hour | To do |
+| 12 | Daily traffic job | FR11a, FR17 | One row per repo per day, no duplicates on re-run | To do |
+| 13 | In-app notifications: list, unread count, mark read | FR12, FR13 | New follow shows in the sidebar and can be marked read | To do |
+| 14 | Email alerts and alert settings | FR13, FR14, FR19 | Turning a type off stops it; daily mode sends one summary | To do |
+| 15 | Weekly summary email | FR18 | Weekly email arrives with followers, stars and traffic | To do |
+| 16 | Dashboard summary plus star, follower and traffic charts | FR15–17, US1 | Charts draw from stored data; dashboard under 1 second | To do |
+| 17 | GitHub App webhooks for instant star and fork alerts, signature checked | FR11, C5 | Star alert within seconds; fake webhook rejected | To do (v1.1 candidate) |
+| 18 | Google login | FR2 | Sign up and log in with Google | To do (v1.1 candidate) |
+| 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
+| 20 | Two-factor authentication | FR5 | With 2FA on, login asks for an authenticator code | To do (v1.1 candidate) |
+| 21 | Delete account | NFR8 | Every row tied to the user is removed | To do |
+| 22 | Deploy: Render static site + VPS (Nginx, HTTPS, api subdomain, separate processes) | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

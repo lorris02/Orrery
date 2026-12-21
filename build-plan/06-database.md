@@ -1,0 +1,25 @@
+# Database schema
+
+## Accounts
+- `users`: id, email (unique, indexed), password_hash (nullable, empty for Google users), google_id (unique, nullable), email_verified (default false), totp_secret (encrypted, nullable), created_at
+- `auth_tokens`: id, user_id (FK users, ON DELETE CASCADE), type (`verify`, `login`, `reset`), token_hash (SHA-256 hex), expires_at, used_at (nullable), created_at
+- Failed login and verify attempts live in Redis (`login_fail:<email>`, `verify_fail:<email>`) with a 15-minute expiry.
+
+## GitHub data
+- `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), installation_id
+- `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at
+
+## Tracking
+- `repo_events`: repo_id, type (star, unstar, fork), actor_login, happened_at
+- `follower_events`: github_account_id, type (follow, unfollow), actor_login, detected_at
+- `current_followers`: github_account_id, follower_login, first_seen
+- `follower_counts`: github_account_id, date, count
+- `traffic_daily`: repo_id, date, views, unique_views, clones, unique_clones; unique on (repo_id, date)
+- `traffic_referrers`: repo_id, date, referrer, count, uniques
+
+## Notifications
+- `notifications`: user_id, type, data (JSON), read_at, emailed_at, created_at
+- `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled
+
+## Links
+A user has one GitHub account; a GitHub account has many repos, followers and follower events; a repo has many events and traffic rows; a user has many notifications.

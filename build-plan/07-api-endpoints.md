@@ -1,0 +1,29 @@
+# API endpoints
+
+| Method | Path | Purpose | Req |
+| --- | --- | --- | --- |
+| GET | /health | Health check | — |
+| POST | /auth/signup | Sign up with email and password | FR1 |
+| POST | /auth/verify-email | Confirm the email code | FR3 |
+| POST | /auth/login | Password login, blocked after 5 failures | NFR9 |
+| POST | /auth/logout | Log out | FR6 |
+| GET | /auth/me | Current user | — |
+| POST | /auth/login-code | Email a login code | FR4 |
+| POST | /auth/google | Google login | FR2 |
+| POST | /auth/2fa/enable | Turn on 2FA | FR5 |
+| POST | /auth/password-reset | Request a reset and set a new password | FR6 |
+| GET | /github/connect | Redirect to GitHub OAuth | FR7 |
+| GET | /github/callback | GitHub returns the user here | FR7 |
+| DELETE | /github | Disconnect and delete GitHub data | FR8 |
+| POST | /webhooks/github | Receives GitHub webhooks, checks the signature | FR11 |
+| GET | /repos | List the user's repos | FR9, FR10 |
+| GET | /repos/{id} | One repo with its README | FR10 |
+| GET | /repos/{id}/stars/history | Star history chart data | FR15 |
+| GET | /followers/history | Follower growth chart data | FR16 |
+| GET | /repos/{id}/traffic?from=&to= | Traffic history | FR17 |
+| GET | /dashboard/summary | Totals for the dashboard | US1 |
+| GET | /notifications | Notifications, newest first | FR13 |
+| PATCH | /notifications/{id} | Mark as read | FR13 |
+| GET | /settings/notifications | Alert settings | FR14, FR19 |
+| PATCH | /settings/notifications | Change alert settings | FR14, FR19 |
+| DELETE | /account | Delete the account and all data | NFR8 |
