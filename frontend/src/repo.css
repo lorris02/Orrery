@@ -188,6 +188,10 @@
   font-weight: 600;
 }
 
+.wall__board .wall__sides {
+  padding-left: 2.1875rem;
+}
+
 .wall__side--kept,
 .wall__place--kept {
   color: var(--accent);
@@ -200,7 +204,7 @@
 
 .wall__grid {
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr)) 0.25rem repeat(2, minmax(0, 1fr));
+  grid-template-columns: 2rem repeat(13, minmax(0, 1fr));
   gap: 0.1875rem;
 }
 
@@ -225,6 +229,14 @@
   z-index: 2;
   outline-color: var(--accent);
   outline-offset: 2px;
+}
+
+.wall__weekday {
+  grid-column: 1;
+  align-self: center;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--dim);
 }
 
 .wall__month {
@@ -295,6 +307,10 @@
 .wall__day--none {
   background: none;
   border: 1px dashed var(--control);
+}
+
+.wall__day--waiting {
+  background: radial-gradient(var(--control) 18%, transparent 22%);
 }
 
 .wall__readout {
