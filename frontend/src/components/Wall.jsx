@@ -9,6 +9,7 @@ import {
   isOnGithub,
   startOfUtcDay,
 } from '../format.js'
+import IconButton from './IconButton.jsx'
 
 const COLUMNS = 13
 const ROWS = 7
@@ -118,24 +119,20 @@ function Readout({ day, isFirst, isLast, announced, onStep }) {
         )}
       </div>
       <div className="wall__steps">
-        <button
-          className="button button--secondary button--icon"
-          type="button"
-          aria-label="Day before"
+        <IconButton
+          label="Day before"
           disabled={isFirst}
           onClick={() => onStep(-1)}
         >
           <ChevronLeft size={18} />
-        </button>
-        <button
-          className="button button--secondary button--icon"
-          type="button"
-          aria-label="Day after"
+        </IconButton>
+        <IconButton
+          label="Day after"
           disabled={isLast}
           onClick={() => onStep(1)}
         >
           <ChevronRight size={18} />
-        </button>
+        </IconButton>
       </div>
     </div>
   )

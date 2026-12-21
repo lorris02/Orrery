@@ -1,39 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { LogOut, Settings, User } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { logOut } from '../api.js'
 import { SERVER_ERROR } from '../useApi.js'
 import Avatar from './Avatar.jsx'
+import Popover from './Popover.jsx'
+
+const PAGES = [
+  { path: '/profile', label: 'Profile', Icon: User },
+  { path: '/settings', label: 'Settings', Icon: Settings },
+]
 
 function AvatarMenu({ connection, user }) {
-  const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
-  const box = useRef(null)
-  const button = useRef(null)
   const navigate = useNavigate()
-  const close = () => setOpen(false)
   const username = connection?.username
   const name = connection?.name ?? username ?? user?.email ?? 'Your account'
-
-  useEffect(() => {
-    if (!open) return undefined
-    const closeOutside = (event) => {
-      if (!box.current.contains(event.target)) setOpen(false)
-    }
-    const closeOnEscape = (event) => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      button.current.focus()
-    }
-    document.addEventListener('pointerdown', closeOutside)
-    document.addEventListener('focusin', closeOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside)
-      document.removeEventListener('focusin', closeOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [open])
 
   async function handleLogOut() {
     setError('')
@@ -47,41 +29,45 @@ function AvatarMenu({ connection, user }) {
   }
 
   return (
-    <div className="avatar-menu" ref={box}>
-      <button
-        className="avatar-menu__button"
-        type="button"
-        ref={button}
-        aria-label="Your account"
-        aria-expanded={open}
-        aria-controls="avatar-menu"
-        onClick={() => setOpen(!open)}
-      >
-        <Avatar key={connection?.avatar_url} name={name} url={connection?.avatar_url} />
-      </button>
-      {open && (
-        <div className="avatar-menu__panel" id="avatar-menu">
-          <p className="avatar-menu__name">
-            <strong>{name}</strong>
-            {username && <span>@{username}</span>}
+    <Popover
+      label="Your account"
+      icon={<Avatar key={connection?.avatar_url} name={name} url={connection?.avatar_url} />}
+      header={
+        <p className="popover__name">
+          <strong>{name}</strong>
+          {username && <span>@{username}</span>}
+        </p>
+      }
+      footer={
+        error && (
+          <p className="error popover__error" role="alert">
+            {error}
           </p>
-          <Link className="avatar-menu__item" to="/profile" onClick={close}>
-            <User size={16} /> Profile
-          </Link>
-          <Link className="avatar-menu__item" to="/settings" onClick={close}>
-            <Settings size={16} /> Settings
-          </Link>
-          <button className="avatar-menu__item" type="button" onClick={handleLogOut}>
-            <LogOut size={16} /> Log out
-          </button>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+        )
+      }
+    >
+      {PAGES.map((page) => (
+        <Link
+          className="popover__item"
+          role="menuitem"
+          tabIndex={-1}
+          to={page.path}
+          key={page.path}
+        >
+          <page.Icon size={16} /> {page.label}
+        </Link>
+      ))}
+      <button
+        className="popover__item"
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        data-stays-open
+        onClick={handleLogOut}
+      >
+        <LogOut size={16} /> Log out
+      </button>
+    </Popover>
   )
 }
 
