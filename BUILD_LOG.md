@@ -328,7 +328,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Plan:** an hourly job queues one check per GitHub account. A check compares followers and star counts with what's stored, writes events for the differences and saves today's follower count. Checks stop when the account's GitHub allowance runs low (NFR6).
 **Files:** `backend/app/` (`models.py`, `celery_app.py`, `jobs.py`, `services/github.py`, `services/repos.py`, `services/checks.py`), one migration, `backend/tests/` (`fake_github.py`, `test_checks.py`), `build-plan/06-database.md`.
 
-**Built, waiting for one check:** a real follow from a second GitHub account (the "done when"). Checks so far: pytest 125 passed, ruff and mypy clean. With the real worker and GitHub account, the first check saved all 4 followers without events and the second added nothing. Differences made in a rolled-back transaction gave the right follow, unfollow and unstar events.
+**Done.** A real follow and 14 real stars from a second GitHub account each created one event, and a second check added no duplicates. Other checks: pytest 125 passed, ruff and mypy clean. With the real worker and GitHub account, the first check saved all 4 followers without events and the second added nothing. Differences made in a rolled-back transaction gave the right follow, unfollow and unstar events.
 
 **Each file's job**
 - `backend/app/services/checks.py`: compares followers with the last check and saves the day's count.
@@ -354,7 +354,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Plan:** a daily job reads views, clones and referrers for each repo and saves them, so history goes past GitHub's 14 days. Running it again updates the same rows.
 **Files:** `backend/app/` (`models.py`, `celery_app.py`, `jobs.py`, `services/github.py`, `services/traffic.py`), one migration, `backend/tests/` (`fake_github.py`, `test_traffic.py`).
 
-**Done.** Checks: pytest 138 passed, ruff and mypy clean. Run twice with the real worker and GitHub account: 196 rows both times (14 repos, 14 days each) and 3 referrers. Not merged yet, because this branch sits on top of task 11, which is waiting for its last check.
+**Done.** Checks: pytest 138 passed, ruff and mypy clean. Run twice with the real worker and GitHub account: 196 rows both times (14 repos, 14 days each) and 3 referrers.
 
 **Each file's job**
 - `backend/app/services/traffic.py`: saves each repo's days and referrers.
