@@ -1,14 +1,16 @@
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Literal
 
+import httpx2
 from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
-from app.models import GithubAccount, Repo, User
+from app.models import GithubAccount, Repo, RepoEvent, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
 from app.services import github
@@ -94,30 +96,58 @@ def _import_repos(db: Session, account_id: int) -> None:
 
     with github.new_client() as client:
         found = github.list_public_repos(client, token, account.username)
-        github_ids = [item.github_repo_id for item in found]
-        saved = {
-            repo.github_repo_id: repo
-            for repo in db.scalars(select(Repo).where(Repo.github_repo_id.in_(github_ids)))
-        }
-        for item in found:
-            repo = saved.get(item.github_repo_id)
-            if repo is None:
-                repo = saved[item.github_repo_id] = Repo(github_repo_id=item.github_repo_id)
-                db.add(repo)
-            repo.github_account_id = account.id
-            repo.name = item.name
-            repo.description = item.description
-            repo.language = item.language
-            repo.stars = item.stars
-            repo.forks = item.forks
-            repo.synced_at = datetime.now(UTC)
+        db.refresh(account, with_for_update=True)
+        save_repos(db, account, found)
         # Saved before the READMEs so the list shows up quickly.
         db.commit()
 
-        for repo_id in github_ids:
-            repo = saved[repo_id]
-            repo.readme_html = github.get_readme(client, token, account.username, repo.name)
-            db.commit()
+        github_ids = [item.github_repo_id for item in found]
+        repos = db.scalars(select(Repo).where(Repo.github_repo_id.in_(github_ids))).all()
+        save_readmes(db, client, token, account.username, repos)
+
+
+def save_repos(
+    db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
+) -> list[Repo]:
+    now = datetime.now(UTC)
+    github_ids = [item.github_repo_id for item in found]
+    query = select(Repo).where(Repo.github_repo_id.in_(github_ids))
+    saved = {
+        repo.github_repo_id: repo
+        for repo in db.scalars(query.execution_options(populate_existing=True))
+    }
+    new_repos = []
+    for item in found:
+        repo = saved.get(item.github_repo_id)
+        if repo is None:
+            repo = Repo(github_repo_id=item.github_repo_id)
+            db.add(repo)
+            new_repos.append(repo)
+        elif item.stars != repo.stars:
+            db.add(
+                RepoEvent(
+                    repo_id=repo.id,
+                    type="star" if item.stars > repo.stars else "unstar",
+                    amount=abs(item.stars - repo.stars),
+                    happened_at=now,
+                )
+            )
+        repo.github_account_id = account.id
+        repo.name = item.name
+        repo.description = item.description
+        repo.language = item.language
+        repo.stars = item.stars
+        repo.forks = item.forks
+        repo.synced_at = now
+    return new_repos
+
+
+def save_readmes(
+    db: Session, client: httpx2.Client, token: str, username: str, repos: Sequence[Repo]
+) -> None:
+    for repo in repos:
+        repo.readme_html = github.get_readme(client, token, username, repo.name)
+        db.commit()
 
 
 def list_repos(db: Session, user: User) -> list[Repo]:

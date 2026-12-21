@@ -1,9 +1,14 @@
 import logging
 
 from celery import Task
+from sqlalchemy import select
 
 from app.celery_app import celery_app
+from app.db import SessionLocal
 from app.mailer import send_email
+from app.models import GithubAccount
+from app.services.checks import check_account
+from app.services.github import GithubRateLimitError
 
 logger = logging.getLogger(__name__)
 
@@ -29,3 +34,20 @@ def send_email_job(to: str, subject: str, body: str) -> None:
 def queue_email(to: str, subject: str, body: str) -> None:
     # Emails can hold login codes, and Celery logs a job's arguments unless told otherwise.
     send_email_job.apply_async(args=(to, subject, body), argsrepr="(hidden)")
+
+
+@celery_app.task(base=RetryingTask)
+def check_all_accounts() -> None:
+    with SessionLocal() as db:
+        account_ids = db.scalars(select(GithubAccount.id)).all()
+    for account_id in account_ids:
+        check_account_job.delay(account_id)
+
+
+@celery_app.task(base=RetryingTask)
+def check_account_job(account_id: int) -> None:
+    try:
+        with SessionLocal() as db:
+            check_account(db, account_id)
+    except GithubRateLimitError:
+        logger.warning("Check skipped for account %s: GitHub allowance is low", account_id)
