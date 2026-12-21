@@ -1,9 +1,17 @@
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8001'
 
-export function signUp(email, password) {
-  return fetch(`${API_URL}/auth/signup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+function request(path, method = 'GET', body = undefined) {
+  return fetch(`${API_URL}${path}`, {
+    method,
+    credentials: 'include',
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body && JSON.stringify(body),
   })
 }
+
+export const signUp = (email, password) => request('/auth/signup', 'POST', { email, password })
+export const verifyEmail = (email, code) => request('/auth/verify-email', 'POST', { email, code })
+export const resendCode = (email) => request('/auth/resend-code', 'POST', { email })
+export const logIn = (email, password) => request('/auth/login', 'POST', { email, password })
+export const logOut = () => request('/auth/logout', 'POST')
+export const getCurrentUser = () => request('/auth/me')

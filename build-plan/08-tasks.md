@@ -9,7 +9,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 3 | Sign up with email and password, hashed; React sign-up form | FR1, NFR1 | User row exists with an Argon2 hash | Done |
 | 4 | Email confirmation over SMTP (Mailpit in development) | FR3 | Code arrives by email; account works only after it's entered | Done |
 | 5a | Backend: log in, log out, current user, lockout after 5 failures, resend confirmation code | FR3, FR6, NFR9 | Login works, 6th wrong password refused, a resent code verifies the account | Done |
-| 5b | React Router with login, verify and home pages | FR3, FR6 | Sign up, verify, log in and log out all work in the browser | To do |
+| 5b | React Router with login, verify and home pages | FR3, FR6 | Sign up, verify, log in and log out all work in the browser | Done |
 | 6 | Password reset by email | FR6 | Reset sets a new password that works for login | To do |
 | 7 | Connect GitHub with OAuth, token encrypted, minimum scopes | FR7, NFR2, NFR7 | Settings shows GitHub username; token unreadable in DB | To do |
 | 8 | Import repos; list and detail with README | FR9, FR10 | Public repos appear with stars, forks, language, README | To do |

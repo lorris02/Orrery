@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     cookie_secure: bool = True
 
-    smtp_host: str = "localhost"
+    smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
