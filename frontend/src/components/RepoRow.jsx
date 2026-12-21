@@ -17,7 +17,7 @@ function RepoRow({ repo }) {
       </div>
       <ul className="facts repo-row__facts">
         {repo.language && (
-          <li className="facts__item">
+          <li className="facts__item facts__item--language">
             <Language name={repo.language} />
           </li>
         )}
@@ -25,7 +25,7 @@ function RepoRow({ repo }) {
           <Star size={16} /> {formatNumber(repo.stars)}
           <span className="visually-hidden"> stars</span>
         </li>
-        <li className="facts__item">
+        <li className="facts__item facts__item--fork">
           <GitFork size={16} /> {formatNumber(repo.forks)}
           <span className="visually-hidden"> forks</span>
         </li>
