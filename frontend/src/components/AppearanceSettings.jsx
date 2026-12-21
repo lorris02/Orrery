@@ -19,7 +19,7 @@ function Choice({ kind, value, label, checked, onChange }) {
 
 function AppearanceSettings() {
   const chosen = useAppearance()
-  const { appearance } = useOutletContext()
+  const { changeAppearance } = useOutletContext()
   const group = (kind, title, options) => (
     <fieldset className="option-group">
       <legend className="option-group__title">{title}</legend>
@@ -31,7 +31,7 @@ function AppearanceSettings() {
             value={value}
             label={label}
             checked={chosen[kind] === value}
-            onChange={appearance.change}
+            onChange={changeAppearance}
           />
         ))}
       </div>
@@ -42,9 +42,6 @@ function AppearanceSettings() {
     <section>
       <h2 className="section__title">Appearance</h2>
       <p className="note">Saved to your account, so it’s the same on every device.</p>
-      <p className="error" role="alert">
-        {appearance.error}
-      </p>
       {group('theme', 'Theme', THEMES)}
       {group('accent', 'Accent color', ACCENTS)}
       <p className="note">

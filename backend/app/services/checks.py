@@ -7,10 +7,9 @@ from sqlalchemy import Row, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount
+from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount, Repo, RepoEvent
 from app.services import github
 from app.services.alerts import send_alerts
-from app.services.repos import save_readmes, save_repos
 
 FollowerTracking = Literal["hourly", "daily", "count"]
 HOURLY_UP_TO = 5_000
@@ -36,11 +35,13 @@ def last_follower_count(db: Session, account_id: int) -> int | None:
     )
 
 
-def check_account(db: Session, account_id: int) -> None:
+def check_account(db: Session, account_id: int, started_by_user: bool = False) -> None:
     account = db.get(GithubAccount, account_id)
     if account is None:
         return
     token = github.get_access_token(db, account)
+    # A user who is waiting may use the allowance that hourly checks leave untouched.
+    reserve = 0 if started_by_user else github.CHECK_RESERVE
 
     with github.new_client() as client:
         # Everything is read before anything is saved, so a failed request can't look like
@@ -50,10 +51,10 @@ def check_account(db: Session, account_id: int) -> None:
         followers = None
         left: set[str] = set()
         if _names_are_due(account, tracking):
-            followers = github.list_followers(client, token, profile.username)
+            followers = github.list_followers(client, token, profile.username, reserve)
             missing = _find_missing(_known_followers(db, account), followers)
             left = _confirm_left(client, token, profile.username, missing)
-        found = github.list_public_repos(client, token, profile.username, github.CHECK_RESERVE)
+        found = github.list_public_repos(client, token, profile.username, reserve)
 
         # The lock keeps an import running at the same time from recording the same change twice.
         db.refresh(account, with_for_update=True)
@@ -66,7 +67,9 @@ def check_account(db: Session, account_id: int) -> None:
         new_repos = save_repos(db, account, found)
         send_alerts(db, account)
         db.commit()
-        save_readmes(db, client, token, profile.username, new_repos)
+        # The READMEs come last, so the numbers show up quickly.
+        repos = _saved_repos(db, found) if started_by_user else new_repos
+        save_readmes(db, client, token, profile.username, repos)
 
 
 def _names_are_due(account: GithubAccount, tracking: FollowerTracking) -> bool:
@@ -212,3 +215,51 @@ def _save_count(db: Session, account: GithubAccount, followers: int) -> None:
             index_elements=["github_account_id", "date"], set_={"count": count.excluded.count}
         )
     )
+
+
+def save_repos(
+    db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
+) -> list[Repo]:
+    now = datetime.now(UTC)
+    saved = {repo.github_repo_id: repo for repo in _saved_repos(db, found)}
+    new_repos: list[Repo] = []
+    for item in found:
+        repo = saved.get(item.github_repo_id)
+        if repo is None:
+            repo = Repo(github_repo_id=item.github_repo_id)
+            db.add(repo)
+            new_repos.append(repo)
+        else:
+            for kind, amount in _count_changes(repo, item):
+                db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
+        repo.github_account_id = account.id
+        repo.name = item.name
+        repo.description = item.description
+        repo.language = item.language
+        repo.stars = item.stars
+        repo.forks = item.forks
+        repo.synced_at = now
+    return new_repos
+
+
+def _saved_repos(db: Session, found: Sequence[github.PublicRepo]) -> Sequence[Repo]:
+    github_ids = [item.github_repo_id for item in found]
+    query = select(Repo).where(Repo.github_repo_id.in_(github_ids))
+    return db.scalars(query.execution_options(populate_existing=True)).all()
+
+
+def _count_changes(repo: Repo, item: github.PublicRepo) -> list[tuple[str, int]]:
+    counts = [
+        ("star", item.stars - repo.stars),
+        ("unstar", repo.stars - item.stars),
+        ("fork", item.forks - repo.forks),
+    ]
+    return [(kind, amount) for kind, amount in counts if amount > 0]
+
+
+def save_readmes(
+    db: Session, client: httpx2.Client, token: str, username: str, repos: Sequence[Repo]
+) -> None:
+    for repo in repos:
+        repo.readme_html = github.get_readme(client, token, username, repo.name)
+        db.commit()

@@ -37,6 +37,7 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
         website=account.website,
         github_created_at=account.github_created_at,
         checked_at=account.checked_at,
+        next_check_at=work.next_check(db, account),
         needs_reconnect=account.access_lost_at is not None,
         follower_tracking=follower_tracking(last_follower_count(db, account.id) or 0),
     )

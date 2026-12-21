@@ -13,6 +13,7 @@ import './footer.css'
 import './motion.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import Toast from './components/Toast.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <App />
       </BrowserRouter>
+      <Toast />
     </ErrorBoundary>
   </StrictMode>,
 )

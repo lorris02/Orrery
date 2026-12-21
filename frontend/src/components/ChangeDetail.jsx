@@ -106,7 +106,7 @@ function SummaryChanges({ changes, avatars }) {
   )
 }
 
-function ChangeDetail({ item, username, onRead, onPhone, readError }) {
+function ChangeDetail({ item, username, onRead, onPhone }) {
   const { type, data, avatars } = item
   const marked = startOfUtcDay(Date.parse(item.created_at))
   const Title = onPhone ? 'h1' : 'h2'
@@ -130,11 +130,6 @@ function ChangeDetail({ item, username, onRead, onPhone, readError }) {
           </time>
         </p>
       </header>
-      {readError && (
-        <p className="error" role="alert">
-          {readError}
-        </p>
-      )}
       <div className="actions">
         {!item.read_at && (
           <button className="button" type="button" onClick={() => onRead(item.id)}>

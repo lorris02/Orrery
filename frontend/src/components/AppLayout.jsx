@@ -1,21 +1,23 @@
 import { Link, Outlet, useLocation } from 'react-router'
 import { getCurrentUser, getGithubConnection, getRepos } from '../api.js'
-import { formatAgo } from '../format.js'
 import { useApi } from '../useApi.js'
 import { useNotifications } from '../useNotifications.js'
+import { useRefresh } from '../useRefresh.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
 import AvatarMenu from './AvatarMenu.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
 import MainNav from './MainNav.jsx'
 import SlowNotice from './SlowNotice.jsx'
+import TimeAgo from './TimeAgo.jsx'
 
 function AppLayout() {
   const notifications = useNotifications()
   const connection = useApi(getGithubConnection)
   const user = useApi(getCurrentUser)
   const repos = useApi(getRepos)
-  const appearance = useSavedAppearance(user.data)
+  const refresh = useRefresh({ connection, repos, notifications })
+  const changeAppearance = useSavedAppearance(user.data)
   const { pathname } = useLocation()
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
@@ -33,7 +35,7 @@ function AppLayout() {
         {checkedAt && (
           <p className="topbar__note">
             <span className="topbar__word">Checked </span>
-            <time dateTime={checkedAt}>{formatAgo(checkedAt)}</time>
+            <TimeAgo value={checkedAt} />
           </p>
         )}
         <AvatarMenu connection={connection.data} user={user.data} />
@@ -45,10 +47,10 @@ function AppLayout() {
         <main className="app__main" id="main" tabIndex={-1}>
           <SlowNotice waiting={!notifications.data && !notifications.error} />
           <ErrorBoundary key={page}>
-            <Outlet context={{ notifications, connection, user, repos, appearance }} />
+            <Outlet context={{ notifications, connection, user, repos, refresh, changeAppearance }} />
           </ErrorBoundary>
         </main>
-        <Footer onAppearance={appearance.change} />
+        <Footer onAppearance={changeAppearance} />
       </div>
       <MainNav block="bottom-nav" unread={unread} />
     </div>

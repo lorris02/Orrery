@@ -272,8 +272,10 @@ def _web_link(value: object) -> str | None:
     return link if valid else None
 
 
-def list_followers(client: httpx2.Client, token: str, username: str) -> dict[int, str]:
-    items = _get_all(client, token, f"/users/{username}/followers", {}, CHECK_RESERVE)
+def list_followers(
+    client: httpx2.Client, token: str, username: str, reserve: int
+) -> dict[int, str]:
+    items = _get_all(client, token, f"/users/{username}/followers", {}, reserve)
     try:
         return {int(item["id"]): str(item["login"]) for item in items}
     except (KeyError, TypeError, ValueError):

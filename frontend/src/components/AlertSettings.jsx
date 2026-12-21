@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getAlertSettings, updateAlertSettings } from '../api.js'
-import { SERVER_ERROR, useApi } from '../useApi.js'
+import { showToast } from '../toast.js'
+import { useApi } from '../useApi.js'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 
@@ -22,16 +23,13 @@ const EMAIL_MODES = [
   ['instant', 'As it happens, up to 4 emails a day'],
 ]
 
-function Option({ label, saved, ...inputProps }) {
+function Option({ label, ...inputProps }) {
   return (
     <div className="option">
       <label className="option__label">
         <input className="option__input" {...inputProps} />
         {label}
       </label>
-      <span className="option__saved" role="status">
-        {saved && 'Saved'}
-      </span>
     </div>
   )
 }
@@ -39,22 +37,18 @@ function Option({ label, saved, ...inputProps }) {
 function AlertSettings() {
   const { data, error, reload } = useApi(getAlertSettings)
   const [changes, setChanges] = useState({})
-  const [saved, setSaved] = useState('')
-  const [saveError, setSaveError] = useState('')
   const settings = data && { ...data, ...changes }
 
   async function save(name, value) {
     const previous = settings[name]
-    setSaved('')
-    setSaveError('')
     setChanges((current) => ({ ...current, [name]: value }))
     try {
       const response = await updateAlertSettings({ [name]: value })
       if (!response.ok) throw new Error('Not saved')
-      setSaved(name)
+      showToast('Saved')
     } catch {
       setChanges((current) => ({ ...current, [name]: previous }))
-      setSaveError(SERVER_ERROR)
+      showToast('Not saved. The server didn’t respond.', () => save(name, value))
     }
   }
 
@@ -64,7 +58,6 @@ function AlertSettings() {
       label={label}
       type="checkbox"
       checked={settings[name]}
-      saved={saved === name}
       onChange={(event) => save(name, event.target.checked)}
     />
   )
@@ -75,7 +68,6 @@ function AlertSettings() {
       type="radio"
       name={name}
       checked={settings[name] === mode}
-      saved={saved === name && settings[name] === mode}
       onChange={() => save(name, mode)}
     />
   )
@@ -84,11 +76,6 @@ function AlertSettings() {
     <section>
       <h2 className="section__title">Notifications</h2>
       {error && !data && <LoadError what="Your notification settings" onRetry={reload} />}
-      {saveError && (
-        <p className="error" role="alert">
-          {saveError}
-        </p>
-      )}
       {!data && !error && <Loading what="your notification settings" size="list" />}
       {settings && (
         <form>

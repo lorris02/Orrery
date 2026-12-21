@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { getNotifications, markNotificationRead } from './api.js'
-import { SERVER_ERROR, useApi } from './useApi.js'
+import { showToast } from './toast.js'
+import { useApi } from './useApi.js'
 
 const PAGE_SIZE = 20
 const MAX_SHOWN = 500
@@ -11,7 +12,6 @@ export function useNotifications() {
   const [limit, setLimit] = useState(PAGE_SIZE)
   const load = useCallback(() => getNotifications(limit), [limit])
   const { data, error, reload } = useApi(load)
-  const [readError, setReadError] = useState('')
   const { pathname } = useLocation()
 
   useEffect(() => {
@@ -28,13 +28,12 @@ export function useNotifications() {
   }, [pathname, reload])
 
   async function markRead(id) {
-    setReadError('')
     try {
       const response = await markNotificationRead(id)
-      if (!response.ok) setReadError(SERVER_ERROR)
+      if (!response.ok) throw new Error('Not saved')
       reload()
     } catch {
-      setReadError(SERVER_ERROR)
+      showToast('Not marked as read. The server didn’t respond.', () => markRead(id))
     }
   }
 
@@ -42,7 +41,6 @@ export function useNotifications() {
     data,
     error,
     reload,
-    readError,
     markRead,
     canShowMore: Boolean(data?.has_more) && limit < MAX_SHOWN,
     showMore: () => setLimit((current) => current + PAGE_SIZE),

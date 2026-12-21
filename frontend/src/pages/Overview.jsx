@@ -74,7 +74,6 @@ function Overview() {
       item={item}
       username={connection.data?.username}
       onRead={notifications.markRead}
-      readError={notifications.readError}
       onPhone={onPhone}
     />
   )
