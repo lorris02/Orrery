@@ -44,7 +44,7 @@ services:
       - key: SMTP_FROM
         value: GitHub Tracker <no-reply@mail.jonathanilori.com>
       - key: FRONTEND_URL
-        value: https://tracker.jonathanilori.com
+        value: https://gittracker.jonathanilori.com
       - key: API_URL
         value: https://api.jonathanilori.com
 
@@ -55,7 +55,7 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     domains:
-      - tracker.jonathanilori.com
+      - gittracker.jonathanilori.com
     routes:
       - type: rewrite
         source: /*
