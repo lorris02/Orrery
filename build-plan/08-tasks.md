@@ -26,4 +26,4 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
 | 20 | Two-factor authentication | FR5 | With 2FA on, login asks for an authenticator code | To do (v1.1 candidate) |
 | 21 | Delete account | NFR8 | Every row tied to the user is removed | Done |
-| 22 | Deploy: Render static site + VPS (Nginx, HTTPS, api subdomain, separate processes) | C2, NFR3 | Live site works end to end; restart brings every process back | To do |
+| 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

@@ -1,4 +1,4 @@
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     encryption_key: SecretStr
     frontend_url: str = "http://localhost:5173"
+    api_url: str = "http://localhost:8001"
+    cron_secret: SecretStr = SecretStr("")
+    run_worker: bool = False
 
     github_client_id: str = Field(min_length=1)
     github_client_secret: SecretStr = Field(min_length=1)
@@ -22,6 +25,21 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = "GitHub Tracker <no-reply@example.com>"
     smtp_tls: bool = False
+
+    @field_validator("encryption_key")
+    @classmethod
+    def use_url_safe_key(cls, key: SecretStr) -> SecretStr:
+        # Render generates standard base64, but Fernet only takes the URL-safe kind.
+        return SecretStr(key.get_secret_value().replace("+", "-").replace("/", "_"))
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, url: str) -> str:
+        # Hosts show the URL without the driver name that SQLAlchemy needs.
+        scheme, separator, rest = url.partition("://")
+        if scheme in ("postgres", "postgresql"):
+            return f"postgresql+psycopg{separator}{rest}"
+        return url
 
 
 settings = Settings()

@@ -1,7 +1,12 @@
 from celery import Celery
 from celery.schedules import crontab
+from kombu.transport.redis import Transport
 
 from app.config import settings
+
+# The worker asks Redis for jobs again after this long. New jobs still arrive at once, and
+# hosted Redis has a monthly command limit that the default of 1 second would use up.
+Transport.brpop_timeout = 15
 
 celery_app = Celery("github_tracker", broker=settings.redis_url, include=["app.jobs"])
 
@@ -11,6 +16,7 @@ celery_app.conf.update(
     task_acks_late=True,
     task_reject_on_worker_lost=True,
     broker_connection_retry_on_startup=True,
+    broker_connection_max_retries=None,
     task_publish_retry_policy={"max_retries": 1},
     timezone="UTC",
     beat_schedule={
