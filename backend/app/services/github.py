@@ -2,6 +2,7 @@ import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from urllib.parse import urlencode
 
 import httpx2
@@ -22,9 +23,15 @@ API_URL = "https://api.github.com"
 STATE_LIFETIME_SECONDS = 10 * 60
 RENEW_BEFORE = timedelta(minutes=5)
 PAGE_SIZE = 100
+# Scheduled checks leave this many requests per hour for what the user does in the app.
+CHECK_RESERVE = 500
 
 
 class GithubError(Exception):
+    pass
+
+
+class GithubRateLimitError(GithubError):
     pass
 
 
@@ -145,34 +152,64 @@ def get_access_token(db: Session, account: GithubAccount) -> str:
     return decrypt(account.access_token)
 
 
-def list_public_repos(client: httpx2.Client, token: str, username: str) -> list[PublicRepo]:
-    repos: dict[int, PublicRepo] = {}
-    page = 1
+def get_username(client: httpx2.Client, token: str) -> str:
     try:
-        while True:
-            response = _api_get(
-                client,
-                token,
-                f"/users/{username}/repos",
-                params={"type": "owner", "per_page": PAGE_SIZE, "page": page},
-            )
-            response.raise_for_status()
-            items = response.json()
-            for item in items:
-                if not item["private"]:
-                    repos[item["id"]] = PublicRepo(
-                        github_repo_id=item["id"],
-                        name=item["name"],
-                        description=item["description"],
-                        language=item["language"],
-                        stars=item["stargazers_count"],
-                        forks=item["forks_count"],
-                    )
-            if len(items) < PAGE_SIZE:
-                return list(repos.values())
-            page += 1
+        return str(_get_profile(client, token)["login"])
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
+
+
+def list_followers(client: httpx2.Client, token: str, username: str) -> set[str]:
+    items = _get_all(client, token, f"/users/{username}/followers", {}, CHECK_RESERVE)
+    try:
+        return {str(item["login"]) for item in items}
+    except (KeyError, TypeError):
+        raise GithubError from None
+
+
+def list_public_repos(
+    client: httpx2.Client, token: str, username: str, reserve: int = 0
+) -> list[PublicRepo]:
+    items = _get_all(client, token, f"/users/{username}/repos", {"type": "owner"}, reserve)
+    try:
+        repos = {
+            item["id"]: PublicRepo(
+                github_repo_id=item["id"],
+                name=item["name"],
+                description=item["description"],
+                language=item["language"],
+                stars=item["stargazers_count"],
+                forks=item["forks_count"],
+            )
+            for item in items
+            if not item["private"]
+        }
+    except (KeyError, TypeError):
+        raise GithubError from None
+    return list(repos.values())
+
+
+def _get_all(
+    client: httpx2.Client, token: str, path: str, params: dict[str, str | int], reserve: int
+) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        try:
+            response = _api_get(
+                client, token, path, params={**params, "per_page": PAGE_SIZE, "page": page}
+            )
+            response.raise_for_status()
+            batch = response.json()
+            remaining = int(response.headers.get("x-ratelimit-remaining", reserve))
+        except (httpx2.HTTPError, ValueError):
+            raise GithubError from None
+        if remaining < reserve:
+            raise GithubRateLimitError
+        items.extend(batch)
+        if len(batch) < PAGE_SIZE:
+            return items
+        page += 1
 
 
 def get_readme(client: httpx2.Client, token: str, username: str, repo: str) -> str | None:

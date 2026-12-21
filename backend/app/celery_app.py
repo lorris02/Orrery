@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.schedules import crontab
 
 from app.config import settings
 
@@ -14,5 +15,6 @@ celery_app.conf.update(
     timezone="UTC",
     beat_schedule={
         "heartbeat": {"task": "app.jobs.heartbeat", "schedule": 60.0},
+        "hourly-checks": {"task": "app.jobs.check_all_accounts", "schedule": crontab(minute=0)},
     },
 )

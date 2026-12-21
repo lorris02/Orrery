@@ -322,3 +322,30 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The repo import still runs inside the API (task 8). The plan only moves emails, but it could become a job too.
 - If a code email runs out of retries, the user sees nothing and has to ask for a new code.
 - Manual testing left a few more fake `task10...@example.com` users in the dev database.
+
+## Task 11 — Hourly follower and star checks
+**Star names are not available:** listing stargazers was tried with an installation token and a user token, both with Metadata read granted and `application/vnd.github.star+json`. GitHub answered 403 for all 14 repos. The reply names `contents=write` as the other option, which breaks NFR7, so star checks compare counts and names are left to task 17's webhooks.
+**Plan:** an hourly job queues one check per GitHub account. A check compares followers and star counts with what's stored, writes events for the differences and saves today's follower count. Checks stop when the account's GitHub allowance runs low (NFR6).
+**Files:** `backend/app/` (`models.py`, `celery_app.py`, `jobs.py`, `services/github.py`, `services/repos.py`, `services/checks.py`), one migration, `backend/tests/` (`fake_github.py`, `test_checks.py`), `build-plan/06-database.md`.
+
+**Built, waiting for one check:** a real follow from a second GitHub account (the "done when"). Checks so far: pytest 125 passed, ruff and mypy clean. With the real worker and GitHub account, the first check saved all 4 followers without events and the second added nothing. Differences made in a rolled-back transaction gave the right follow, unfollow and unstar events.
+
+**Each file's job**
+- `backend/app/services/checks.py`: compares followers with the last check and saves the day's count.
+- `backend/app/services/repos.py`: `save_repos` is shared by the import and the hourly check, and records star changes.
+- `backend/app/services/github.py`: reads followers, and stops when the allowance is low.
+- `backend/app/jobs.py`, `celery_app.py`: the hourly job, which queues one check per account.
+- `backend/alembic/versions/079d585d6ecb_...`: `repo_events`, `follower_events`, `current_followers`, `follower_counts`.
+
+**Key decisions**
+- Star events hold an amount instead of a name. If one person stars and another unstars within the hour, no event is seen.
+- Everything is read from GitHub before anything is saved, so a failed request can't look like people unfollowing.
+- The first check creates no events, because those followers aren't new to the user.
+- Checks leave 500 of the account's 5,000 requests per hour free for the app itself.
+
+**Packages added:** none.
+
+**Not sure about**
+- A follower who renames their account shows as one unfollow and one follow, because the plan stores logins, not ids.
+- Fork counts are updated, but fork events (FR12) are not part of this task.
+- The private key added for the stargazer test is not used by the app.

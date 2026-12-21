@@ -1,6 +1,17 @@
+import datetime as dt
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String, Text, false, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    false,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -65,3 +76,48 @@ class Repo(Base):
     @property
     def url(self) -> str:
         return f"https://github.com/{self.account.username}/{self.name}"
+
+
+class RepoEvent(Base):
+    __tablename__ = "repo_events"
+    __table_args__ = (CheckConstraint("type IN ('star', 'unstar', 'fork')", name="type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repo_id: Mapped[int] = mapped_column(ForeignKey("repos.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(10))
+    actor_login: Mapped[str | None] = mapped_column(String(255))
+    amount: Mapped[int] = mapped_column(default=1, server_default="1")
+    happened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class FollowerEvent(Base):
+    __tablename__ = "follower_events"
+    __table_args__ = (CheckConstraint("type IN ('follow', 'unfollow')", name="type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    github_account_id: Mapped[int] = mapped_column(
+        ForeignKey("github_accounts.id", ondelete="CASCADE"), index=True
+    )
+    type: Mapped[str] = mapped_column(String(10))
+    actor_login: Mapped[str] = mapped_column(String(255))
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CurrentFollower(Base):
+    __tablename__ = "current_followers"
+
+    github_account_id: Mapped[int] = mapped_column(
+        ForeignKey("github_accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    follower_login: Mapped[str] = mapped_column(String(255), primary_key=True)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class FollowerCount(Base):
+    __tablename__ = "follower_counts"
+
+    github_account_id: Mapped[int] = mapped_column(
+        ForeignKey("github_accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int]
