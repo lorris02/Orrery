@@ -88,28 +88,110 @@
   color: var(--dim);
 }
 
-.landing-shot {
+.preview {
   height: 21rem;
   overflow: hidden;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  background: var(--side);
+  border: 1px solid var(--popover-line);
   border-bottom: 0;
   border-radius: 0.875rem 0.875rem 0 0;
+  box-shadow: var(--shadow-popover);
 }
 
-.landing-shot__picture {
+.preview__page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview .avatar,
+.preview .glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+}
+
+.preview .avatar {
+  border-radius: 50%;
+}
+
+.preview__topbar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+}
+
+.preview__changes {
   display: none;
 }
 
-.landing-shot__image {
-  display: block;
-  width: 100%;
-  height: auto;
+.preview__changes,
+.preview__detail {
+  padding: 1rem;
+  background: var(--bg);
 }
 
-[data-theme='dark'] .landing-shot__picture--dark,
-[data-theme='light'] .landing-shot__picture--light {
+.preview__title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.preview__change {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: 2.875rem;
+  color: var(--dim);
+}
+
+.preview__change strong {
+  color: var(--ink);
+}
+
+.preview__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview__time {
+  white-space: nowrap;
+}
+
+.preview__bars {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 11rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview__bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+}
+
+.preview__bar--kept {
+  background: var(--mark);
+}
+
+.preview__bar--github {
+  background: var(--green);
+}
+
+.preview__figures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+  color: var(--dim);
+}
+
+.preview__value {
   display: block;
+  font-size: 1.125rem;
+  color: var(--ink);
 }
 
 .landing__section {
@@ -334,9 +416,17 @@
     display: inline-flex;
   }
 
-  .landing-shot {
-    height: auto;
-    aspect-ratio: 1.45;
+  .preview {
+    height: 24rem;
+  }
+
+  .preview__page {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+
+  .preview__changes {
+    display: block;
+    border-right: 1px solid var(--line);
   }
 
   .legal__row {

@@ -1,12 +1,9 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { getCurrentUser } from '../api.js'
-import dashboardDark from '../assets/dashboard-dark.webp'
-import dashboardLight from '../assets/dashboard-light.webp'
-import dashboardPhoneDark from '../assets/dashboard-phone-dark.webp'
-import dashboardPhoneLight from '../assets/dashboard-phone-light.webp'
 import ChangeMark from '../components/ChangeMark.jsx'
 import ChangeText from '../components/ChangeText.jsx'
+import ExamplePreview from '../components/ExamplePreview.jsx'
 import ExampleWall from '../components/ExampleWall.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
 import Footer from '../components/Footer.jsx'
@@ -56,21 +53,6 @@ const QUESTIONS = [
   ['Does it cost anything?', 'No. GitHub Tracker is free.'],
 ]
 
-function Screenshot({ theme, wide, phone }) {
-  return (
-    <picture className={`landing-shot__picture landing-shot__picture--${theme}`}>
-      <source media="(width < 40rem)" srcSet={phone} width={780} height={1300} />
-      <img
-        className="landing-shot__image"
-        src={wide}
-        width={2000}
-        height={1560}
-        alt="The overview with example data: a chart of 90 days of views, most of them saved only here, next to a list of new followers, stars, and forks."
-      />
-    </picture>
-  )
-}
-
 function Hero({ hasSession }) {
   return (
     <div className="landing__hero">
@@ -97,12 +79,9 @@ function Hero({ hasSession }) {
               </>
             )}
           </div>
-          <p className="note">The picture shows example data.</p>
+          <p className="note">The preview shows example data.</p>
         </div>
-        <div className="landing-shot">
-          <Screenshot theme="dark" wide={dashboardDark} phone={dashboardPhoneDark} />
-          <Screenshot theme="light" wide={dashboardLight} phone={dashboardPhoneLight} />
-        </div>
+        <ExamplePreview />
       </div>
     </div>
   )
