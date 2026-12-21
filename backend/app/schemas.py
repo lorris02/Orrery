@@ -44,6 +44,20 @@ class DeleteAccountRequest(BaseModel):
     password: SecretStr = Field(max_length=128)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: SecretStr = Field(max_length=128)
+    new_password: NewPassword
+
+
+class ChangeEmailRequest(BaseModel):
+    email: LowercaseEmail
+    password: SecretStr = Field(max_length=128)
+
+
+class ConfirmEmailRequest(BaseModel):
+    code: Code
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

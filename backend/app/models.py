@@ -35,12 +35,16 @@ class User(Base):
 
 class AuthToken(Base):
     __tablename__ = "auth_tokens"
-    __table_args__ = (CheckConstraint("type IN ('verify', 'login', 'reset')", name="type"),)
+    __table_args__ = (
+        CheckConstraint("type IN ('verify', 'login', 'reset', 'email')", name="type"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     type: Mapped[str] = mapped_column(String(10))
     token_hash: Mapped[str] = mapped_column(String(64))
+    # The address an email change is for.
+    new_email: Mapped[str | None] = mapped_column(String(320))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -232,6 +236,8 @@ class Email(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     kind: Mapped[str] = mapped_column(String(10))
+    # Empty for the user's own address, which is looked up when the email is sent.
+    to_address: Mapped[str | None] = mapped_column(String(320))
     subject: Mapped[str] = mapped_column(String(255))
     body: Mapped[str | None] = mapped_column(Text)
     covers_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

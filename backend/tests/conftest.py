@@ -81,9 +81,10 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> Outbox:
         subject: str,
         body: str,
         covers_from: datetime | None = None,
+        to_address: str | None = None,
     ) -> None:
-        real_add(db, user_id, kind, subject, body, covers_from)
-        to = db.scalars(select(User.email).where(User.id == user_id)).one()
+        real_add(db, user_id, kind, subject, body, covers_from, to_address)
+        to = to_address or db.scalars(select(User.email).where(User.id == user_id)).one()
         written.append((to, subject, body))
 
     monkeypatch.setattr(emails, "add", add)

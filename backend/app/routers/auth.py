@@ -32,6 +32,21 @@ def email_not_sent() -> HTTPException:
     return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The email could not be sent")
 
 
+def email_taken() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
+
+
+def set_login_cookie(response: Response, user: User) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        create_access_token(user),
+        max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+
+
 @router.post(
     "/signup",
     status_code=status.HTTP_201_CREATED,
@@ -42,9 +57,7 @@ def signup(body: SignupRequest, db: DbSession, background: BackgroundTasks) -> U
     try:
         user = auth.sign_up(db, body.email, body.password.get_secret_value())
     except auth.EmailTakenError:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "An account with this email already exists"
-        ) from None
+        raise email_taken() from None
     except auth.EmailNotSentError:
         raise email_not_sent() from None
     background.add_task(send_codes)
@@ -94,14 +107,7 @@ def login(body: LoginRequest, response: Response, db: DbSession) -> User:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirm your email first") from None
     except TooManyAttemptsError:
         raise too_many_attempts() from None
-    response.set_cookie(
-        COOKIE_NAME,
-        create_access_token(user),
-        max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()),
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-    )
+    set_login_cookie(response, user)
     return user
 
 

@@ -8,7 +8,7 @@ from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import generate_code, hash_password, hash_token, verify_password
 from app.services import emails
-from app.services.errors import ServerBusyError, TooManyAttemptsError
+from app.services.errors import ServerBusyError, TooManyAttemptsError, WrongPasswordError
 
 CODE_LIFETIME = timedelta(hours=1)
 
@@ -57,7 +57,14 @@ def _send_verify_code(db: Session, user: User) -> None:
     _send_code(db, user, "verify", "Confirm your email", "confirmation")
 
 
-def _send_code(db: Session, user: User, token_type: str, subject: str, code_name: str) -> None:
+def _send_code(
+    db: Session,
+    user: User,
+    token_type: str,
+    subject: str,
+    code_name: str,
+    new_email: str | None = None,
+) -> None:
     now = datetime.now(UTC)
     db.execute(
         update(AuthToken)
@@ -74,6 +81,7 @@ def _send_code(db: Session, user: User, token_type: str, subject: str, code_name
             user_id=user.id,
             type=token_type,
             token_hash=hash_token(code),
+            new_email=new_email,
             expires_at=now + CODE_LIFETIME,
         )
     )
@@ -83,6 +91,7 @@ def _send_code(db: Session, user: User, token_type: str, subject: str, code_name
         "code",
         subject,
         f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
+        to_address=new_email,
     )
     db.commit()
 
@@ -178,3 +187,80 @@ def log_in(db: Session, email: str, password: str) -> User:
     if not user.email_verified:
         raise EmailNotVerifiedError
     return user
+
+
+def check_password(user: User, password: str) -> None:
+    # Shares the login counter, so this can't be used to guess more passwords than login allows.
+    attempts_key = f"login_fail:{user.email}"
+    if not allow_attempt(attempts_key):
+        raise TooManyAttemptsError
+    try:
+        matches, _ = verify_password(password, user.password_hash)
+    except ServerBusyError:
+        give_back_attempt(attempts_key)
+        raise
+    if not matches:
+        raise WrongPasswordError
+    clear_attempts(attempts_key)
+
+
+def change_password(db: Session, user: User, current: str, new: str) -> None:
+    check_password(user, current)
+    user.password_hash = hash_password(new)
+    db.commit()
+
+
+def request_email_change(db: Session, user: User, email: str, password: str) -> None:
+    if not allow_attempt(f"email_request:{user.id}"):
+        raise TooManyAttemptsError
+    check_password(user, password)
+    _require_codes(db)
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise EmailTakenError
+    _send_code(db, user, "email", "Confirm your new email", "email change", new_email=email)
+
+
+def confirm_email_change(db: Session, user: User, code: str) -> None:
+    attempts_key = f"email_fail:{user.id}"
+    if not allow_attempt(attempts_key):
+        raise TooManyAttemptsError
+    now = datetime.now(UTC)
+    new_email = db.scalar(
+        select(AuthToken.new_email)
+        .where(
+            AuthToken.user_id == user.id,
+            AuthToken.type == "email",
+            AuthToken.token_hash == hash_token(code),
+            AuthToken.used_at.is_(None),
+            AuthToken.expires_at > now,
+        )
+        .with_for_update()
+    )
+    if new_email is None:
+        raise InvalidCodeError
+
+    old_email = user.email
+    # The unique index decides, because someone can sign up with the address in the meantime.
+    try:
+        db.execute(update(User).where(User.id == user.id).values(email=new_email))
+    except IntegrityError:
+        db.rollback()
+        raise EmailTakenError from None
+    # Every code, because a reset code in the old inbox would still open the account.
+    db.execute(
+        update(AuthToken)
+        .where(AuthToken.user_id == user.id, AuthToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    emails.add(
+        db,
+        user.id,
+        "notice",
+        "Your email was changed",
+        "The email address of your GitHub Tracker account was changed.\n\n"
+        "This address gets no more emails from GitHub Tracker.",
+        to_address=old_email,
+    )
+    db.commit()
+    db.refresh(user)
+    clear_attempts(attempts_key)

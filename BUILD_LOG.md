@@ -715,3 +715,19 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - Views in the repo list are empty, not 0, when no traffic was ever saved.
 
 **Packages added:** none.
+
+## Task 31 — Change email and password
+**Plan:** two endpoints for the email (ask for a code at the new address, then confirm it) and one for the password. Both ask for the current password. The old address gets a notice when the email changes.
+**Files:** `backend/app/services/account.py`, `services/auth.py`, `services/emails.py`, `routers/account.py`, `routers/auth.py`, `models.py`, `schemas.py`, one migration, `backend/tests/test_change_email.py`, `test_change_password.py`, `conftest.py`.
+
+**Checks:** 19 new tests; pytest 329 passed, ruff and mypy clean. The migration was tested up and down on the development database.
+**Key decisions**
+- FR20 said the email can't be changed. The approved settings design asks for it, so FR20 is replaced, and FR23 is new for the password.
+- The new address is saved with its code in `auth_tokens`. The account keeps the old email until the code is entered.
+- Changing the email cancels every open code, because a reset code in the old inbox would still open the account.
+- Wrong passwords here count together with failed logins, as for deleting the account. The check now lives in one place, `auth.check_password`.
+- Changing the password logs out every other browser. This one gets a new cookie.
+- `emails.to_address` is only filled when an email must go somewhere other than the user's current address.
+- `tests/conftest.py` changed only so the fake outbox knows the new address field.
+
+**Packages added:** none.

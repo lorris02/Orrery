@@ -4,3 +4,7 @@ class TooManyAttemptsError(Exception):
 
 class ServerBusyError(Exception):
     pass
+
+
+class WrongPasswordError(Exception):
+    pass
