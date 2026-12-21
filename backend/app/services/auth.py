@@ -10,7 +10,7 @@ from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts
 from app.security import generate_code, hash_password, hash_token, verify_password
 
-VERIFY_CODE_LIFETIME = timedelta(hours=1)
+CODE_LIFETIME = timedelta(hours=1)
 
 
 class EmailTakenError(Exception):
@@ -52,21 +52,35 @@ def sign_up(db: Session, email: str, password: str) -> User:
 
 
 def _send_verify_code(db: Session, user: User) -> None:
+    _send_code(db, user, "verify", "Confirm your email", "confirmation")
+
+
+def _send_code(db: Session, user: User, token_type: str, subject: str, code_name: str) -> None:
+    now = datetime.now(UTC)
+    db.execute(
+        update(AuthToken)
+        .where(
+            AuthToken.user_id == user.id,
+            AuthToken.type == token_type,
+            AuthToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
     code = generate_code()
     db.add(
         AuthToken(
             user_id=user.id,
-            type="verify",
+            type=token_type,
             token_hash=hash_token(code),
-            expires_at=datetime.now(UTC) + VERIFY_CODE_LIFETIME,
+            expires_at=now + CODE_LIFETIME,
         )
     )
     # Saved only after the email goes out, so a mail failure doesn't lose an account or a code.
     try:
         send_email(
             user.email,
-            "Confirm your email",
-            f"Your GitHub Tracker confirmation code is {code}\n\nIt expires in 1 hour.",
+            subject,
+            f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
         )
     except (SMTPException, OSError):
         db.rollback()
@@ -74,37 +88,14 @@ def _send_verify_code(db: Session, user: User) -> None:
     db.commit()
 
 
-def resend_verify_code(db: Session, email: str) -> None:
-    if not allow_attempt(f"resend:{email}"):
-        raise TooManyAttemptsError
-
-    user = db.scalar(select(User).where(User.email == email).with_for_update())
-    if user is None or user.email_verified:
-        return
-    db.execute(
-        update(AuthToken)
-        .where(
-            AuthToken.user_id == user.id,
-            AuthToken.type == "verify",
-            AuthToken.used_at.is_(None),
-        )
-        .values(used_at=datetime.now(UTC))
-    )
-    _send_verify_code(db, user)
-
-
-def verify_email(db: Session, email: str, code: str) -> User:
-    attempts_key = f"verify_fail:{email}"
-    if not allow_attempt(attempts_key):
-        raise TooManyAttemptsError
-
+def _use_code(db: Session, email: str, token_type: str, code: str) -> User:
     now = datetime.now(UTC)
     row = db.execute(
         select(User, AuthToken)
         .join(AuthToken, AuthToken.user_id == User.id)
         .where(
             User.email == email,
-            AuthToken.type == "verify",
+            AuthToken.type == token_type,
             AuthToken.token_hash == hash_token(code),
             AuthToken.used_at.is_(None),
             AuthToken.expires_at > now,
@@ -116,10 +107,51 @@ def verify_email(db: Session, email: str, code: str) -> User:
 
     user, token = row._tuple()
     token.used_at = now
+    return user
+
+
+def resend_verify_code(db: Session, email: str) -> None:
+    if not allow_attempt(f"resend:{email}"):
+        raise TooManyAttemptsError
+
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
+    if user is not None and not user.email_verified:
+        _send_verify_code(db, user)
+
+
+def verify_email(db: Session, email: str, code: str) -> User:
+    attempts_key = f"verify_fail:{email}"
+    if not allow_attempt(attempts_key):
+        raise TooManyAttemptsError
+
+    user = _use_code(db, email, "verify", code)
     user.email_verified = True
     db.commit()
     clear_attempts(attempts_key)
     return user
+
+
+def request_password_reset(db: Session, email: str) -> None:
+    if not allow_attempt(f"reset_request:{email}"):
+        raise TooManyAttemptsError
+
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
+    if user is not None:
+        _send_code(db, user, "reset", "Reset your password", "password reset")
+
+
+def reset_password(db: Session, email: str, code: str, password: str) -> None:
+    attempts_key = f"reset_fail:{email}"
+    if not allow_attempt(attempts_key):
+        raise TooManyAttemptsError
+
+    user = _use_code(db, email, "reset", code)
+    user.password_hash = hash_password(password)
+    # The code came from the user's inbox, which is the same proof email confirmation asks for.
+    user.email_verified = True
+    db.commit()
+    clear_attempts(attempts_key)
+    clear_attempts(f"login_fail:{email}")
 
 
 def log_in(db: Session, email: str, password: str) -> User:

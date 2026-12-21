@@ -4,8 +4,10 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
+from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.models import User
 
 ACCESS_TOKEN_LIFETIME = timedelta(days=7)
 JWT_ALGORITHM = "HS256"
@@ -24,25 +26,37 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return matches and password_hash is not None
 
 
-def create_access_token(user_id: int) -> str:
+def _password_fingerprint(user: User) -> str:
+    return hash_token(user.password_hash or "")
+
+
+def create_access_token(user: User) -> str:
+    # Tying the token to the password hash logs out old sessions when the password changes.
     return jwt.encode(
-        {"sub": str(user_id), "exp": datetime.now(UTC) + ACCESS_TOKEN_LIFETIME},
+        {
+            "sub": str(user.id),
+            "exp": datetime.now(UTC) + ACCESS_TOKEN_LIFETIME,
+            "pwd": _password_fingerprint(user),
+        },
         settings.jwt_secret.get_secret_value(),
         algorithm=JWT_ALGORITHM,
     )
 
 
-def decode_access_token(token: str) -> int | None:
+def get_token_user(db: Session, token: str) -> User | None:
     try:
         payload = jwt.decode(
             token,
             settings.jwt_secret.get_secret_value(),
             algorithms=[JWT_ALGORITHM],
-            options={"require": ["sub", "exp"]},
+            options={"require": ["sub", "exp", "pwd"]},
         )
-        return int(payload["sub"])
+        user = db.get(User, int(payload["sub"]))
     except (jwt.InvalidTokenError, ValueError):
         return None
+    if user is None or payload["pwd"] != _password_fingerprint(user):
+        return None
+    return user
 
 
 def generate_code() -> str:

@@ -181,3 +181,28 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - Logging out clears the cookie, but a copied token would still work until it expires. Ending sessions on the server would need a token list in Redis.
 - Anyone who knows an email can block its login for 15 minutes by guessing wrong. That comes with NFR9 counting per email.
 - Manual testing left one more fake user, `task5@example.com`.
+
+## Task 6 — Password reset
+**Plan:** `POST /auth/password-reset` emails a 6-digit code and `POST /auth/password-reset/confirm` sets the new password with it. The plan had one endpoint doing both; two are clearer because they take different input. React pages to ask for a code and to set the new password.
+**Files:** `backend/app/` (`schemas.py`, `security.py`, `deps.py`, `services/auth.py`, `routers/auth.py`), `backend/tests/` (`test_password_reset.py`, `test_login.py`), `frontend/src/` (`App.jsx`, `api.js`, `pages/ForgotPassword.jsx`, `pages/ResetPassword.jsx`, `pages/Login.jsx`), `build-plan/07-api-endpoints.md`.
+
+**Done.** Checks: pytest 61 passed, ruff, mypy, `npm run lint` and `npm run build` clean. In the browser, a locked test account asked for a code, set a new password and logged in with it; the API then refused the old password.
+
+**Each file's job**
+- `backend/app/services/auth.py`: adds `request_password_reset` and `reset_password`. Sending and checking codes is now shared with email confirmation.
+- `backend/app/security.py`: login tokens now carry a fingerprint of the password hash; `get_token_user` checks it.
+- `backend/app/routers/auth.py`, `schemas.py`: the two reset endpoints and their input.
+- `backend/tests/test_password_reset.py`: the reset rules.
+- `frontend/src/pages/ForgotPassword.jsx`, `ResetPassword.jsx`: ask for a code, then set the new password. `Login.jsx` links to them.
+
+**Key decisions**
+- Changing the password logs out every existing session, so someone who got into the account doesn't stay in.
+- A reset also confirms the email, because the code came from that inbox, and it lifts a login lockout.
+- Asking for a reset gives the same answer for any email. Requests and code attempts are each limited to 5 per 15 minutes.
+- A new code cancels the previous one, and a confirmation code can't be used as a reset code or the other way round.
+
+**Packages added:** none.
+
+**Not sure about**
+- A reset request for a real account takes slightly longer because it sends an email, so careful timing could reveal that the account exists. Task 10 moves only the signup email to Celery; moving this one too would close the gap.
+- `test_me_rejects_bad_tokens` became `test_me_accepts_only_intact_tokens`. Hand-made tokens would now always fail for lacking the fingerprint, so it alters a real token and also checks that an unaltered one works.

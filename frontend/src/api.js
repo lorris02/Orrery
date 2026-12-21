@@ -15,3 +15,6 @@ export const resendCode = (email) => request('/auth/resend-code', 'POST', { emai
 export const logIn = (email, password) => request('/auth/login', 'POST', { email, password })
 export const logOut = () => request('/auth/logout', 'POST')
 export const getCurrentUser = () => request('/auth/me')
+export const requestPasswordReset = (email) => request('/auth/password-reset', 'POST', { email })
+export const resetPassword = (email, code, password) =>
+  request('/auth/password-reset/confirm', 'POST', { email, code, password })
