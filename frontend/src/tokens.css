@@ -32,8 +32,10 @@
   --draw: 400ms var(--ease);
   --breath: 1.4s ease-in-out;
   --topbar: 3.5rem;
+  --page: 80rem;
 
   color-scheme: light;
+  scrollbar-gutter: stable;
   scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
 }
 

@@ -49,7 +49,7 @@ a:hover {
 }
 
 .page {
-  max-width: 60rem;
+  max-width: var(--page);
   padding: 1.5rem 1rem 3rem;
 }
 
