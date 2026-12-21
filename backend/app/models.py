@@ -121,3 +121,28 @@ class FollowerCount(Base):
     )
     date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
     count: Mapped[int]
+
+
+class TrafficDaily(Base):
+    __tablename__ = "traffic_daily"
+
+    repo_id: Mapped[int] = mapped_column(
+        ForeignKey("repos.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    views: Mapped[int]
+    unique_views: Mapped[int]
+    clones: Mapped[int]
+    unique_clones: Mapped[int]
+
+
+class TrafficReferrer(Base):
+    __tablename__ = "traffic_referrers"
+
+    repo_id: Mapped[int] = mapped_column(
+        ForeignKey("repos.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    referrer: Mapped[str] = mapped_column(String(255), primary_key=True)
+    count: Mapped[int]
+    uniques: Mapped[int]

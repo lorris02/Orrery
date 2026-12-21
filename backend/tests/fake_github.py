@@ -38,6 +38,8 @@ class FakeGithub:
         self.followers: list[str] = []
         self.followers_status = 200
         self.remaining = 4999
+        self.traffic: dict[str, object] = {}
+        self.traffic_status: dict[str, int] = {}
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
@@ -66,6 +68,14 @@ class FakeGithub:
             if self.followers_status != 200:
                 return httpx2.Response(self.followers_status, json={})
             return self.page(request, [{"login": login} for login in self.followers])
+        if "/traffic/" in path:
+            repo, _, kind = path.removeprefix(f"/repos/{self.login}/").partition("/traffic/")
+            empty: object = [] if kind == "popular/referrers" else {kind: []}
+            return httpx2.Response(
+                self.traffic_status.get(repo, 200),
+                json=self.traffic.get(f"{repo}/{kind}", empty),
+                headers={"x-ratelimit-remaining": str(self.remaining)},
+            )
         name = path.removeprefix(f"/repos/{self.login}/").removesuffix("/readme")
         if self.readme_status != 200:
             return httpx2.Response(self.readme_status, json={})
