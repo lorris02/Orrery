@@ -60,6 +60,13 @@ class GithubAccount(Base):
     access_lost_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Empty until the follower names are read for the first time.
     followers_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    name: Mapped[str | None] = mapped_column(Text)
+    bio: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    company: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    github_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Repo(Base):

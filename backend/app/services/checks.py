@@ -57,7 +57,7 @@ def check_account(db: Session, account_id: int) -> None:
 
         # The lock keeps an import running at the same time from recording the same change twice.
         db.refresh(account, with_for_update=True)
-        account.username = profile.username
+        github.save_profile(account, profile)
         if followers is not None:
             _save_followers(db, account, followers, left)
         elif tracking == "count":

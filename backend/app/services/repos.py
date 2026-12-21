@@ -1,18 +1,19 @@
 import logging
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 import httpx2
 from fastapi import BackgroundTasks
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
-from app.models import GithubAccount, Repo, RepoEvent, User
+from app.models import GithubAccount, Repo, RepoEvent, TrafficDaily, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
+from app.schemas import RepoListItem
 from app.services import github
 from app.services.alerts import send_alerts
 from app.services.errors import TooManyAttemptsError
@@ -23,6 +24,7 @@ ImportStatus = Literal["idle", "running", "failed"]
 # A crashed import stops counting as running after this long.
 RUNNING_SECONDS = 10 * 60
 FAILED_SECONDS = 24 * 60 * 60
+VIEW_DAYS = 90
 
 
 class NotConnectedError(Exception):
@@ -155,15 +157,24 @@ def save_readmes(
         db.commit()
 
 
-def list_repos(db: Session, user: User) -> list[Repo]:
+def list_repos(db: Session, user: User) -> list[RepoListItem]:
+    first = datetime.now(UTC).date() - timedelta(days=VIEW_DAYS - 1)
+    views = (
+        select(func.sum(TrafficDaily.views).filter(TrafficDaily.date >= first))
+        .where(TrafficDaily.repo_id == Repo.id)
+        .scalar_subquery()
+    )
     query = (
-        select(Repo)
+        select(Repo, views)
         .join(Repo.account)
         .where(GithubAccount.user_id == user.id)
         .options(defer(Repo.readme_html))
         .order_by(Repo.stars.desc(), Repo.name)
     )
-    return list(db.scalars(query))
+    return [
+        RepoListItem.model_validate(repo).model_copy(update={"views": total})
+        for repo, total in db.execute(query)
+    ]
 
 
 def get_repo(db: Session, user: User, repo_id: int) -> Repo | None:

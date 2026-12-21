@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from app.deps import CurrentUser, DbSession
 from app.models import Repo
 from app.routers.errors import too_many_attempts
-from app.schemas import RepoDetailOut, RepoListOut, RepoOut
+from app.schemas import RepoDetailOut, RepoListOut
 from app.services import repos
 from app.services.errors import TooManyAttemptsError
 
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/repos", tags=["repos"])
 def list_repos(user: CurrentUser, db: DbSession) -> RepoListOut:
     return RepoListOut(
         import_status=repos.get_import_status(user),
-        repos=[RepoOut.model_validate(repo) for repo in repos.list_repos(db, user)],
+        repos=repos.list_repos(db, user),
     )
 
 

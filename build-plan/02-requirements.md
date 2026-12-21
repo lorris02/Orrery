@@ -9,11 +9,14 @@
 - FR4: The user can log in with a code sent to their email.
 - FR5: The user can turn on two-factor authentication.
 - FR6: The user can reset a forgotten password and log out.
-- FR20: The email used for registration cannot be changed.
+- FR20: The user can change their email. The new address must be confirmed with a code first.
+- FR23: The user can change their password while logged in.
 
 **GitHub connection**
 - FR7: The user can connect their GitHub account in settings.
 - FR8: The user can disconnect GitHub, which deletes their GitHub data.
+- FR21: The user can view their GitHub avatar, name, bio, location, company and website, refreshed at every check.
+- FR22: Followers are shown with their avatar.
 
 **Repos**
 - FR9: The system shall import the user's public repos after GitHub is connected.

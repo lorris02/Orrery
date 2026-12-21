@@ -3,7 +3,6 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.deps import CurrentUser, DbSession
-from app.models import Notification
 from app.schemas import NotificationListOut, NotificationOut
 from app.services import notifications
 
@@ -18,13 +17,13 @@ def list_notifications(
     return NotificationListOut(
         unread_count=notifications.count_unread(db, user),
         has_more=has_more,
-        notifications=[NotificationOut.model_validate(item) for item in found],
+        notifications=notifications.with_avatars(db, user, found),
     )
 
 
-@router.patch("/{notification_id}", response_model=NotificationOut)
-def mark_read(notification_id: int, user: CurrentUser, db: DbSession) -> Notification:
+@router.patch("/{notification_id}")
+def mark_read(notification_id: int, user: CurrentUser, db: DbSession) -> NotificationOut:
     notification = notifications.mark_read(db, user, notification_id)
     if notification is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Notification not found")
-    return notification
+    return notifications.with_avatars(db, user, [notification])[0]
