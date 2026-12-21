@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import BusyButton from '../components/BusyButton.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import RepoList from '../components/RepoList.jsx'
@@ -20,7 +21,7 @@ function CheckTimes({ connection }) {
 function Repos() {
   const { repos, refresh, connection } = useOutletContext()
   const { data, error, reload } = repos
-  const { running } = refresh
+  const { running, failed } = refresh
   usePageTitle('Repos')
 
   useEffect(() => {
@@ -35,14 +36,15 @@ function Repos() {
           <CheckTimes connection={connection.data} />
         </div>
         {connection.data?.username && (
-          <button
+          <BusyButton
             className="button button--secondary"
             type="button"
-            disabled={running}
+            busy={running}
+            failed={failed}
             onClick={refresh.start}
           >
             {running ? 'Refreshing…' : 'Refresh'}
-          </button>
+          </BusyButton>
         )}
       </header>
       {data?.import_status === 'failed' && (
