@@ -28,6 +28,11 @@ function Login() {
       footer={
         <>
           <p className="card__text">
+            <Link to="/forgot-password" state={{ email }}>
+              Forgot your password?
+            </Link>
+          </p>
+          <p className="card__text">
             New here? <Link to="/signup">Create an account</Link>
           </p>
           <p className="card__text">

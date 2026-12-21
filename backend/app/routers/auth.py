@@ -5,6 +5,8 @@ from app.deps import CurrentUser, DbSession
 from app.models import User
 from app.schemas import (
     LoginRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     ResendCodeRequest,
     SignupRequest,
     UserOut,
@@ -24,10 +26,12 @@ def too_many_attempts() -> HTTPException:
     )
 
 
+def invalid_code() -> HTTPException:
+    return HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired code")
+
+
 def email_not_sent() -> HTTPException:
-    return HTTPException(
-        status.HTTP_503_SERVICE_UNAVAILABLE, "The confirmation email could not be sent"
-    )
+    return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The email could not be sent")
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=UserOut)
@@ -47,7 +51,7 @@ def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
     try:
         return auth.verify_email(db, body.email, body.code)
     except auth.InvalidCodeError:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired code") from None
+        raise invalid_code() from None
     except auth.TooManyAttemptsError:
         raise too_many_attempts() from None
 
@@ -74,7 +78,7 @@ def login(body: LoginRequest, response: Response, db: DbSession) -> User:
         raise too_many_attempts() from None
     response.set_cookie(
         COOKIE_NAME,
-        create_access_token(user.id),
+        create_access_token(user),
         max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()),
         httponly=True,
         secure=settings.cookie_secure,
@@ -93,3 +97,23 @@ def logout(response: Response) -> None:
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
     return user
+
+
+@router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED)
+def request_password_reset(body: PasswordResetRequest, db: DbSession) -> None:
+    try:
+        auth.request_password_reset(db, body.email)
+    except auth.EmailNotSentError:
+        raise email_not_sent() from None
+    except auth.TooManyAttemptsError:
+        raise too_many_attempts() from None
+
+
+@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT)
+def confirm_password_reset(body: PasswordResetConfirm, db: DbSession) -> None:
+    try:
+        auth.reset_password(db, body.email, body.code, body.password.get_secret_value())
+    except auth.InvalidCodeError:
+        raise invalid_code() from None
+    except auth.TooManyAttemptsError:
+        raise too_many_attempts() from None

@@ -4,7 +4,7 @@ from uuid import uuid4
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -111,17 +111,18 @@ def test_me_without_cookie_is_unauthorized(client: TestClient) -> None:
     assert client.get("/auth/me").status_code == 401
 
 
-@pytest.mark.parametrize("problem", ["forged", "expired", "garbage"])
-def test_me_rejects_bad_tokens(client: TestClient, db: Session, account: str, problem: str) -> None:
-    user_id = db.scalars(select(User.id).where(User.email == account)).one()
-    lifetime = timedelta(hours=-1 if problem == "expired" else 1)
-    secret = "f" * 64 if problem == "forged" else settings.jwt_secret.get_secret_value()
-    token = jwt.encode(
-        {"sub": str(user_id), "exp": datetime.now(UTC) + lifetime}, secret, algorithm="HS256"
-    )
+@pytest.mark.parametrize("problem", ["none", "forged", "expired", "garbage"])
+def test_me_accepts_only_intact_tokens(client: TestClient, account: str, problem: str) -> None:
+    log_in(client, account)
+    secret = settings.jwt_secret.get_secret_value()
+    payload = jwt.decode(client.cookies["access_token"], secret, algorithms=["HS256"])
+    if problem == "expired":
+        payload["exp"] = datetime.now(UTC) - timedelta(hours=1)
+    token = jwt.encode(payload, "f" * 64 if problem == "forged" else secret, algorithm="HS256")
+    client.cookies.clear()
     client.cookies.set("access_token", "garbage" if problem == "garbage" else token)
 
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me").status_code == (200 if problem == "none" else 401)
 
 
 def test_me_rejects_deleted_user(client: TestClient, db: Session, account: str) -> None:
