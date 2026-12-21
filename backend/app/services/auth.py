@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
-from smtplib import SMTPException
 
+from kombu.exceptions import OperationalError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.mailer import send_email
+from app.jobs import queue_email as send_email
 from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts
 from app.security import generate_code, hash_password, hash_token, verify_password
@@ -72,14 +72,14 @@ def _send_code(db: Session, user: User, token_type: str, subject: str, code_name
             expires_at=now + CODE_LIFETIME,
         )
     )
-    # Saved only after the email goes out, so a mail failure doesn't lose an account or a code.
+    # Saved only once the email is queued, so a queue failure doesn't lose an account or a code.
     try:
         send_email(
             user.email,
             subject,
             f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
         )
-    except (SMTPException, OSError):
+    except (OperationalError, OSError):
         db.rollback()
         raise EmailNotSentError from None
     db.commit()

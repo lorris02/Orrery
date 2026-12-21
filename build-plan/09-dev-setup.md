@@ -5,6 +5,9 @@
 - Docker Redis is on port **6380** because a native Windows `redis-server` uses 6379.
 - The API runs on port **8001** because another project uses 8000: `uvicorn app.main:app --reload --port 8001`.
 - In `backend/.env`, use `127.0.0.1` instead of `localhost` for Postgres, Redis and Mailpit: Windows tries IPv6 first for `localhost`, which adds about 2 seconds to every new connection.
+- Emails and scheduled jobs need two more programs, each in its own terminal from `backend/`:
+  - worker: `celery -A app.celery_app worker --pool=solo --loglevel=info` (`--pool=solo` is only for Windows)
+  - scheduler: `celery -A app.celery_app beat --loglevel=info`
 - Run `alembic` and `uvicorn` from `backend/` (that's where `.env` and `alembic.ini` are).
 - Project lives outside OneDrive on purpose (OneDrive sync broke Alembic files and locked the venv).
 - Mailpit inbox: http://localhost:8025. API docs: http://localhost:8001/docs. Frontend: http://localhost:5173.
