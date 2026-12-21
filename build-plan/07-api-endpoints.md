@@ -30,4 +30,5 @@
 | PATCH | /notifications/{id} | Mark as read | FR13 |
 | GET | /settings/notifications | Alert settings | FR14, FR19 |
 | PATCH | /settings/notifications | Change alert settings | FR14, FR19 |
+| POST | /jobs/{name} | Start a scheduled job, needs the `X-Cron-Secret` header | NFR4 |
 | DELETE | /account | Delete the account and all data | NFR8 |

@@ -1,13 +1,28 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app import worker
 from app.config import settings
-from app.routers import account, auth, charts, github, notifications, repos
+from app.routers import account, auth, charts, github, jobs, notifications, repos
 from app.routers import settings as settings_router
 
-app = FastAPI(title="GitHub Tracker API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if settings.run_worker:
+        worker.start()
+    yield
+    if settings.run_worker:
+        await run_in_threadpool(worker.stop)
+
+
+app = FastAPI(title="GitHub Tracker API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,6 +39,7 @@ app.include_router(notifications.router)
 app.include_router(settings_router.router)
 app.include_router(charts.router)
 app.include_router(account.router)
+app.include_router(jobs.router)
 
 
 @app.exception_handler(RequestValidationError)

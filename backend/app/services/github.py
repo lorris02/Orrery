@@ -90,7 +90,13 @@ def start_connection(user: User) -> str:
     # The state proves the callback belongs to a connection this user started.
     state = secrets.token_urlsafe(32)
     redis_client.set(f"github_state:{state}", user.id, ex=STATE_LIFETIME_SECONDS)
-    query = urlencode({"client_id": settings.github_client_id, "state": state})
+    query = urlencode(
+        {
+            "client_id": settings.github_client_id,
+            "redirect_uri": f"{settings.api_url}/github/callback",
+            "state": state,
+        }
+    )
     return f"{AUTHORIZE_URL}?{query}"
 
 

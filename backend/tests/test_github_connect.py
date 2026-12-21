@@ -55,6 +55,7 @@ def test_connect_redirects_to_github_without_scopes(client: TestClient, logged_i
     query = parse_qs(url.query)
     assert f"{url.scheme}://{url.netloc}{url.path}" == "https://github.com/login/oauth/authorize"
     assert query["client_id"] == [settings.github_client_id]
+    assert query["redirect_uri"] == [f"{settings.api_url}/github/callback"]
     assert len(query["state"][0]) >= 32
     assert "scope" not in query
 

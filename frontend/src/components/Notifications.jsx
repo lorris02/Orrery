@@ -49,8 +49,15 @@ function Notifications() {
 
   useEffect(() => {
     reload()
-    const timer = setInterval(reload, REFRESH_MS)
-    return () => clearInterval(timer)
+    const reloadIfVisible = () => {
+      if (!document.hidden) reload()
+    }
+    const timer = setInterval(reloadIfVisible, REFRESH_MS)
+    document.addEventListener('visibilitychange', reloadIfVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', reloadIfVisible)
+    }
   }, [key, reload])
 
   async function handleRead(id) {

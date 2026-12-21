@@ -1,0 +1,65 @@
+services:
+  - type: web
+    name: github-tracker-api
+    runtime: python
+    plan: free
+    region: virginia
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /health
+    domains:
+      - api.jonathanilori.com
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: RUN_WORKER
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SMTP_HOST
+        value: smtp.resend.com
+      - key: SMTP_PORT
+        value: "2587"
+      - key: SMTP_TLS
+        value: "true"
+      - key: SMTP_USER
+        value: resend
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        value: GitHub Tracker <no-reply@mail.jonathanilori.com>
+      - key: FRONTEND_URL
+        value: https://gittracker.jonathanilori.com
+      - key: API_URL
+        value: https://api.jonathanilori.com
+
+  - type: web
+    name: github-tracker-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    domains:
+      - gittracker.jonathanilori.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://api.jonathanilori.com
