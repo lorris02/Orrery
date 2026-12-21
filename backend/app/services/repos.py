@@ -126,11 +126,12 @@ def save_repos(
             repo = Repo(github_repo_id=item.github_repo_id)
             db.add(repo)
             new_repos.append(repo)
-        elif item.stars != repo.stars:
-            kind = "star" if item.stars > repo.stars else "unstar"
-            amount = abs(item.stars - repo.stars)
-            db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
-            changes.append({"type": kind, "repo_id": repo.id, "repo": item.name, "amount": amount})
+        else:
+            for kind, amount in _count_changes(repo, item):
+                db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
+                changes.append(
+                    {"type": kind, "repo_id": repo.id, "repo": item.name, "amount": amount}
+                )
         repo.github_account_id = account.id
         repo.name = item.name
         repo.description = item.description
@@ -139,6 +140,15 @@ def save_repos(
         repo.forks = item.forks
         repo.synced_at = now
     return new_repos, changes
+
+
+def _count_changes(repo: Repo, item: github.PublicRepo) -> list[tuple[str, int]]:
+    counts = [
+        ("star", item.stars - repo.stars),
+        ("unstar", repo.stars - item.stars),
+        ("fork", item.forks - repo.forks),
+    ]
+    return [(kind, amount) for kind, amount in counts if amount > 0]
 
 
 def save_readmes(

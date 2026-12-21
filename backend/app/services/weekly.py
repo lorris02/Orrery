@@ -28,7 +28,7 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
             .group_by(FollowerEvent.type)
         )
     }
-    stars = {
+    repo_events = {
         kind: total
         for kind, total in db.execute(
             select(RepoEvent.type, func.sum(RepoEvent.amount))
@@ -61,7 +61,8 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         "Your weekly GitHub summary",
         f"{first:%d %b %Y} to {last:%d %b %Y}\n\n"
         f"Followers: {followers.get('follow', 0)} new, {followers.get('unfollow', 0)} lost\n"
-        f"Stars: {stars.get('star', 0)} new, {stars.get('unstar', 0)} lost\n"
+        f"Stars: {repo_events.get('star', 0)} new, {repo_events.get('unstar', 0)} lost\n"
+        f"Forks: {repo_events.get('fork', 0)} new\n"
         f"Traffic: {views} views, {clones} clones\n\n"
         f"Turn off emails: {app_settings.frontend_url}/settings\n",
     )

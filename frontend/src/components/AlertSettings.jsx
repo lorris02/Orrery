@@ -7,6 +7,7 @@ const TYPES = [
   ['lost_followers', 'Lost followers'],
   ['new_stars', 'New stars'],
   ['lost_stars', 'Lost stars'],
+  ['new_forks', 'New forks'],
 ]
 
 const MODES = [

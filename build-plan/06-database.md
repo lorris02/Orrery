@@ -10,7 +10,7 @@
 - `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at, added_at
 
 ## Tracking
-- `repo_events`: repo_id, type (star, unstar, fork), actor_login (nullable, unknown for hourly star checks), amount (default 1), happened_at
+- `repo_events`: repo_id, type (star, unstar, fork), actor_login (nullable, unknown for hourly star and fork checks), amount (default 1), happened_at
 - `follower_events`: github_account_id, type (follow, unfollow), actor_login, detected_at
 - `current_followers`: github_account_id, follower_login, first_seen
 - `follower_counts`: github_account_id, date, count

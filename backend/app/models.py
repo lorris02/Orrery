@@ -181,6 +181,7 @@ class NotificationSettings(Base):
     lost_followers: Mapped[bool] = mapped_column(server_default="true")
     new_stars: Mapped[bool] = mapped_column(server_default="true")
     lost_stars: Mapped[bool] = mapped_column(server_default="true")
+    new_forks: Mapped[bool] = mapped_column(server_default="true")
     email_enabled: Mapped[bool] = mapped_column(server_default="true")
     in_app_mode: Mapped[str] = mapped_column(String(10), server_default="instant")
     summary_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -31,11 +31,11 @@ function Message({ type, data }) {
       </>
     )
   }
-  const stars = data.amount === 1 ? 'star' : 'stars'
+  const things = `${type === 'fork' ? 'fork' : 'star'}${data.amount === 1 ? '' : 's'}`
   return (
     <>
       <Link to={`/repos/${data.repo_id}`}>{data.repo}</Link>{' '}
-      {type === 'star' ? `got ${data.amount} new ${stars}` : `lost ${data.amount} ${stars}`}
+      {type === 'unstar' ? `lost ${data.amount} ${things}` : `got ${data.amount} new ${things}`}
     </>
   )
 }
@@ -81,7 +81,7 @@ function Notifications() {
         </p>
       )}
       {data?.notifications.length === 0 && (
-        <p className="card__text">New followers and stars will show up here.</p>
+        <p className="card__text">New followers, stars and forks will show up here.</p>
       )}
       {data?.notifications.length > 0 && (
         <ul className="notifications__list">

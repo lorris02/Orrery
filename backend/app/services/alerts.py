@@ -24,6 +24,7 @@ SETTING_BY_TYPE = {
     "unfollow": "lost_followers",
     "star": "new_stars",
     "unstar": "lost_stars",
+    "fork": "new_forks",
 }
 
 
@@ -160,6 +161,8 @@ def _text(change: Change) -> str:
     if change["type"] == "unfollow":
         return f"{change['login']} unfollowed you"
     amount = change["amount"]
+    if change["type"] == "fork":
+        return f"{change['repo']} got {amount} new {'fork' if amount == 1 else 'forks'}"
     stars = "star" if amount == 1 else "stars"
     if change["type"] == "star":
         return f"{change['repo']} got {amount} new {stars}"

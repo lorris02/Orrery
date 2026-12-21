@@ -494,3 +494,17 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - Attempt counters in Redis hold the email address for up to 15 minutes after deletion. They expire by themselves.
 - Users who later sign up with Google (task 18) may have no password, so this form will need another way to confirm.
+
+## Fork alerts (asked for after task 21)
+**Plan:** the hourly check also compares each repo's fork count, the same way it does stars. New forks give a count-only alert, with its own switch in Settings. Names wait for task 17.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `services/repos.py`, `services/alerts.py`, `services/weekly.py`), one migration, `backend/tests/` (`test_checks.py`, `test_alerts.py`, `test_weekly.py`), `frontend/src/components/` (`AlertSettings.jsx`, `Notifications.jsx`), `build-plan/06-database.md`.
+
+**Done.** Checks: pytest 200 passed, ruff, mypy, `npm run lint` and `npm run build` clean. A check against real GitHub data (rolled back) with one repo's saved fork count lowered by 2 gave one "got 2 new forks" alert.
+
+**Key decisions**
+- A deleted fork only updates the count. The plan has no alert for losing a fork.
+- The weekly email now has a line for new forks too.
+- Fork alerts are on by default, like the others (FR13).
+- One old test changed: it had a repo go from 2 to 5 forks and expected no event. The new rule makes that an event, so the expected result changed with it.
+
+**Packages added:** none.

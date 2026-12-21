@@ -46,6 +46,8 @@ def add_history(db: Session, account: GithubAccount) -> None:
             (popular, "star", 2, 20),
             (popular, "unstar", 4, 18),
             (popular, "star", 50, 13),
+            (small, "fork", 2, 16),
+            (popular, "fork", 9, 21),
         ]
     )
     db.add_all(
@@ -79,6 +81,7 @@ def test_weekly_email_has_followers_stars_and_traffic(
     assert "14 Dec 2026 to 20 Dec 2026" in body
     assert "Followers: 2 new, 1 lost" in body
     assert "Stars: 5 new, 4 lost" in body
+    assert "Forks: 2 new" in body
     assert "Traffic: 17 views, 3 clones" in body
     assert "/settings" in body
 
