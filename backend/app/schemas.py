@@ -44,3 +44,7 @@ class UserOut(BaseModel):
     email: str
     email_verified: bool
     created_at: datetime
+
+
+class GithubConnectionOut(BaseModel):
+    username: str | None

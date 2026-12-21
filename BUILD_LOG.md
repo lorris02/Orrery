@@ -206,3 +206,36 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - A reset request for a real account takes slightly longer because it sends an email, so careful timing could reveal that the account exists. Task 10 moves only the signup email to Celery; moving this one too would close the gap.
 - `test_me_rejects_bad_tokens` became `test_me_accepts_only_intact_tokens`. Hand-made tokens would now always fail for lacking the fingerprint, so it alters a real token and also checks that an unaltered one works.
+
+## Task 7 — Connect GitHub
+**Plan:** `GET /github/connect` sends the user to GitHub, `GET /github/callback` saves their account with encrypted tokens, `GET /github` returns the username for a new React settings page. Uses a GitHub App instead of an OAuth App, because its permissions can be read-only (NFR7) and task 17 needs one.
+**Files:** `backend/app/` (`config.py`, `security.py`, `models.py`, `schemas.py`, `deps.py`, `main.py`, `services/github.py`, `routers/github.py`), one migration, `backend/tests/test_github_connect.py`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `backend/.env.example`, `frontend/src/` (`App.jsx`, `api.js`, `index.css`, `pages/Settings.jsx`, `pages/Home.jsx`), plan files 06, 07 and 09.
+
+**Status: built, not merged.** Checks: pytest 75 passed, ruff, mypy, `npm run lint` and `npm run build` clean. The running app redirects to GitHub's authorize page and refuses a made-up state. Still to do: connect a real GitHub account in the browser, check the stored token is unreadable, then mark Done and merge.
+
+**Each file's job**
+- `backend/app/services/github.py`: starts the connection, swaps GitHub's code for tokens, reads the profile and saves the account.
+- `backend/app/routers/github.py`: `GET /github`, `/github/connect`, `/github/callback`. The callback always sends the user back to a page, never to raw JSON.
+- `backend/app/security.py`: adds `encrypt` and `decrypt` (Fernet).
+- `backend/app/models.py`: adds `GithubAccount`; its migration creates `github_accounts`.
+- `backend/app/deps.py`: adds `OptionalUser` for the callback.
+- `backend/tests/test_github_connect.py`: uses a fake GitHub, so tests never reach the real one.
+- `frontend/src/pages/Settings.jsx`: shows the connected username or a Connect button. `Home.jsx` links to it.
+
+**Key decisions**
+- No scopes are requested. The app's permissions are set on GitHub and start at the minimum (NFR7).
+- Each connection gets a random one-time `state` tied to the logged-in user for 10 minutes, so nobody can attach their GitHub account to someone else's login.
+- `github_accounts` has two columns the plan didn't: `refresh_token` and `token_expires_at`. GitHub is ending non-expiring tokens for apps registered from 5 January 2027. Renewal itself comes with task 8, the first task that uses a stored token.
+- One GitHub account can only be connected to one user, because `repos.github_repo_id` is unique in the plan.
+- `GET /github` wasn't in the plan; the settings page needs it to show the username.
+- CORS and redirects both use the new `FRONTEND_URL` setting.
+
+**Packages added**
+- cryptography 51.0.1; httpx2 2.18.1 moved from dev to runtime.
+
+**New `.env` keys**
+- `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ENCRYPTION_KEY` (required); `FRONTEND_URL` (optional).
+
+**Not sure about**
+- uvicorn's access log shows the callback URL, including GitHub's one-time code. It has already been used by then and is useless without the client secret, but the live server should leave query strings out of its logs (task 22).
+- Losing or changing `ENCRYPTION_KEY` makes stored tokens unreadable, and users would have to reconnect.

@@ -28,5 +28,8 @@
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`
 - `JWT_SECRET`
 - `COOKIE_SECURE`
+- `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (from the GitHub App)
+- `ENCRYPTION_KEY` (Fernet key for stored GitHub tokens)
+- `FRONTEND_URL` (optional, defaults to http://localhost:5173)
 
 Frontend: `VITE_API_URL` in `frontend/.env` (defaults to http://localhost:8001).

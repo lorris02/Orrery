@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     redis_url: str
     jwt_secret: SecretStr = Field(min_length=32)
     cookie_secure: bool = True
+    encryption_key: SecretStr
+    frontend_url: str = "http://localhost:5173"
+
+    github_client_id: str = Field(min_length=1)
+    github_client_secret: SecretStr = Field(min_length=1)
 
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025

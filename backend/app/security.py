@@ -3,6 +3,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from cryptography.fernet import Fernet
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,17 @@ JWT_ALGORITHM = "HS256"
 
 _password_hash = PasswordHash.recommended()
 _dummy_hash = _password_hash.hash(secrets.token_urlsafe())
+
+
+_fernet = Fernet(settings.encryption_key.get_secret_value())
+
+
+def encrypt(value: str) -> str:
+    return _fernet.encrypt(value.encode()).decode()
+
+
+def decrypt(value: str) -> str:
+    return _fernet.decrypt(value.encode()).decode()
 
 
 def hash_password(password: str) -> str:
