@@ -32,7 +32,7 @@ You're building GitHub Tracker from the plan in `build-plan/`. Read `build-plan/
 
 ## Environment
 - Windows + PowerShell. Use `New-Item`, not `touch`. Activate with `venv\Scripts\activate`.
-- Run `alembic` and `uvicorn` from `backend/`. Docker Postgres is on port 5433.
+- Run `alembic` and `uvicorn` from `backend/`. Docker Postgres is on port 5434, Redis on 6380, the API on 8001.
 
 ## Git and secrets
 - One branch per task, e.g. `task-6-password-reset`.
