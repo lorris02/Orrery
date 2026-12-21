@@ -48,7 +48,6 @@
   align-items: center;
   height: var(--topbar);
   padding: 0 0.625rem 0 1rem;
-  background: var(--side);
 }
 
 .topbar__brand {
@@ -87,7 +86,7 @@
 .avatar-menu__button:hover .avatar,
 .avatar-menu__button[aria-expanded='true'] .avatar {
   box-shadow:
-    0 0 0 2px var(--side),
+    0 0 0 2px var(--bg),
     0 0 0 4px var(--accent);
 }
 
@@ -173,7 +172,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--side);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--side-line);
 }
 
 .bottom-nav .nav-link {
@@ -207,21 +206,23 @@
 
 @media (width >= 48rem) {
   .app {
+    --sidebar: 4rem;
+
     display: grid;
     grid-template-rows: var(--topbar) minmax(0, 1fr);
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
     padding: 0;
-    background: var(--side);
   }
 
   .app__content {
-    background: var(--bg);
-    border-top-left-radius: 1rem;
+    grid-row: 2;
+    grid-column: 2;
   }
 
   .topbar {
+    grid-row: 1;
     grid-column: 1 / -1;
-    padding-left: 1.25rem;
+    padding-left: calc(var(--sidebar) + 1.25rem);
   }
 
   .bottom-nav {
@@ -230,12 +231,16 @@
 
   .sidebar {
     position: sticky;
-    top: var(--topbar);
+    top: 0;
     display: block;
+    grid-row: 1 / -1;
+    grid-column: 1;
     align-self: start;
-    max-height: calc(100dvh - var(--topbar));
-    padding: 0.75rem 0.5rem;
+    height: 100dvh;
+    padding: calc(var(--topbar) + 0.75rem) 0.5rem 0.75rem;
     overflow-y: auto;
+    background: var(--side);
+    border-right: 1px solid var(--side-line);
   }
 
   .sidebar__nav {
@@ -246,7 +251,7 @@
   .sidebar .nav-link {
     justify-content: center;
     min-height: 2.75rem;
-    border-radius: 0.5rem;
+    border-radius: 1.375rem;
   }
 
   .sidebar .nav-link:hover {
@@ -255,8 +260,8 @@
 
   .sidebar .nav-link[aria-current='page'] {
     font-weight: 600;
-    color: var(--ink);
-    background: var(--raise);
+    color: var(--accent);
+    background: var(--tint);
   }
 
   .sidebar .nav-link__count {
@@ -278,18 +283,22 @@
 
 @media (width >= 68rem) {
   .app {
-    grid-template-columns: 14rem minmax(0, 1fr);
+    --sidebar: 14rem;
+  }
+
+  .topbar {
+    padding-left: 1.375rem;
   }
 
   .sidebar {
-    padding: 0.75rem;
+    padding-inline: 0.75rem;
   }
 
   .sidebar .nav-link {
     gap: 0.625rem;
     justify-content: flex-start;
     min-height: 2.5rem;
-    padding: 0 0.625rem;
+    padding: 0 0.875rem;
   }
 
   .sidebar .nav-link__count {

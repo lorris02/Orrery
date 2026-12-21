@@ -1,5 +1,6 @@
 :root {
   --side: #eaedf1;
+  --side-line: #d8dde5;
   --bg: var(--bg-light);
   --card: #fff;
   --card-line: #e0e4ea;
@@ -25,6 +26,7 @@
   --graphite: light-dark(#44546f, #e4e7ec);
   --bg-light: #f6f7f9;
   --bg-dark: #25282f;
+  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
   --edge: 88%;
   --step-zero: 8%;
   --step-low: 30%;
@@ -70,6 +72,7 @@
 
 [data-theme='dark'] {
   --side: #1d2026;
+  --side-line: #333843;
   --bg: var(--bg-dark);
   --card: #2d313a;
   --card-line: #373c47;
