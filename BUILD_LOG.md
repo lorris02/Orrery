@@ -70,3 +70,34 @@
 
 **Not sure about**
 - The unique rule on `email` is case-sensitive, so task 3 needs to lowercase emails before saving.
+
+## Task 3 — Sign up
+**Plan:** `POST /auth/signup` saves a user with an Argon2 hash and returns the user without it; React sign-up form. No confirmation email yet (task 4).
+**Files:** `backend/app/security.py`, `backend/app/schemas.py`, `backend/app/services/auth.py`, `backend/app/routers/auth.py`, `backend/app/main.py`, `backend/tests/conftest.py`, `backend/tests/test_signup.py`, `backend/requirements.txt`, `frontend/src/pages/Signup.jsx`, `frontend/src/App.jsx`, `frontend/src/api.js`, `frontend/src/index.css`.
+
+**Done.** Checks: pytest 13 passed, ruff, mypy, `npm run lint` and `npm run build` clean. Ran the app: signing up in the browser saved a row with an `$argon2id$` hash, and the same email in different capitals showed the "already exists" error.
+
+**Each file's job**
+- `backend/app/routers/auth.py`: `POST /auth/signup`; returns 201, or 409 if the email is taken.
+- `backend/app/services/auth.py`: `sign_up` hashes the password and saves the user.
+- `backend/app/security.py`: `hash_password` (Argon2id with pwdlib's recommended settings).
+- `backend/app/schemas.py`: `SignupRequest` (valid email, password of 8 to 128 characters) and `UserOut` (no password fields).
+- `backend/app/main.py`: includes the auth router and trims 422 responses.
+- `backend/tests/conftest.py`: shared fixtures; the rolled-back schema fixture moved here from `test_migrations.py`.
+- `backend/tests/test_signup.py`: hash, response fields, duplicate emails and invalid input.
+- `frontend/src/pages/Signup.jsx`: the form, its error messages and the "Account created" message.
+- `frontend/src/App.jsx`: page heading and the form; the task 1 backend status line is gone.
+
+**Key decisions**
+- Emails are lowercased before saving, so `A@x.com` and `a@x.com` are one account.
+- Duplicates are caught by the database's unique index instead of a lookup first, so two sign-ups at the same moment can't both succeed.
+- FastAPI's default 422 response repeats what was submitted, including the password. The handler in `main.py` keeps only the error type, field and message.
+- The plan gives no password rules, so I chose 8 to 128 characters. The upper limit stops very long passwords from tying up the server.
+
+**Packages added**
+- pwdlib[argon2] 0.4.2, pydantic[email] 2.14.4 (for email checking).
+
+**Not sure about**
+- The 409 tells anyone whether an email has an account. It's clearer for users, but a stricter design would hide it.
+- One new test was changed after its first run: its fake password was the word `short`, which also appears in the error type `too_short`. Only the fake value changed; the assertion is the same.
+- Manual testing left two fake users in the dev database: `task3@example.com` and `task3b@example.com`.

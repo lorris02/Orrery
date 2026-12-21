@@ -1,33 +1,6 @@
-from collections.abc import Iterator
-from pathlib import Path
-from uuid import uuid4
-
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import Connection, inspect, text
 from sqlalchemy.exc import IntegrityError
-
-from app.db import engine
-
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-
-
-@pytest.fixture
-def migrated() -> Iterator[Connection]:
-    # Postgres DDL is transactional, so the rollback removes the schema and leaves dev data alone.
-    schema = f"test_{uuid4().hex}"
-    with engine.connect() as connection:
-        transaction = connection.begin()
-        try:
-            connection.execute(text(f"CREATE SCHEMA {schema}"))
-            connection.execute(text(f"SET LOCAL search_path TO {schema}"))
-            config = Config(str(BACKEND_DIR / "alembic.ini"))
-            config.attributes["connection"] = connection
-            command.upgrade(config, "head")
-            yield connection
-        finally:
-            transaction.rollback()
 
 
 def test_upgrade_head_creates_users(migrated: Connection) -> None:
