@@ -28,3 +28,8 @@ export const markNotificationRead = (id) => request(`/notifications/${id}`, 'PAT
 export const getAlertSettings = () => request('/settings/notifications')
 export const updateAlertSettings = (changes) =>
   request('/settings/notifications', 'PATCH', changes)
+export const getDashboard = () => request('/dashboard/summary')
+export const getFollowerHistory = () => request('/followers/history')
+export const getStarHistory = (id) => request(`/repos/${encodeURIComponent(id)}/stars/history`)
+export const getRepoTraffic = (id, from) =>
+  request(`/repos/${encodeURIComponent(id)}/traffic?from=${from}`)

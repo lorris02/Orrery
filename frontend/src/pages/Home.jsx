@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getCurrentUser, logOut } from '../api.js'
+import Dashboard from '../components/Dashboard.jsx'
 import { SERVER_ERROR, useApi } from '../useApi.js'
 
 function Home() {
@@ -20,31 +21,34 @@ function Home() {
   }
 
   return (
-    <section className="card">
-      <h2 className="card__title">Your account</h2>
-      {(error || logOutError) && (
-        <p className="card__notice" role="alert">
-          {error || logOutError}
-        </p>
-      )}
-      {!user && !error && <p className="card__notice">Loading…</p>}
-      {user && (
-        <>
-          <p className="card__notice">Logged in as {user.email}</p>
-          <Link className="button" to="/repos">
-            Your repos
-          </Link>
-          <div className="card__footer">
-            <button className="button button--secondary" type="button" onClick={handleLogOut}>
-              Log out
-            </button>
-            <p className="card__text">
-              <Link to="/settings">Settings</Link>
-            </p>
-          </div>
-        </>
-      )}
-    </section>
+    <div>
+      <Dashboard />
+      <section className="card card--spaced">
+        <h2 className="card__title">Your account</h2>
+        {(error || logOutError) && (
+          <p className="card__notice" role="alert">
+            {error || logOutError}
+          </p>
+        )}
+        {!user && !error && <p className="card__notice">Loading…</p>}
+        {user && (
+          <>
+            <p className="card__notice">Logged in as {user.email}</p>
+            <Link className="button" to="/repos">
+              Your repos
+            </Link>
+            <div className="card__footer">
+              <button className="button button--secondary" type="button" onClick={handleLogOut}>
+                Log out
+              </button>
+              <p className="card__text">
+                <Link to="/settings">Settings</Link>
+              </p>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
   )
 }
 

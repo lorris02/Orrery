@@ -73,6 +73,7 @@ class Repo(Base):
     forks: Mapped[int]
     readme_html: Mapped[str | None] = mapped_column(Text)
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     account: Mapped[GithubAccount] = relationship()
 

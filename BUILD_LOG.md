@@ -446,3 +446,29 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 
 **Not sure about**
 - Traffic for the last day can be a little low, because it is read at 02:30 UTC and GitHub may still be counting.
+
+## Task 16 — Dashboard and charts
+**Plan:** a dashboard with totals, follower growth and traffic for all repos, plus star history, traffic and referrers on each repo page. Everything is read from the database. `repos.added_at` is added, because star history can only start on the day the app first saw a repo.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `main.py`, `routers/charts.py`, `services/charts.py`), one migration, `backend/tests/test_charts.py`, `frontend/src/` (`api.js`, `index.css`, `pages/Home.jsx`, `pages/Repo.jsx`, `components/TrendChart.jsx`, `components/RepoCharts.jsx`), `frontend/package.json`.
+
+**Done.** Checks: pytest 187 passed, ruff, mypy, `npm run lint` and `npm run build` clean. In the browser the dashboard and a repo page drew the real data. The dashboard had all its data after about 0.5 seconds. With 100 repos and 2 years of made-up history (rolled back), the slowest query took 32 ms.
+
+**Each file's job**
+- `backend/app/services/charts.py`, `routers/charts.py`: totals, star and follower history, and traffic.
+- `backend/alembic/versions/1a52baaac6ab_...`: `repos.added_at`.
+- `frontend/src/components/Dashboard.jsx`: totals and charts for all repos, on the home page.
+- `frontend/src/components/RepoCharts.jsx`: star history, traffic and referrers on a repo page.
+- `frontend/src/components/ChartCard.jsx`, `TrendChart.jsx`: one card and one chart shared by all of them.
+
+**Key decisions**
+- Star history is worked out backwards from today's count and the saved events. GitHub refuses to say when older stars were given, so the chart starts when tracking starts.
+- Views and clones have separate charts, because their sizes differ too much for one axis.
+- Every chart can also be shown as a table, for screen readers and exact numbers.
+- Recharts is loaded only when a chart is shown, so the login page stays small.
+
+**Packages added**
+- recharts 3.11.3.
+
+**Not sure about**
+- A new user sees no followers until the next hourly check and no traffic until 02:30 UTC. Running both right after connecting would fix that, but the plan doesn't ask for it.
+- `06-database.md` now lists `added_at` on repos.

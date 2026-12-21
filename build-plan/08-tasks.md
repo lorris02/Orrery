@@ -20,7 +20,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 13 | In-app notifications: list, unread count, mark read | FR12, FR13 | New follow shows in the sidebar and can be marked read | Done |
 | 14 | Email alerts and alert settings | FR13, FR14, FR19 | Turning a type off stops it; daily mode sends one summary | Done |
 | 15 | Weekly summary email | FR18 | Weekly email arrives with followers, stars and traffic | Done |
-| 16 | Dashboard summary plus star, follower and traffic charts | FR15–17, US1 | Charts draw from stored data; dashboard under 1 second | To do |
+| 16 | Dashboard summary plus star, follower and traffic charts | FR15–17, US1 | Charts draw from stored data; dashboard under 1 second | Done |
 | 17 | GitHub App webhooks for instant star and fork alerts, signature checked | FR11, C5 | Star alert within seconds; fake webhook rejected | To do (v1.1 candidate) |
 | 18 | Google login | FR2 | Sign up and log in with Google | To do (v1.1 candidate) |
 | 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
