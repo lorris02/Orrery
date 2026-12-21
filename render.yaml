@@ -8,6 +8,8 @@ services:
     buildCommand: pip install -r requirements.txt && alembic upgrade head
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /health
+    domains:
+      - api.jonathanilori.com
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -40,11 +42,11 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM
-        sync: false
+        value: GitHub Tracker <no-reply@mail.jonathanilori.com>
       - key: FRONTEND_URL
-        sync: false
+        value: https://tracker.jonathanilori.com
       - key: API_URL
-        sync: false
+        value: https://api.jonathanilori.com
 
   - type: web
     name: github-tracker-web
@@ -52,10 +54,12 @@ services:
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    domains:
+      - tracker.jonathanilori.com
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        sync: false
+        value: https://api.jonathanilori.com
