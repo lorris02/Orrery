@@ -9,8 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { COLORS, TICK, TOOLTIP, axisWidth } from '../chartStyle.js'
-import { formatChartDate, formatChartDay, formatNumber } from '../format.js'
+import { COLORS, TICK, axisWidth } from '../chartStyle.js'
+import { formatChartDay, formatNumber } from '../format.js'
+import ChartTip from './ChartTip.jsx'
 import ChartTable from './ChartTable.jsx'
 import DrawIn from './DrawIn.jsx'
 
@@ -51,9 +52,8 @@ function HistoryChart({ name, days, marked }) {
               axisLine={false}
             />
             <Tooltip
-              {...TOOLTIP}
-              formatter={(value) => [formatNumber(value), name]}
-              labelFormatter={formatChartDate}
+              content={<ChartTip name={name} />}
+              isAnimationActive={false}
               cursor={{ stroke: COLORS.grey }}
             />
             <Line
