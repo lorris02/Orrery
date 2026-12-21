@@ -8,6 +8,7 @@
 - Emails and scheduled jobs need two more programs, each in its own terminal from `backend/`:
   - worker: `celery -A app.celery_app worker --pool=solo --loglevel=info` (`--pool=solo` is only for Windows)
   - scheduler: `celery -A app.celery_app beat --loglevel=info`
+  - Neither reloads code. After pulling or changing backend code, press `Ctrl+C` in both terminals and start them again. An old worker keeps running the old checks.
 - Run `alembic` and `uvicorn` from `backend/` (that's where `.env` and `alembic.ini` are).
 - Project lives outside OneDrive on purpose (OneDrive sync broke Alembic files and locked the venv).
 - Mailpit inbox: http://localhost:8025. API docs: http://localhost:8001/docs. Frontend: http://localhost:5173.

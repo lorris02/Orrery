@@ -81,7 +81,7 @@
 }
 
 .avatar-menu__button .avatar {
-  transition: box-shadow 0.15s;
+  transition: box-shadow var(--quick);
 }
 
 .avatar-menu__button:hover .avatar,
@@ -100,9 +100,9 @@
   background: var(--raise);
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  box-shadow: 0 1rem 2.5rem -0.5rem rgb(0 0 0 / 55%);
+  box-shadow: var(--shadow-popover);
   transform-origin: top right;
-  animation: open-menu 0.14s ease-out;
+  animation: open-menu var(--quick);
 }
 
 .avatar-menu__name {

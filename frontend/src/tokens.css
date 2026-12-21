@@ -1,0 +1,93 @@
+:root {
+  --side: #eef0f3;
+  --bg: var(--bg-light);
+  --hover: #f0f2f5;
+  --raise: #e4e7ec;
+  --press: #d0d6df;
+  --line: #d5d9e0;
+  --control: #737b88;
+  --ink: #1c1f25;
+  --dim: #535b68;
+  --green: #14693a;
+  --star: #7a5400;
+  --red: #a8231b;
+  --accent: #96400c;
+  --fill: var(--apricot);
+  --on-fill: #2a1607;
+  --mark: #c96a22;
+  --apricot: #ffb27a;
+  --blue: light-dark(#1c55b3, #92bdff);
+  --violet: light-dark(#6239b5, #c9b0ff);
+  --graphite: light-dark(#343a45, #e4e7ec);
+  --bg-light: #fcfcfd;
+  --bg-dark: #25282f;
+  --shade: rgb(0 0 0 / 55%);
+  --shadow-popover: 0 1rem 2.5rem -0.5rem var(--shade);
+  --shadow-sheet: 0 -0.5rem 2rem -0.5rem var(--shade);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --quick: 150ms var(--ease);
+  --smooth: 200ms var(--ease);
+  --draw: 400ms var(--ease);
+  --breath: 1.4s ease-in-out;
+  --topbar: 3.5rem;
+
+  color-scheme: light;
+  scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
+}
+
+[data-accent='blue'] {
+  --accent: var(--blue);
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-accent='violet'] {
+  --accent: var(--violet);
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-accent='graphite'] {
+  --accent: var(--graphite);
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-theme='dark'] {
+  --side: #1d2026;
+  --bg: var(--bg-dark);
+  --hover: #2d3138;
+  --raise: #353942;
+  --press: #454a55;
+  --line: #3a3f49;
+  --control: #7d8592;
+  --ink: #f0f1f3;
+  --dim: #b1b8c2;
+  --green: #5cc48a;
+  --star: #f2cf66;
+  --red: #ffa39c;
+  --accent: var(--apricot);
+  --fill: var(--accent);
+  --on-fill: #2a1607;
+  --mark: var(--accent);
+
+  color-scheme: dark;
+}
+
+[data-theme='dark'][data-accent='blue'] {
+  --accent: var(--blue);
+  --on-fill: #0a1a33;
+}
+
+[data-theme='dark'][data-accent='violet'] {
+  --accent: var(--violet);
+  --on-fill: #1d0f3a;
+}
+
+[data-theme='dark'][data-accent='graphite'] {
+  --accent: var(--graphite);
+  --on-fill: #1c1f25;
+}

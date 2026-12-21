@@ -892,3 +892,21 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - The weekly email writes dates like the app does: "Dec 14 to Dec 20, 2026". Its test expects the new form.
 
 **Left as it is:** the sign-up message for an email that already has an account, as decided in the audit. Error texts of the API that no page shows.
+
+## Task 38a — Design tokens
+
+**Plan:** move every colour, shadow and duration into `tokens.css` and let stylelint refuse them anywhere else. No visible change to colours. Later steps of task 38 add their tokens to the same file.
+
+**Files**
+- `tokens.css`: all tokens, loaded first. The colours came from the top of `index.css`.
+- `stylelint.config.js`: refuses hex and named colours, colour functions, drop shadows, blur and times outside `tokens.css`. Rings such as `0 0 0 2px` stay allowed, because their colour is a token anyway.
+- `docs/ui-review.md`: the owner's review. Tasks 38b to 38g come from it.
+- `09-dev-setup.md`: restart the worker and beat after backend changes.
+
+**Decisions**
+- Seven different durations became three: `--quick`, `--smooth` and `--draw`. The loading animation has its own.
+- Toasts and the account menu share one shadow, so the toast's is slightly larger than before.
+
+**Profile without a name:** the worker had been started before the profile code existed, and Celery doesn't reload code. Its hourly checks ran without saving the profile. A refresh, which runs in the API, filled it. No code was wrong.
+
+**Packages:** none.

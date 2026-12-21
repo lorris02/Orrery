@@ -32,7 +32,7 @@
 }
 
 .auth .example-wall__square {
-  animation: light-up 0.4s ease-out backwards;
+  animation: light-up var(--draw) backwards;
 }
 
 .auth .example-wall__square:nth-child(n + 27) {

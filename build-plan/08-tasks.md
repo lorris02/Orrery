@@ -50,6 +50,13 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 33e | Charts start at 0, with a message below two days; selecting a day in the overview shows its repos | FR15–17 | One day of data shows the message, not a dot | Done |
 | 33f | Landing page, privacy, terms, changelog and status | FR25 | Logged-out visitors see it at `/` without waiting for the API | Done |
 | 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | Done |
+| 38a | All colours, shadows and motion as tokens in `tokens.css`, enforced by stylelint | NFR10 | A hard-coded colour, shadow or duration fails the lint | Done |
+| 38b | First fixes from `docs/ui-review.md`: account menu, toast place, autofill, day wall, wall contrast, page widths, README headings | FR10, FR15–17 | Each fix is seen in both themes at 390 px and desktop | To do |
+| 38c | Second list: repo rows, chart labels and range, profile, 404, landing, sign-up terms, and the small polish items | FR10, FR25 | Same as 38b | To do |
+| 38d | Surface layers and the sticky header | NFR10 | Page, sidebar, cards and popovers differ in both themes | To do |
+| 38e | One popover module, theme button, tooltips and the new footer | NFR10 | Every popover works by keyboard and closes with Escape | To do |
+| 38f | Motion and feedback | — | Nothing moves with reduced motion on; nothing but charts and waiting takes over 250 ms | To do |
+| 38g | Command palette, shortcuts, show password, README copy button, chart tooltip | — | Each works by keyboard and passes the accessibility scan | To do |
 | 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |
 | 35a | Security headers, hidden API docs, origin check, general request limit | NFR13 | Every answer has the headers; another site can't log a user out | Done |
 | 35b | Passwords of 12 characters, checked against known breaches | NFR11 | A leaked password is refused; only 5 characters of its hash leave the server | Done |
