@@ -25,5 +25,5 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 18 | Google login | FR2 | Sign up and log in with Google | To do (v1.1 candidate) |
 | 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
 | 20 | Two-factor authentication | FR5 | With 2FA on, login asks for an authenticator code | To do (v1.1 candidate) |
-| 21 | Delete account | NFR8 | Every row tied to the user is removed | To do |
+| 21 | Delete account | NFR8 | Every row tied to the user is removed | Done |
 | 22 | Deploy: Render static site + VPS (Nginx, HTTPS, api subdomain, separate processes) | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

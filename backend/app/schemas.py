@@ -40,6 +40,10 @@ class LoginRequest(BaseModel):
     password: SecretStr = Field(max_length=128)
 
 
+class DeleteAccountRequest(BaseModel):
+    password: SecretStr = Field(max_length=128)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

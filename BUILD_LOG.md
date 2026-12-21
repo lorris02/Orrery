@@ -472,3 +472,25 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - A new user sees no followers until the next hourly check and no traffic until 02:30 UTC. Running both right after connecting would fix that, but the plan doesn't ask for it.
 - `06-database.md` now lists `added_at` on repos.
+
+## Task 21 — Delete account
+**Why now:** tasks 17 to 20 are marked as v1.1 candidates, so the remaining v1 tasks come first.
+**Plan:** a delete button in Settings that asks for the password, then removes the user and everything tied to them, and revokes access on GitHub.
+**Files:** `backend/app/` (`main.py`, `schemas.py`, `routers/account.py`, `services/account.py`), `backend/tests/test_delete_account.py`, `frontend/src/` (`api.js`, `pages/Settings.jsx`, `components/DeleteAccount.jsx`).
+
+**Done.** Checks: pytest 195 passed, ruff, mypy, `npm run lint` and `npm run build` clean. One test fills every table, deletes the account and checks that all tables are empty. On the running API a throwaway account was deleted and no other rows changed. In the browser the form was only opened and cancelled, to keep the real account.
+
+**Each file's job**
+- `backend/app/services/account.py`: checks the password, disconnects GitHub, then deletes the user.
+- `backend/app/routers/account.py`: `DELETE /account`, which also clears the login cookie.
+- `frontend/src/components/DeleteAccount.jsx`: the delete form in Settings.
+
+**Key decisions**
+- The password is asked for again, because deletion can't be undone. Wrong passwords count towards the login limit, so this can't be used to guess more of them.
+- It reuses the GitHub disconnect from task 9, so the app's access is revoked too.
+
+**Packages added:** none.
+
+**Not sure about**
+- Attempt counters in Redis hold the email address for up to 15 minutes after deletion. They expire by themselves.
+- Users who later sign up with Google (task 18) may have no password, so this form will need another way to confirm.
