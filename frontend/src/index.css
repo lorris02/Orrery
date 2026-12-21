@@ -187,13 +187,15 @@ a:hover {
 .loading {
   display: grid;
   gap: 0.75rem;
+  mask-image: var(--shimmer);
+  mask-size: 300% 100%;
+  animation: shimmer var(--wait) infinite;
 }
 
 .loading__part {
   min-height: 1.25rem;
   background: var(--raise);
   border-radius: 0.375rem;
-  animation: breathe var(--breath) infinite alternate;
 }
 
 .loading--figures {
@@ -285,9 +287,19 @@ a:hover {
   margin-right: 8%;
 }
 
-@keyframes breathe {
+@keyframes spin {
   to {
-    opacity: 0.5;
+    rotate: 1turn;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    mask-position: 100% 0;
+  }
+
+  to {
+    mask-position: 0 0;
   }
 }
 
@@ -309,6 +321,21 @@ a:hover {
 
 .button:hover {
   background: color-mix(in srgb, var(--fill) 85%, var(--ink));
+}
+
+.button--busy {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.button__spinner {
+  animation: spin var(--wait) infinite;
+}
+
+.button__tick {
+  animation: open-popover var(--quick);
 }
 
 .button--secondary {
@@ -619,23 +646,50 @@ a:hover {
   right: 0.5rem;
   left: 0.5rem;
   z-index: 25;
+  display: grid;
   max-width: 29rem;
   margin: 0 auto;
   pointer-events: none;
 }
 
+/* Older messages sit behind the newest one until someone points at the stack. */
 .toast {
+  position: relative;
   display: flex;
+  grid-area: 1 / 1;
   gap: 0.25rem;
   align-items: center;
   min-height: 3.25rem;
   padding: 0.25rem 0.5rem 0.25rem 1rem;
+  overflow: hidden;
   color: var(--bg);
   pointer-events: auto;
   background: var(--ink);
   border-radius: 0.625rem;
   box-shadow: var(--shadow-popover);
+  scale: calc(1 - var(--depth) * 0.04);
+  translate: 0 calc(var(--depth) * 0.4375rem);
+  transition:
+    scale var(--quick),
+    translate var(--quick);
   animation: rise var(--smooth);
+}
+
+.toasts:is(:hover, :focus-within) .toast {
+  grid-area: auto;
+  order: var(--depth);
+  margin-bottom: 0.375rem;
+  scale: none;
+  translate: none;
+}
+
+.toast__time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.1875rem;
+  background: var(--control);
+  transform-origin: left;
+  animation: run-out linear forwards;
 }
 
 .toast__text {
@@ -664,6 +718,12 @@ a:hover {
 
 .toast__button:focus-visible {
   outline-color: var(--bg);
+}
+
+@keyframes run-out {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @keyframes rise {

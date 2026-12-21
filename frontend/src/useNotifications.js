@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { getNotifications, markNotificationRead } from './api.js'
-import { showToast } from './toast.js'
+import { getNotifications, markNotification } from './api.js'
+import { showToast, showUndo } from './toast.js'
 import { useApi } from './useApi.js'
 
 const PAGE_SIZE = 20
@@ -27,13 +27,15 @@ export function useNotifications() {
     }
   }, [pathname, reload])
 
-  async function markRead(id) {
+  async function markRead(id, read = true) {
     try {
-      const response = await markNotificationRead(id)
+      const response = await markNotification(id, read)
       if (!response.ok) throw new Error('Not saved')
       reload()
+      if (read) showUndo('Marked as read', () => markRead(id, false))
     } catch {
-      showToast('Not marked as read. The server didn’t respond.', () => markRead(id))
+      const state = read ? 'read' : 'unread'
+      showToast(`Not marked as ${state}. The server didn’t respond.`, () => markRead(id, read))
     }
   }
 

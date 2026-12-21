@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { errorFor } from '../errorFor.js'
 import { SERVER_ERROR } from '../useApi.js'
+import BusyButton from './BusyButton.jsx'
 
 const COMMON_ERRORS = {
   403: 'Wrong password.',
@@ -55,13 +56,14 @@ function AccountForm({
         </p>
       )}
       <div className="actions">
-        <button
+        <BusyButton
           className={danger ? 'button button--danger' : 'button'}
           type="submit"
-          disabled={sending}
+          busy={sending}
+          failed={error !== ''}
         >
           {submitLabel}
-        </button>
+        </BusyButton>
         {onCancel && (
           <button className="button button--secondary" type="button" onClick={onCancel}>
             Cancel

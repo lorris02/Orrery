@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { errorFor } from '../errorFor.js'
 import { SERVER_ERROR } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
+import BusyButton from './BusyButton.jsx'
 import SlowNotice from './SlowNotice.jsx'
 
 function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, footer, children }) {
@@ -40,9 +41,9 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
             {error}
           </p>
         )}
-        <button className="button" type="submit" disabled={sending}>
+        <BusyButton type="submit" busy={sending} failed={error !== ''}>
           {submitLabel}
-        </button>
+        </BusyButton>
       </form>
       <SlowNotice waiting={sending} />
       <div className="auth-form__footer">{footer}</div>

@@ -100,6 +100,19 @@ def test_mark_as_read(client: TestClient, new_follow: None) -> None:
     assert body["notifications"] == [first.json()]
 
 
+def test_mark_as_unread_again(client: TestClient, new_follow: None) -> None:
+    [item] = client.get("/notifications").json()["notifications"]
+    address = f"/notifications/{item['id']}"
+    client.patch(address, json={"read": True})
+    undone = client.patch(address, json={"read": False})
+
+    assert undone.status_code == 200
+    assert undone.json()["read_at"] is None
+    assert client.get("/notifications").json()["unread_count"] == 1
+    assert client.patch(address, json={"read": "maybe"}).status_code == 422
+    assert client.patch(address, json={"seen": False}).status_code == 422
+
+
 def test_other_users_notifications_are_hidden(
     client: TestClient, outbox: Outbox, new_follow: None
 ) -> None:

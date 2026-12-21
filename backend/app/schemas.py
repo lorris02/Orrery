@@ -163,6 +163,12 @@ class NotificationOut(BaseModel):
     created_at: datetime
 
 
+class NotificationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    read: bool = True
+
+
 class NotificationListOut(BaseModel):
     unread_count: int
     has_more: bool

@@ -27,14 +27,14 @@ def count_unread(db: Session, user: User) -> int:
     return db.scalar(query) or 0
 
 
-def mark_read(db: Session, user: User, notification_id: int) -> Notification | None:
+def mark_read(db: Session, user: User, notification_id: int, read: bool) -> Notification | None:
     notification = db.scalar(
         select(Notification).where(
             Notification.id == notification_id, Notification.user_id == user.id
         )
     )
-    if notification and notification.read_at is None:
-        notification.read_at = datetime.now(UTC)
+    if notification and (notification.read_at is not None) != read:
+        notification.read_at = datetime.now(UTC) if read else None
         db.commit()
     return notification
 

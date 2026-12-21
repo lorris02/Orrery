@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
+const MAX_SHOWN = 3
 const listeners = new Set()
-let toast = null
+let toasts = []
 let count = 0
 
 function set(next) {
-  toast = next
+  toasts = next
   listeners.forEach((listener) => listener())
 }
 
@@ -14,10 +15,17 @@ function subscribe(listener) {
   return () => listeners.delete(listener)
 }
 
-export function showToast(text, onRetry = null) {
+function add(toast) {
   count += 1
-  set({ id: count, text, onRetry })
+  const others = toasts.filter((item) => item.text !== toast.text)
+  set([...others, { id: count, ...toast }].slice(-MAX_SHOWN))
 }
 
-export const hideToast = () => set(null)
-export const useToast = () => useSyncExternalStore(subscribe, () => toast)
+export function showToast(text, onRetry = null) {
+  add({ text, action: onRetry && 'Try again', onAction: onRetry, stays: onRetry !== null })
+}
+
+export const showUndo = (text, onUndo) => add({ text, action: 'Undo', onAction: onUndo })
+export const showMilestone = (text) => add({ text, hasBurst: true })
+export const hideToast = (id) => set(toasts.filter((toast) => toast.id !== id))
+export const useToasts = () => useSyncExternalStore(subscribe, () => toasts)

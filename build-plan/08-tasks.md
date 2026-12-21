@@ -56,7 +56,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 38h | Profile stats: following, public repos and joined date saved on the profile sync (one migration); shown with followers on the profile page. After 38c | FR10 | The profile shows all four after the next check | Done |
 | 38d | Surface layers and the sticky header | NFR10 | Page, sidebar, cards and popovers differ in both themes | Done |
 | 38e | One popover module, theme button, tooltips and the new footer | NFR10 | Every popover works by keyboard and closes with Escape | Done |
-| 38f | Motion and feedback | — | Nothing moves with reduced motion on; nothing but charts and waiting takes over 250 ms | To do |
+| 38f | Motion and feedback | — | Nothing moves with reduced motion on; nothing but charts and waiting takes over 250 ms | Done |
 | 38g | Command palette, shortcuts, show password, README copy button, chart tooltip | — | Each works by keyboard and passes the accessibility scan | To do |
 | 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |
 | 35a | Security headers, hidden API docs, origin check, general request limit | NFR13 | Every answer has the headers; another site can't log a user out | Done |

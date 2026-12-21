@@ -16,6 +16,7 @@
   --dim: #535b68;
   --green: #14693a;
   --star: #7a5400;
+  --star-on-ink: #f2cf66;
   --red: #a8231b;
   --accent: #96400c;
   --fill: var(--apricot);
@@ -40,8 +41,12 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --quick: 150ms var(--ease);
   --smooth: 200ms var(--ease);
+  --slow: 250ms var(--ease);
+  --fade: 150ms;
   --draw: 400ms var(--ease);
-  --breath: 1.4s ease-in-out;
+  --wait: 1.4s linear;
+  --step: 20ms;
+  --shimmer: linear-gradient(100deg, #000 35%, rgb(0 0 0 / 45%) 50%, #000 65%);
   --bar: color-mix(in srgb, var(--bg) 82%, transparent);
   --bar-blur: blur(0.75rem);
   --topbar: 3.5rem;
@@ -91,6 +96,7 @@
   --dim: #b1b8c2;
   --green: #5cc48a;
   --star: #f2cf66;
+  --star-on-ink: #7a5400;
   --red: #ffa39c;
   --accent: var(--apricot);
   --fill: var(--accent);

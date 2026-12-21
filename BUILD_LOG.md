@@ -1004,3 +1004,28 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - Between 768 and 1088 px the sidebar only shows icons, and the page names appear as tooltips.
 
 **Packages:** none.
+
+## Task 38f — Motion and feedback
+
+**Plan:** undo for "Mark as read" (the PATCH endpoint takes an optional `read`), stacked toasts with a progress bar, a spinner and tick in buttons, a shimmer on loading shapes, staggered lists, counting numbers, charts that draw in, a fade between pages, and a star burst at 10, 50, and 100 stars. Touches the notifications router and service, `toast.js`, `Toast.jsx`, `motion.css`, and small hooks.
+
+**Files**
+- `toast.js`, `Toast.jsx`: up to three messages. Older ones sit behind the newest, and the stack opens on hover or keyboard focus.
+- `BusyButton.jsx`: a button with a spinner while it works and a tick when it worked.
+- `DrawIn.jsx`: starts a chart's drawing when it is first on screen.
+- `useCountUp.js`: numbers count up once, when they first load.
+- `useFadedLocation.js`: shows the next page inside a View Transition.
+- `useMilestones.js`, `StarBurst.jsx`: the message and burst at 10, 50, and 100 stars.
+- `motion.css`: the animations, and the rule that turns all of them off for people who ask for less motion.
+
+**Decisions**
+- `PATCH /notifications/{id}` takes an optional `read`. Without a body it still marks as read, so nothing older breaks.
+- A message with "Try again" stays until it is closed. The others leave after 6 seconds, and wait while someone points at them.
+- Only the page content fades. A fading page would swallow clicks on the sidebar for a moment.
+- Browsers without View Transitions change pages at once.
+- Milestones are remembered in the browser. A repo it hasn't seen before never bursts, so the first import stays quiet.
+- Charts draw with CSS, not with Recharts' own animation, so the reduced motion rule covers them.
+
+**Packages:** none.
+
+**Not sure about:** a new browser can miss a milestone that was reached before its first visit. The new stars still show in the list of changes.

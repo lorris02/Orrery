@@ -28,6 +28,7 @@ function describeResult(changes, nextCheck) {
 
 export function useRefresh({ connection, repos, notifications }) {
   const [started, setStarted] = useState(false)
+  const [failed, setFailed] = useState(false)
   const importing = repos.data?.import_status === 'running'
   const running = started || importing
   const nextCheck = connection.data?.next_check_at
@@ -35,6 +36,7 @@ export function useRefresh({ connection, repos, notifications }) {
 
   async function start() {
     setStarted(true)
+    setFailed(false)
     try {
       const response = await startRefresh()
       if (response.ok) return
@@ -43,6 +45,7 @@ export function useRefresh({ connection, repos, notifications }) {
     } catch {
       showToast('Not refreshed. The server didn’t respond.', start)
     }
+    setFailed(true)
     setStarted(false)
   }
 
@@ -52,6 +55,7 @@ export function useRefresh({ connection, repos, notifications }) {
       const result = response.ok ? await response.json() : null
       if (!result || result.status === 'running') return
       reloads.forEach((reload) => reload())
+      setFailed(result.status === 'failed')
       if (!started) return
       setStarted(false)
       if (result.status === 'failed') showToast('Not refreshed. GitHub couldn’t be read.', start)
@@ -67,5 +71,5 @@ export function useRefresh({ connection, repos, notifications }) {
     return () => clearInterval(timer)
   })
 
-  return { running, start }
+  return { running, failed, start }
 }
