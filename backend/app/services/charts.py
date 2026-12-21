@@ -18,7 +18,7 @@ from app.schemas import DashboardOut, DashboardTraffic, DayCount
 
 CHANGE_DAYS = 7
 TRAFFIC_DAYS = 14
-CHART_DAYS = 30
+CHART_DAYS = 90
 
 
 def star_history(db: Session, repo: Repo) -> list[DayCount]:
@@ -121,7 +121,7 @@ def dashboard(db: Session, user: User) -> DashboardOut:
         .join(Repo, Repo.id == TrafficDaily.repo_id)
         .where(
             Repo.github_account_id == account_id,
-            TrafficDaily.date >= today - timedelta(days=CHART_DAYS),
+            TrafficDaily.date > today - timedelta(days=CHART_DAYS),
         )
         .group_by(TrafficDaily.date)
         .order_by(TrafficDaily.date)

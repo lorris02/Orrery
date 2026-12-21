@@ -29,7 +29,7 @@ function ResetPassword() {
         navigate('/login', { state: { email, notice: 'Password changed. You can log in now.' } })
       }
       footer={
-        <p className="card__text">
+        <p>
           No code?{' '}
           <Link to="/forgot-password" state={{ email }}>
             Request a new one

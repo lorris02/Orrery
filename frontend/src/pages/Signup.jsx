@@ -18,8 +18,8 @@ function Signup() {
 
   return (
     <AuthForm
-      title="Create your account"
-      submitLabel="Sign up"
+      title="Create an account"
+      submitLabel="Create account"
       errorText={ERROR_TEXT}
       onSubmit={() => signUp(email, password)}
       onSuccess={() =>
@@ -28,7 +28,7 @@ function Signup() {
         })
       }
       footer={
-        <p className="card__text">
+        <p>
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       }

@@ -151,7 +151,8 @@ def test_dashboard_totals(
     add_traffic(db, small, 1, views=2, clones=20)
     add_traffic(db, popular, 1, views=5, clones=50)
     add_traffic(db, popular, 20, views=100, clones=100)
-    add_traffic(db, popular, 40, views=1000, clones=1000)
+    add_traffic(db, popular, 89, views=30, clones=3)
+    add_traffic(db, popular, 90, views=1000, clones=1000)
 
     body = client.get("/dashboard/summary").json()
     assert body.pop("updated_at") is not None
@@ -167,6 +168,7 @@ def test_dashboard_totals(
         "views": 7,
         "clones": 70,
         "traffic": [
+            {"date": ago(89).isoformat(), "views": 30, "clones": 3},
             {"date": ago(20).isoformat(), "views": 100, "clones": 100},
             {"date": ago(1).isoformat(), "views": 7, "clones": 70},
         ],
