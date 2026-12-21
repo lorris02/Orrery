@@ -520,7 +520,7 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 | Render API | 512 MB, 0.1 CPU, 750 hours a month, sleeps after 15 minutes, about a minute to wake | 96 MB measured; one service can't pass 744 hours |
 | Render workspace | 5 GB of traffic, 500 build minutes, 2 custom domains | Fits a small app; both domains are used up |
 | Neon | 1 GB storage, 100 compute hours (400 real hours at the smallest size), 5 GB of traffic | Sleeps after 5 minutes without queries |
-| Upstash | 500,000 commands a month, 250 MB, 1 database | At most about 300,000 when awake all month |
+| Upstash | 500,000 commands a month, 250 MB, 1 database | Up to 300,000 when idle all month, plus about 6,600 per connected user. See `docs/system-design.md`. |
 | Resend | 100 emails a day, 3,000 a month | Fits a small number of users |
 | GitHub Actions | about 2,000 minutes a month for a private repo | About 800 runs, 1 to 2 minutes each |
 
@@ -540,3 +540,10 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Not sure about**
 - Disconnecting GitHub in one copy of the app (local or live) revokes the app's access for that person in both, because they share one GitHub App.
 - GitHub can still drop a scheduled run. Hourly, daily and traffic jobs catch up on the next run. A dropped weekly email isn't sent again, but can be started by hand from the Actions tab.
+
+## System design (asked for before deploying)
+**Plan:** `docs/system-design.md` covers limits, GitHub usage, notifications, email, caching, data, monitoring and failures, with a list of changes. No code until it is approved.
+
+**How it was measured:** the API ran in a container with Render's free size and a made-up database of 100 users and one year of history. The containers were removed afterwards.
+
+**Correction:** the Upstash estimate in task 22 only counted an idle worker. Each connected user adds about 6,600 commands a month, so the free limit would be reached at about 30 to 55 users.
