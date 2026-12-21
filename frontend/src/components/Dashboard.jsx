@@ -56,6 +56,18 @@ function Dashboard() {
         </p>
       )}
       {!data && !error && <p className="card__notice">Loading…</p>}
+      {data?.needs_reconnect && (
+        <section className="card card--spaced">
+          <h3 className="card__subtitle">Tracking has stopped</h3>
+          <p className="card__text">
+            GitHub Tracker no longer has access to your GitHub account. Reconnect it to continue.
+            Your saved history is still here.
+          </p>
+          <Link className="button" to="/settings">
+            Go to Settings
+          </Link>
+        </section>
+      )}
       {data && (
         <>
           <dl className="tiles">

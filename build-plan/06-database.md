@@ -6,13 +6,13 @@
 - Failed login and verify attempts live in Redis (`login_fail:<email>`, `verify_fail:<email>`) with a 15-minute expiry.
 
 ## GitHub data
-- `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), refresh_token (encrypted, nullable), token_expires_at (nullable), installation_id (nullable); github_user_id is unique
+- `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), refresh_token (encrypted, nullable), token_expires_at (nullable), installation_id (nullable), access_lost_at, followers_read_at; github_user_id is unique
 - `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at, added_at, traffic_saved_on
 
 ## Tracking
 - `repo_events`: repo_id, type (star, unstar, fork), actor_login (nullable, unknown for hourly star and fork checks), amount (default 1), happened_at
-- `follower_events`: github_account_id, type (follow, unfollow), actor_login, detected_at
-- `current_followers`: github_account_id, follower_login, first_seen
+- `follower_events`: github_account_id, type (follow, unfollow), actor_login and actor_github_id (empty above 50,000 followers), amount, detected_at
+- `current_followers`: github_account_id, follower_login, follower_github_id, first_seen, missing_since
 - `follower_counts`: github_account_id, date, count
 - `traffic_daily`: repo_id, date, views, unique_views, clones, unique_clones; unique on (repo_id, date)
 - `traffic_referrers`: repo_id, date, referrer, count, uniques

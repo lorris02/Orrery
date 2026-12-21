@@ -42,7 +42,15 @@ class GithubAccessError(GithubError):
     pass
 
 
+class GithubAccessLostError(GithubError):
+    """The user removed the app's access on GitHub."""
+
+
 class GithubAccountTakenError(Exception):
+    pass
+
+
+class GithubAccountChangedError(Exception):
     pass
 
 
@@ -51,6 +59,13 @@ class Tokens:
     access_token: str
     refresh_token: str | None
     expires_at: datetime | None
+
+
+@dataclass
+class Profile:
+    github_user_id: int
+    username: str
+    followers: int
 
 
 @dataclass
@@ -110,17 +125,19 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
     try:
         with new_client() as client:
             tokens = _request_tokens(client, {"code": code})
-            profile = _get_profile(client, tokens.access_token)
-            github_user_id, username = int(profile["id"]), str(profile["login"])
+            profile = get_profile(client, tokens.access_token)
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
 
     account = get_account(db, user)
     if account is None:
-        account = GithubAccount(user_id=user.id)
+        account = GithubAccount(user_id=user.id, github_user_id=profile.github_user_id)
         db.add(account)
-    account.github_user_id = github_user_id
-    account.username = username
+    elif account.github_user_id != profile.github_user_id:
+        # Its saved history belongs to the other account.
+        raise GithubAccountChangedError
+    account.username = profile.username
+    account.access_lost_at = None
     _store_tokens(account, tokens)
     try:
         db.commit()
@@ -181,7 +198,7 @@ def get_access_token(db: Session, account: GithubAccount) -> str:
     db.refresh(account, with_for_update=True)
     if _needs_renewal(account):
         if account.refresh_token is None:
-            raise GithubError
+            raise GithubAccessLostError
         body = {"grant_type": "refresh_token", "refresh_token": decrypt(account.refresh_token)}
         try:
             with new_client() as client:
@@ -192,19 +209,37 @@ def get_access_token(db: Session, account: GithubAccount) -> str:
     return decrypt(account.access_token)
 
 
-def get_username(client: httpx2.Client, token: str) -> str:
+def get_profile(client: httpx2.Client, token: str) -> Profile:
     try:
-        return str(_get_profile(client, token)["login"])
+        response = _api_get(client, token, "/user")
+        response.raise_for_status()
+        body = response.json()
+        return Profile(
+            github_user_id=int(body["id"]),
+            username=str(body["login"]),
+            followers=int(body["followers"]),
+        )
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
 
 
-def list_followers(client: httpx2.Client, token: str, username: str) -> set[str]:
+def list_followers(client: httpx2.Client, token: str, username: str) -> dict[int, str]:
     items = _get_all(client, token, f"/users/{username}/followers", {}, CHECK_RESERVE)
     try:
-        return {str(item["login"]) for item in items}
-    except (KeyError, TypeError):
+        return {int(item["id"]): str(item["login"]) for item in items}
+    except (KeyError, TypeError, ValueError):
         raise GithubError from None
+
+
+def still_follows(client: httpx2.Client, token: str, follower: str, username: str) -> bool:
+    try:
+        response = _api_get(client, token, f"/users/{follower}/following/{username}")
+        if response.status_code == httpx2.codes.NOT_FOUND:
+            return False
+        response.raise_for_status()
+    except httpx2.HTTPError:
+        raise GithubError from None
+    return True
 
 
 def list_public_repos(
@@ -347,19 +382,14 @@ def _request_tokens(client: httpx2.Client, grant: dict[str, str]) -> Tokens:
     response.raise_for_status()
     # GitHub reports a refused grant with status 200 and no access_token: a KeyError here.
     body = response.json()
+    if body.get("error") == "bad_refresh_token":
+        raise GithubAccessLostError
     expires_in = body.get("expires_in")
     return Tokens(
         access_token=body["access_token"],
         refresh_token=body.get("refresh_token"),
         expires_at=datetime.now(UTC) + timedelta(seconds=int(expires_in)) if expires_in else None,
     )
-
-
-def _get_profile(client: httpx2.Client, access_token: str) -> dict[str, str | int]:
-    response = _api_get(client, access_token, "/user")
-    response.raise_for_status()
-    profile: dict[str, str | int] = response.json()
-    return profile
 
 
 def _api_get(
@@ -378,4 +408,6 @@ def _api_get(
         "retry-after" in response.headers or response.headers.get("x-ratelimit-remaining") == "0"
     ):
         raise GithubRateLimitError(_allowed_again_at(response))
+    if response.status_code == httpx2.codes.UNAUTHORIZED:
+        raise GithubAccessLostError
     return response

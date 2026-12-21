@@ -7,11 +7,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import SessionLocal
 from app.models import GithubAccount, ScheduledWork
-from app.services.alerts import send_summary
+from app.services import emails
+from app.services.alerts import get_settings, send_summary
 from app.services.checks import check_account
-from app.services.github import GithubRateLimitError
+from app.services.github import GithubAccessLostError, GithubRateLimitError
 from app.services.traffic import save_account_traffic
 from app.services.weekly import send_weekly_summary
 
@@ -108,7 +110,11 @@ def run_due() -> float | None:
             if claimed is None:
                 break
             _run(db, *claimed, stop_at)
-        due_at = db.scalar(select(func.min(ScheduledWork.due_at)))
+        due_at = db.scalar(
+            select(func.min(ScheduledWork.due_at))
+            .join(GithubAccount)
+            .where(GithubAccount.access_lost_at.is_(None))
+        )
         db.commit()
     return None if due_at is None else max(0.0, (due_at - datetime.now(UTC)).total_seconds())
 
@@ -117,10 +123,11 @@ def _claim(db: Session) -> tuple[int, str, datetime, int] | None:
     now = datetime.now(UTC)
     row = db.scalar(
         select(ScheduledWork)
-        .where(ScheduledWork.due_at <= now)
+        .join(GithubAccount)
+        .where(ScheduledWork.due_at <= now, GithubAccount.access_lost_at.is_(None))
         .order_by(ScheduledWork.due_at)
         .limit(1)
-        .with_for_update(skip_locked=True)
+        .with_for_update(skip_locked=True, of=ScheduledWork)
         .execution_options(populate_existing=True)
     )
     if row is None:
@@ -158,6 +165,8 @@ def _run(
             retry_at = datetime.now(UTC) + timedelta(seconds=10 * 2 ** (failures - 1))
         else:
             failures = 0
+            if isinstance(error, GithubAccessLostError):
+                _stop_tracking(db, account_id)
     # An update and not a save, because the user may have disconnected in the meantime.
     db.execute(
         update(ScheduledWork)
@@ -166,3 +175,20 @@ def _run(
         .execution_options(synchronize_session=False)
     )
     db.commit()
+
+
+def _stop_tracking(db: Session, account_id: int) -> None:
+    account = db.get(GithubAccount, account_id)
+    if account is None:
+        return
+    account.access_lost_at = datetime.now(UTC)
+    if get_settings(db, account.user_id).email_enabled:
+        emails.add(
+            db,
+            account.user_id,
+            "notice",
+            "Reconnect GitHub to keep tracking",
+            "GitHub Tracker no longer has access to your GitHub account, so tracking has "
+            "stopped. Your saved history is still there.\n\n"
+            f"Reconnect GitHub: {settings.frontend_url}/settings\n",
+        )

@@ -1,4 +1,5 @@
 from urllib.parse import parse_qs
+from zlib import crc32
 
 import httpx2
 from fastapi.testclient import TestClient
@@ -37,6 +38,11 @@ class FakeGithub:
         self.login = "octo-test"
         self.followers: list[str] = []
         self.followers_status = 200
+        self.follower_ids: dict[str, int] = {}
+        self.follower_total: int | None = None
+        # People GitHub's list leaves out although they still follow.
+        self.left_out: set[str] = set()
+        self.revoked = False
         self.remaining = 4999
         self.traffic: dict[str, object] = {}
         self.traffic_status: dict[str, int] = {}
@@ -56,13 +62,16 @@ class FakeGithub:
 
         if request.method == "DELETE":
             return httpx2.Response(self.revoke_status)
-        if request.headers["authorization"] != f"Bearer {self.valid_token}":
+        if self.revoked or request.headers["authorization"] != f"Bearer {self.valid_token}":
             return httpx2.Response(401, json={})
         if self.limit_headers:
             return httpx2.Response(403, json={}, headers=self.limit_headers)
         path = request.url.path
         if path == "/user":
-            return httpx2.Response(200, json={"id": self.user_id, "login": self.login})
+            total = len(self.followers) if self.follower_total is None else self.follower_total
+            return httpx2.Response(
+                200, json={"id": self.user_id, "login": self.login, "followers": total}
+            )
         if self.api_status != 200:
             return httpx2.Response(self.api_status, json={})
         if path == f"/users/{self.login}/repos":
@@ -70,7 +79,15 @@ class FakeGithub:
         if path == f"/users/{self.login}/followers":
             if self.followers_status != 200:
                 return httpx2.Response(self.followers_status, json={})
-            return self.page(request, [{"login": login} for login in self.followers])
+            return self.page(
+                request,
+                [
+                    {"login": login, "id": self.follower_ids.get(login, crc32(login.encode()))}
+                    for login in self.followers
+                ],
+            )
+        if path.endswith(f"/following/{self.login}"):
+            return httpx2.Response(204 if path.split("/")[2] in self.left_out else 404)
         if "/traffic/" in path:
             repo, _, kind = path.removeprefix(f"/repos/{self.login}/").partition("/traffic/")
             empty: object = [] if kind == "popular/referrers" else {kind: []}

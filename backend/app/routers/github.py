@@ -9,6 +9,7 @@ from app.deps import CurrentUser, DbSession, OptionalUser
 from app.jobs import queue_due_work
 from app.schemas import GithubConnectionOut
 from app.services import github, repos, work
+from app.services.checks import follower_tracking, last_follower_count
 
 router = APIRouter(prefix="/github", tags=["github"])
 
@@ -24,7 +25,13 @@ def back_to_settings(result: str) -> RedirectResponse:
 @router.get("")
 def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
     account = github.get_account(db, user)
-    return GithubConnectionOut(username=account.username if account else None)
+    if account is None:
+        return GithubConnectionOut()
+    return GithubConnectionOut(
+        username=account.username,
+        needs_reconnect=account.access_lost_at is not None,
+        follower_tracking=follower_tracking(last_follower_count(db, account.id) or 0),
+    )
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
@@ -59,6 +66,8 @@ def callback(
         return back_to_settings("failed")
     except github.GithubAccountTakenError:
         return back_to_settings("taken")
+    except github.GithubAccountChangedError:
+        return back_to_settings("different")
     work.schedule_account(db, account.id)
     db.commit()
     repos.start_import(user, account, background)
