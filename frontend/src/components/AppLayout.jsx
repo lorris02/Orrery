@@ -3,10 +3,11 @@ import { getCurrentUser, getGithubConnection, getRepos } from '../api.js'
 import { formatAgo } from '../format.js'
 import { useApi } from '../useApi.js'
 import { useNotifications } from '../useNotifications.js'
+import { useSavedAppearance } from '../useSavedAppearance.js'
 import AvatarMenu from './AvatarMenu.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
+import Footer from './Footer.jsx'
 import MainNav from './MainNav.jsx'
-import Sidebar from './Sidebar.jsx'
 import SlowNotice from './SlowNotice.jsx'
 
 function AppLayout() {
@@ -14,6 +15,7 @@ function AppLayout() {
   const connection = useApi(getGithubConnection)
   const user = useApi(getCurrentUser)
   const repos = useApi(getRepos)
+  const appearance = useSavedAppearance(user.data)
   const { pathname } = useLocation()
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
@@ -36,13 +38,18 @@ function AppLayout() {
         )}
         <AvatarMenu connection={connection.data} user={user.data} />
       </header>
-      <Sidebar repos={repos.data?.repos} unread={unread} />
-      <main className="app__main" id="main" tabIndex={-1}>
-        <SlowNotice waiting={!notifications.data && !notifications.error} />
-        <ErrorBoundary key={page}>
-          <Outlet context={{ notifications, connection, user, repos }} />
-        </ErrorBoundary>
-      </main>
+      <div className="sidebar">
+        <MainNav block="sidebar__nav" unread={unread} />
+      </div>
+      <div className="app__content">
+        <main className="app__main" id="main" tabIndex={-1}>
+          <SlowNotice waiting={!notifications.data && !notifications.error} />
+          <ErrorBoundary key={page}>
+            <Outlet context={{ notifications, connection, user, repos, appearance }} />
+          </ErrorBoundary>
+        </main>
+        <Footer onAppearance={appearance.change} />
+      </div>
       <MainNav block="bottom-nav" unread={unread} />
     </div>
   )

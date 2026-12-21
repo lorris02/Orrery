@@ -758,3 +758,30 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Checked:** every page at 360, 768 and 1280 px with an accessibility scan; loading, empty, error and stopped states; keyboard use; sign-up, email change, password change and deletion against the real API with a throwaway account.
 
 **Not checked:** the pages with a real connected GitHub account.
+
+## Task 33a — Themes
+**Plan:** `users` gets `theme` and `accent`, `/auth/me` returns them and `PATCH /settings/appearance` changes them. All colours become variables that depend on the theme and the accent. A small script sets both before the page draws, so nothing flashes.
+**Files:** `backend/app/models.py`, `schemas.py`, `routers/settings.py`, one migration, `backend/tests/test_appearance.py`; `frontend/public/theme.js`, `frontend/src/appearance.js`, `components/AppearanceSettings.jsx`, all stylesheets, `chartStyle.js` and the charts.
+
+## Task 33b — Layout
+**Plan:** every page fills the window and ends with a footer. Settings joins the menu, the repo list leaves the sidebar, unknown addresses get a 404 page, and links to other sites open in a new tab.
+**Files:** `frontend/src/site.js`, `components/Footer.jsx`, `ExternalLink.jsx`, `pages/NotFound.jsx`, `AppLayout.jsx`, `Sidebar.jsx` (removed), `MainNav.jsx`, `AuthLayout.jsx`, stylesheets.
+
+**Built (33a and 33b)**
+- `public/theme.js` runs before the page draws and sets the theme from this browser's storage. `appearance.js` holds the choice and follows the system. `useSavedAppearance.js` takes the choice from the account and saves changes to it.
+- `site.js` lists every footer link. A link without an address is hidden, and so is a group without links. The source links, Contact, LinkedIn and X wait there for their addresses.
+- `Footer`, `ExternalLink` (new tab, no opener, no referrer), `NotFound`, `AppearanceSettings`.
+- `Sidebar` is removed. It only held the menu once the repo list was gone.
+
+**Decisions**
+- The account's choice wins over the browser's after login. Logged-out visitors keep theirs in the browser.
+- `theme.js` is a file and not inline code, so a strict Content-Security-Policy can allow it.
+- Each accent has a text colour, a fill for buttons and a colour for chart marks. Light apricot needs all three: the apricot itself is too pale to read on white.
+- The overview scrolls as one page. The detail stays in view while the list moves, so J and K still work in a long list.
+- `motion.css` is loaded last. The old rule for reduced motion was weaker than the class rules, so animations still ran for people who turned them off.
+
+**Tests changed:** `test_migrations.py` and `test_signup.py` list the exact columns and fields of a user, which now include `theme` and `accent`.
+
+**Checked:** 12 pages at 360, 768 and 1280 px in light and dark, all accents at 1280 px, with an accessibility scan; choice kept across browsers, before the app loads, by keyboard and when saving fails; 404 page; new tabs.
+
+**Packages added:** none.

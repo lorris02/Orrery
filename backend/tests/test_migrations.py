@@ -14,6 +14,8 @@ def test_upgrade_head_creates_users(migrated: Connection) -> None:
         "google_id",
         "email_verified",
         "totp_secret",
+        "theme",
+        "accent",
         "created_at",
     }
     nullable = {name for name, column in columns.items() if column["nullable"]}

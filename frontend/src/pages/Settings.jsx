@@ -3,6 +3,7 @@ import { usePageTitle } from '../usePageTitle.js'
 
 const TABS = [
   ['account', 'Account'],
+  ['appearance', 'Appearance'],
   ['alerts', 'Notifications'],
   ['github', 'Connected GitHub'],
   ['danger', 'Danger zone'],

@@ -2,6 +2,7 @@ import { Building2, CalendarDays, GitBranch, Link as LinkIcon, MapPin, User } fr
 import { Link, useOutletContext } from 'react-router'
 import { API_URL } from '../api.js'
 import Avatar from '../components/Avatar.jsx'
+import ExternalLink from '../components/ExternalLink.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import { formatAgo, formatDate } from '../format.js'
@@ -48,9 +49,9 @@ function Details({ github, user }) {
       )}
       <div className="actions">
         {username ? (
-          <a className="button button--secondary" href={profileUrl}>
+          <ExternalLink className="button button--secondary" href={profileUrl}>
             View on GitHub
-          </a>
+          </ExternalLink>
         ) : (
           <a className="button" href={`${API_URL}/github/connect`}>
             Connect GitHub
@@ -68,7 +69,9 @@ function Details({ github, user }) {
           {github.company}
         </Fact>
         <Fact icon={<LinkIcon size={16} />} label="Website">
-          {website && <a href={website}>{website.replace(/^https?:\/\/|\/$/g, '')}</a>}
+          {website && (
+            <ExternalLink href={website}>{website.replace(/^https?:\/\/|\/$/g, '')}</ExternalLink>
+          )}
         </Fact>
         <Fact icon={<GitBranch size={16} />} label="Connected GitHub">
           {username ?? 'Not connected'}

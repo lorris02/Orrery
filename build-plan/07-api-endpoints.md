@@ -30,6 +30,7 @@
 | PATCH | /notifications/{id} | Mark as read | FR13 |
 | GET | /settings/notifications | Alert settings | FR14, FR19 |
 | PATCH | /settings/notifications | Change alert settings | FR14, FR19 |
+| PATCH | /settings/appearance | Change the theme or accent | FR24 |
 | POST | /jobs/run | Start all work that is due, needs the `X-Cron-Secret` header | NFR4 |
 | GET | /health/jobs | 503 if no jobs ran in the last 3 hours | — |
 | POST | /account/email | Email a code to the new address, needs the password | FR20 |

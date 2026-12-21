@@ -24,7 +24,14 @@ def test_signup_stores_argon2_hash(client: TestClient, db: Session) -> None:
 def test_signup_response_has_no_password_data(client: TestClient) -> None:
     response = client.post("/auth/signup", json={"email": "new@example.com", "password": PASSWORD})
 
-    assert set(response.json()) == {"id", "email", "email_verified", "created_at"}
+    assert set(response.json()) == {
+        "id",
+        "email",
+        "email_verified",
+        "theme",
+        "accent",
+        "created_at",
+    }
 
 
 def test_signup_rejects_existing_email_in_any_case(client: TestClient, db: Session) -> None:

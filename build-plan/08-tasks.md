@@ -1,6 +1,6 @@
 # Build tasks
 
-Tasks 23 to 28 come from `docs/system-design.md`. Tasks 29 to 32 are the redesign: task 32 replaces the look of task 29 and is split by page, so each page is checked on its own. All are done before task 22.
+Tasks 23 to 28 come from `docs/system-design.md`. Tasks 29 to 32 are the redesign: task 32 replaces the look of task 29 and is split by page, so each page is checked on its own. Tasks 33 to 37 are round 3: polish, brand, security, going public and support. All are done before task 22.
 
 The core loop is built first, so a working app exists by task 16. Tasks 17 to 20 are heavy extras that can move to v1.1. Each task is built, tested and committed in one sitting. Until webhooks (task 17), stars are checked hourly like followers.
 
@@ -43,4 +43,20 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 32d | Profile page | FR21 | Avatar, GitHub details and account dates show | Done |
 | 32e | Settings in four tabs | FR8, FR14, FR20, FR23, NFR8 | Email, password, alerts, GitHub and deletion all work | Done |
 | 32f | Inbox design: sign-up, login and code pages | FR1, FR3, FR6 | Every page uses the new design | Done |
+| 33a | Light, dark and system themes with four accents, saved per user | FR24, NFR10 | The choice follows the user to another browser; no flash on load | Done |
+| 33b | Full-height layout, footer, Settings in the menu, 404 page, external links in a new tab | FR26 | Every page fills the window and has the footer | Done |
+| 33c | Toasts, skeletons, last and next check, refresh reports what changed | FR27 | Refresh says "2 new stars" or "No changes" | To do |
+| 33d | Repos page: language colour, icons, 30-day sparkline, last push, sort, search, filter | FR10 | Each control changes the list; works by keyboard | To do |
+| 33e | Charts start at 0, with a message below two days | FR15–17 | One day of data shows the message, not a dot | To do |
+| 33f | Landing page, privacy, terms, changelog and status | FR25 | Logged-out visitors see it at `/` without waiting for the API | To do |
+| 33g | Every text checked against the writing guides, emails included | — | No text breaks the rules in the guides | To do |
+| 34 | Brand: new name, SVG logo, favicon set, apple touch icon, Open Graph image | — | The icon is readable at 16 px in both themes; a shared link shows the image | Waiting: name |
+| 35 | Security fixes from the audit | NFR1, NFR2 | Every approved gap is closed and tested | Waiting: approval |
+| 36a | Checks on every push: tests, lint, `pip-audit`, `npm audit`, bandit, gitleaks; Dependabot | — | A failing check shows on the pull request | To do |
+| 36b | README with screenshots and setup steps, `.env.example`, LICENSE (MIT), SECURITY.md, CONTRIBUTING.md | — | A new developer can start the app from the README alone | To do |
+| 36c | Keepalive, so GitHub doesn't stop the schedules after 60 days | FR11a | The schedules stay on without a commit | To do |
+| 36d | Sentry for errors, without personal data; Cloudflare Web Analytics, without cookies | — | A test error arrives with no email, token or code in it | Waiting: accounts |
+| 36e | Meta tags, `robots.txt`, sitemap | FR25 | Only public pages can be indexed | To do |
+| 36f | Repo goes public, with branch protection on main; source links and Contact switched on | — | gitleaks is clean on the full history first | Waiting: owner |
+| 37 | Support, hidden until the repo and the Sponsors profile are live: FUNDING.yml, star button with count, Support links, one note after 7 days, share button | — | The note never returns once closed | To do |
 | 22 | Deploy on free hosting: Render (static site and API with the job worker inside), Neon, Upstash, Resend, GitHub Actions for the schedule | C2, NFR3 | Live site works end to end; restart brings every process back | To do |

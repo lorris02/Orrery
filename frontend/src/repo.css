@@ -39,7 +39,7 @@
 
 .wall__side--kept,
 .wall__place--kept {
-  color: var(--apricot);
+  color: var(--accent);
 }
 
 .wall__side--github,
@@ -72,7 +72,7 @@
 
 .wall__day:focus-visible {
   z-index: 2;
-  outline-color: var(--apricot);
+  outline-color: var(--accent);
   outline-offset: 2px;
 }
 
@@ -114,39 +114,31 @@
 }
 
 .wall__day--kept {
-  --zero: #3a332f;
-  --low: #6b4a36;
-  --medium: #a56a42;
-  --high: #d98c58;
-  --top: #ffb27a;
+  --day: var(--mark);
 }
 
 .wall__day--github {
-  --zero: #2a3731;
-  --low: #2f5441;
-  --medium: #3b7a55;
-  --high: #57b07c;
-  --top: #8fe3b0;
+  --day: var(--green);
 }
 
 .wall__day--zero {
-  background: var(--zero);
+  background: color-mix(in srgb, var(--day) 10%, var(--bg));
 }
 
 .wall__day--low {
-  background: var(--low);
+  background: color-mix(in srgb, var(--day) 30%, var(--bg));
 }
 
 .wall__day--medium {
-  background: var(--medium);
+  background: color-mix(in srgb, var(--day) 52%, var(--bg));
 }
 
 .wall__day--high {
-  background: var(--high);
+  background: color-mix(in srgb, var(--day) 76%, var(--bg));
 }
 
 .wall__day--top {
-  background: var(--top);
+  background: var(--day);
 }
 
 .wall__day--none {

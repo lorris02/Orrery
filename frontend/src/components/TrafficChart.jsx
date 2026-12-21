@@ -26,7 +26,7 @@ const LABEL_ROOM = 112
 const SHORT_LABEL = 70
 const GITHUB_DAYS = 14
 const GROUPS = [
-  ['kept', COLORS.apricot],
+  ['kept', COLORS.accent],
   ['github', COLORS.green],
   ['marked', COLORS.ink],
 ]
@@ -64,7 +64,7 @@ function GithubWindow({ x, y, width, height, hasOlder }) {
         <text
           {...label}
           x={Math.min(x, x + width - (wide ? 0 : SHORT_LABEL)) - 8}
-          fill={COLORS.apricot}
+          fill={COLORS.accentText}
         >
           Only here
         </text>

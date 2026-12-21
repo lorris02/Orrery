@@ -1,22 +1,81 @@
 :root {
+  --side: #eef0f3;
+  --bg: #fcfcfd;
+  --hover: #f0f2f5;
+  --raise: #e4e7ec;
+  --press: #d0d6df;
+  --line: #d5d9e0;
+  --control: #737b88;
+  --ink: #1c1f25;
+  --dim: #535b68;
+  --green: #14693a;
+  --star: #7a5400;
+  --red: #a8231b;
+  --accent: #96400c;
+  --fill: #ffb27a;
+  --on-fill: #2a1607;
+  --mark: #c96a22;
+  --topbar: 3.5rem;
+
+  color-scheme: light;
+  scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
+}
+
+[data-accent='blue'] {
+  --accent: #1c55b3;
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-accent='violet'] {
+  --accent: #6239b5;
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-accent='graphite'] {
+  --accent: #343a45;
+  --fill: var(--accent);
+  --on-fill: #fff;
+  --mark: var(--accent);
+}
+
+[data-theme='dark'] {
   --side: #1d2026;
   --bg: #25282f;
   --hover: #2d3138;
   --raise: #353942;
+  --press: #454a55;
   --line: #3a3f49;
   --control: #7d8592;
   --ink: #f0f1f3;
-  --dim: #a9b0bb;
-  --apricot: #ffb27a;
-  --on-apricot: #2a1607;
-  --link: #ffc296;
+  --dim: #b1b8c2;
   --green: #5cc48a;
   --star: #f2cf66;
-  --red: #ff9b94;
-  --topbar: 3.5rem;
+  --red: #ffa39c;
+  --accent: #ffb27a;
+  --fill: var(--accent);
+  --on-fill: #2a1607;
+  --mark: var(--accent);
 
   color-scheme: dark;
-  scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
+}
+
+[data-theme='dark'][data-accent='blue'] {
+  --accent: #92bdff;
+  --on-fill: #0a1a33;
+}
+
+[data-theme='dark'][data-accent='violet'] {
+  --accent: #c9b0ff;
+  --on-fill: #1d0f3a;
+}
+
+[data-theme='dark'][data-accent='graphite'] {
+  --accent: #e4e7ec;
+  --on-fill: #1c1f25;
 }
 
 *,
@@ -31,13 +90,13 @@ body {
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ink);
-  accent-color: var(--apricot);
+  accent-color: var(--accent);
   background: var(--bg);
 }
 
 ::selection {
-  color: var(--on-apricot);
-  background: var(--apricot);
+  color: var(--on-fill);
+  background: var(--fill);
 }
 
 p {
@@ -47,7 +106,7 @@ p {
 }
 
 a {
-  color: var(--link);
+  color: var(--accent);
   text-underline-offset: 0.2em;
 }
 
@@ -56,7 +115,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--apricot);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -237,18 +296,18 @@ a:hover {
   padding: 0.5625rem 1.125rem;
   font: inherit;
   font-weight: 600;
-  color: var(--on-apricot);
+  color: var(--on-fill);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  background: var(--apricot);
+  background: var(--fill);
   border: 1px solid transparent;
   border-radius: 0.5rem;
   transition: background-color 0.15s;
 }
 
 .button:hover {
-  background: var(--link);
+  background: color-mix(in srgb, var(--fill) 85%, var(--ink));
 }
 
 .button--secondary {
@@ -285,7 +344,7 @@ a:hover {
   min-height: 2.75rem;
   padding: 0;
   font: inherit;
-  color: var(--link);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
@@ -372,7 +431,7 @@ a:hover {
 }
 
 .segmented__option:has(:focus-visible) {
-  outline: 2px solid var(--apricot);
+  outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
 
@@ -437,7 +496,7 @@ a:hover {
   width: max-content;
   padding: 0.625rem 0;
   font-size: 0.875rem;
-  color: var(--link);
+  color: var(--accent);
   cursor: pointer;
 }
 
@@ -448,7 +507,7 @@ a:hover {
 }
 
 .kept {
-  color: var(--apricot);
+  color: var(--accent);
 }
 
 .button--icon {
@@ -467,7 +526,7 @@ a:hover {
   overflow: hidden;
   font-weight: 600;
   color: var(--ink);
-  background: #4a505c;
+  background: var(--press);
   border-radius: 50%;
 }
 
@@ -532,20 +591,11 @@ a:hover {
 }
 
 .glyph--all {
-  color: var(--apricot);
+  color: var(--accent);
 }
 
 @media (width >= 40rem) {
   .page {
     padding: 2rem 2.5rem 4rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none;
-    animation: none;
   }
 }
