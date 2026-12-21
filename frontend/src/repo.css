@@ -318,7 +318,7 @@
 }
 
 .wall__day--waiting {
-  background: radial-gradient(var(--control) 18%, transparent 22%);
+  background: radial-gradient(circle, var(--control) 0.1875rem, transparent 0.25rem);
 }
 
 .wall__readout {

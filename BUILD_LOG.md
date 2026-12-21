@@ -910,3 +910,18 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Profile without a name:** the worker had been started before the profile code existed, and Celery doesn't reload code. Its hourly checks ran without saving the profile. A refresh, which runs in the API, filled it. No code was wrong.
 
 **Packages:** none.
+
+## Task 38b — First fixes from the review
+
+**Plan:** the seven items the owner put first, one commit each. Touches the account menu, toasts, account forms, day wall, page width and README text. Frontend only.
+
+**What changed and why**
+- **Account menu:** its background was solid, but almost the same grey as the page. It now has its own `--popover` surface, line and shadow.
+- **Toasts:** they show over the middle of the top bar. The top right was the plan, but there a toast covers the Refresh button that started it.
+- **Autofill:** every form with a password starts with a hidden, readonly username field, so password managers fill the right account. "New email" has autofill off. Chrome may still fill in "Your password", which can't be sent without a new email.
+- **Day wall:** 13 calendar weeks from Monday to Sunday. Days after today aren't drawn. A day after the last saved one shows "Not read yet" while GitHub can still report it, and "Not saved" after that.
+- **Wall contrast:** saved squares have a border with 3:1 contrast in both themes. The border is needed because light apricot reaches only 3.7:1 at full strength. In dark mode the fills start at 3:1 too.
+- **Width:** `--page` (80rem) is as wide as the overview's list and chart together. `scrollbar-gutter: stable` keeps the layout still.
+- **README:** headings go down two levels, but not below h6.
+
+**Packages:** none.
