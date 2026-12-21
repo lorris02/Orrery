@@ -387,7 +387,7 @@
   }
 
   .detail {
-    max-width: 50rem;
+    max-width: 52rem;
     padding: 0;
     animation: settle var(--smooth);
   }

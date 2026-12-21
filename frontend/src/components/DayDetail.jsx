@@ -85,6 +85,7 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     sheet.current
       .closest('.section')
+      .querySelector('.day-picker')
       .scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   }, [])
 

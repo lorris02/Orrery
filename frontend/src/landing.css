@@ -46,10 +46,6 @@
 }
 
 
-.standalone .public-header {
-  padding-inline: 1rem;
-}
-
 .landing .footer {
   padding-inline: max(1rem, (100% - 71rem) / 2);
   background: var(--bg);
@@ -437,7 +433,14 @@
 }
 
 @media (width >= 40rem) {
-  .public-header,
+  .public-header {
+    padding-inline: max(2.5rem, (100% - 71rem) / 2);
+  }
+
+  .standalone .public-header {
+    padding-inline: 2.5rem;
+  }
+
   .landing__wrap {
     padding-right: 2.5rem;
     padding-left: 2.5rem;

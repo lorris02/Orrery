@@ -27,7 +27,7 @@
   --bg-light: #f6f7f9;
   --bg-dark: #25282f;
   --tint: color-mix(in srgb, var(--accent) 14%, transparent);
-  --edge: 88%;
+  --edge: 92%;
   --step-zero: 8%;
   --step-low: 30%;
   --step-medium: 52%;
