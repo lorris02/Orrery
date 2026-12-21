@@ -1,16 +1,11 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from kombu.exceptions import OperationalError
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import jobs
-from app.celery_app import celery_app
-from app.models import FollowerEvent, GithubAccount, Notification
+from app.models import GithubAccount, Notification
 from app.services.alerts import send_summary
 from app.services.checks import check_account
 from tests.fake_github import FakeGithub, connect, repo_json
@@ -184,28 +179,6 @@ def test_email_off_keeps_in_app_alerts(
     assert set(db.scalars(select(Notification.emailed_at))) == {None}
 
 
-def test_changes_are_kept_for_a_retry_when_the_queue_is_down(
-    db: Session,
-    github: FakeGithub,
-    outbox: Outbox,
-    account: GithubAccount,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fail(to: str, subject: str, body: str) -> None:
-        raise OperationalError
-
-    github.followers.append("cat")
-    with monkeypatch.context() as broken:
-        broken.setattr("app.services.alerts.send_email", fail)
-        with pytest.raises(OperationalError):
-            check_account(db, account.id)
-        db.rollback()
-    assert db.scalar(select(func.count()).select_from(FollowerEvent)) == 0
-
-    check_account(db, account.id)
-    assert len(outbox) == 1
-
-
 def test_daily_mode_sends_one_summary(
     client: TestClient, db: Session, github: FakeGithub, outbox: Outbox, account: GithubAccount
 ) -> None:
@@ -283,31 +256,3 @@ def test_switching_to_instant_sends_what_was_waiting(
     assert len(outbox) == 1
     send_summary(db, account.user_id)
     assert len(shown(client)) == 1
-
-
-def test_daily_job_only_queues_users_in_daily_mode(
-    client: TestClient, db: Session, account: GithubAccount, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    @contextmanager
-    def test_session() -> Iterator[Session]:
-        yield db
-
-    monkeypatch.setattr("app.jobs.SessionLocal", test_session)
-    queued: list[int] = []
-    monkeypatch.setattr(jobs.send_summary_job, "delay", queued.append)
-
-    client.get(SETTINGS)
-    jobs.send_all_summaries.apply()
-    assert queued == []
-
-    change_settings(client, in_app_mode="daily")
-    jobs.send_all_summaries.apply()
-    assert queued == [account.user_id]
-    assert not jobs.send_summary_job.apply(args=(account.user_id,)).failed()
-
-
-def test_summaries_are_scheduled_once_a_day() -> None:
-    entry = celery_app.conf.beat_schedule["daily-summaries"]
-
-    assert entry["task"] == jobs.send_all_summaries.name
-    assert (len(entry["schedule"].hour), len(entry["schedule"].minute)) == (1, 1)

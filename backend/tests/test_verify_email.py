@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuthToken, User
-from tests.helpers import PASSWORD, Outbox, sign_up, verify
+from tests.helpers import Outbox, sign_up, verify
 
 
 def wrong(code: str) -> str:
@@ -110,19 +110,6 @@ def test_sixth_attempt_is_blocked_even_with_right_code(
 @pytest.mark.parametrize("code", ["12345", "1234567", "abcdef"])
 def test_malformed_code_is_invalid_input(client: TestClient, email: str, code: str) -> None:
     assert verify(client, email, code).status_code == 422
-
-
-def test_failed_email_leaves_no_account(
-    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, email: str
-) -> None:
-    def fail(to: str, subject: str, body: str) -> None:
-        raise ConnectionRefusedError
-
-    monkeypatch.setattr("app.services.auth.send_email", fail)
-    response = client.post("/auth/signup", json={"email": email, "password": PASSWORD})
-
-    assert response.status_code == 503
-    assert db.scalar(select(func.count()).select_from(User)) == 0
 
 
 def test_deleting_user_deletes_tokens(

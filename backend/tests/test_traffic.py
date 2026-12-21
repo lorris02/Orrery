@@ -1,14 +1,10 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import jobs
-from app.celery_app import celery_app
 from app.models import GithubAccount, Repo, TrafficDaily, TrafficReferrer
 from app.services.github import GithubError, GithubRateLimitError
 from app.services.traffic import save_account_traffic
@@ -141,31 +137,6 @@ def test_low_allowance_stops_the_job(
 
 def test_disconnected_account_is_skipped(client: TestClient, db: Session) -> None:
     save_account_traffic(db, 0)
-
-
-def test_daily_job_saves_traffic_for_every_account(
-    db: Session, account: GithubAccount, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    @contextmanager
-    def test_session() -> Iterator[Session]:
-        yield db
-
-    monkeypatch.setattr("app.jobs.SessionLocal", test_session)
-    queued: list[int] = []
-    monkeypatch.setattr(jobs.save_traffic_job, "delay", queued.append)
-    jobs.save_all_traffic.apply()
-    assert queued == [account.id]
-
-    assert not jobs.save_traffic_job.apply(args=(account.id,)).failed()
-    assert len(daily(db, "popular")) == 2
-
-
-def test_traffic_job_is_scheduled_once_a_day() -> None:
-    entry = celery_app.conf.beat_schedule["daily-traffic"]
-
-    assert entry["task"] == jobs.save_all_traffic.name
-    assert (len(entry["schedule"].hour), len(entry["schedule"].minute)) == (1, 1)
-    assert entry["schedule"].remaining_estimate(datetime.now(UTC)) <= timedelta(days=1)
 
 
 def test_disconnecting_deletes_traffic(

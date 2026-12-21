@@ -1,20 +1,18 @@
 import logging
-from datetime import UTC, date, datetime
 
 from celery import Task
-from sqlalchemy import select
+from kombu.exceptions import OperationalError
 
 from app.celery_app import celery_app
-from app.db import SessionLocal
-from app.mailer import send_email
-from app.models import GithubAccount, NotificationSettings
-from app.services.alerts import send_summary
-from app.services.checks import check_account
-from app.services.github import GithubRateLimitError
-from app.services.traffic import save_account_traffic
-from app.services.weekly import send_weekly_summary
+from app.redis_client import redis_client
+from app.services import emails, work
 
 logger = logging.getLogger(__name__)
+
+LAST_RUN_KEY = "jobs:last_run"
+LAST_RUN_SECONDS = 3 * 60 * 60
+# Work due later than this is left for the next hourly start.
+WAIT_SECONDS = 15 * 60
 
 
 class RetryingTask(Task):
@@ -31,77 +29,27 @@ def heartbeat() -> None:
 
 
 @celery_app.task(base=RetryingTask)
-def send_email_job(to: str, subject: str, body: str) -> None:
-    send_email(to, subject, body)
+def run_due_work() -> None:
+    waits = [work.run_due(), emails.send_waiting()]
+    redis_client.set(LAST_RUN_KEY, "1", ex=LAST_RUN_SECONDS)
+    planned = [wait for wait in waits if wait is not None and wait <= WAIT_SECONDS]
+    if planned:
+        # Back of the queue, so one long list of work can't hold up everything else.
+        queue_due_work(min(planned))
 
 
-def queue_email(to: str, subject: str, body: str) -> None:
-    # Emails can hold login codes, and Celery logs a job's arguments unless told otherwise.
-    send_email_job.apply_async(args=(to, subject, body), argsrepr="(hidden)")
+def queue_due_work(wait: float = 0) -> None:
+    run_due_work.apply_async(countdown=wait or None)
 
 
-@celery_app.task(base=RetryingTask)
-def check_all_accounts() -> None:
-    with SessionLocal() as db:
-        account_ids = db.scalars(select(GithubAccount.id)).all()
-    for account_id in account_ids:
-        check_account_job.delay(account_id)
+def ran_recently() -> bool:
+    return bool(redis_client.exists(LAST_RUN_KEY))
 
 
-@celery_app.task(base=RetryingTask)
-def check_account_job(account_id: int) -> None:
-    try:
-        with SessionLocal() as db:
-            check_account(db, account_id)
-    except GithubRateLimitError:
-        logger.warning("Check skipped for account %s: GitHub allowance is low", account_id)
-
-
-@celery_app.task(base=RetryingTask)
-def save_all_traffic() -> None:
-    with SessionLocal() as db:
-        account_ids = db.scalars(select(GithubAccount.id)).all()
-    for account_id in account_ids:
-        save_traffic_job.delay(account_id)
-
-
-@celery_app.task(base=RetryingTask)
-def save_traffic_job(account_id: int) -> None:
-    try:
-        with SessionLocal() as db:
-            save_account_traffic(db, account_id)
-    except GithubRateLimitError:
-        logger.warning("Traffic skipped for account %s: GitHub allowance is low", account_id)
-
-
-@celery_app.task(base=RetryingTask)
-def send_all_summaries() -> None:
-    with SessionLocal() as db:
-        query = select(NotificationSettings.user_id).where(
-            NotificationSettings.in_app_mode == "daily"
-        )
-        user_ids = db.scalars(query).all()
-    for user_id in user_ids:
-        send_summary_job.delay(user_id)
-
-
-@celery_app.task(base=RetryingTask)
-def send_summary_job(user_id: int) -> None:
-    with SessionLocal() as db:
-        send_summary(db, user_id)
-
-
-@celery_app.task(base=RetryingTask)
-def send_all_weekly() -> None:
-    # Fixed here so a retry after midnight still covers the same week.
-    today = datetime.now(UTC).date().isoformat()
-    with SessionLocal() as db:
-        account_ids = db.scalars(select(GithubAccount.id)).all()
-    for account_id in account_ids:
-        send_weekly_job.delay(account_id, today)
-
-
-@celery_app.task(base=RetryingTask)
-def send_weekly_job(account_id: int, today: str) -> None:
-    with SessionLocal() as db:
-        send_weekly_summary(db, account_id, date.fromisoformat(today))
+def send_codes() -> None:
+    wait = emails.send_waiting("code")
+    if wait is not None:
+        try:
+            queue_due_work(wait)
+        except (OperationalError, OSError):
+            logger.warning("The job queue is unavailable, so a code waits for the next run")

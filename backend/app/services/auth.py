@@ -1,14 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
-from kombu.exceptions import OperationalError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.jobs import queue_email as send_email
 from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import generate_code, hash_password, hash_token, verify_password
+from app.services import emails
 from app.services.errors import ServerBusyError, TooManyAttemptsError
 
 CODE_LIFETIME = timedelta(hours=1)
@@ -34,7 +33,13 @@ class EmailNotVerifiedError(Exception):
     pass
 
 
+def _require_codes(db: Session) -> None:
+    if not emails.codes_left(db):
+        raise EmailNotSentError
+
+
 def sign_up(db: Session, email: str, password: str) -> User:
+    _require_codes(db)
     user = User(email=email, password_hash=hash_password(password))
     db.add(user)
     # The unique index decides, so two sign-ups at the same moment can't both succeed.
@@ -72,16 +77,13 @@ def _send_code(db: Session, user: User, token_type: str, subject: str, code_name
             expires_at=now + CODE_LIFETIME,
         )
     )
-    # Saved only once the email is queued, so a queue failure doesn't lose an account or a code.
-    try:
-        send_email(
-            user.email,
-            subject,
-            f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
-        )
-    except (OperationalError, OSError):
-        db.rollback()
-        raise EmailNotSentError from None
+    emails.add(
+        db,
+        user.id,
+        "code",
+        subject,
+        f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
+    )
     db.commit()
 
 
@@ -110,6 +112,8 @@ def _use_code(db: Session, email: str, token_type: str, code: str) -> User:
 def resend_verify_code(db: Session, email: str) -> None:
     if not allow_attempt(f"resend:{email}"):
         raise TooManyAttemptsError
+    # Checked before the user is looked up, so the answer doesn't show who has an account.
+    _require_codes(db)
 
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     if user is not None and not user.email_verified:
@@ -131,6 +135,7 @@ def verify_email(db: Session, email: str, code: str) -> User:
 def request_password_reset(db: Session, email: str) -> None:
     if not allow_attempt(f"reset_request:{email}"):
         raise TooManyAttemptsError
+    _require_codes(db)
 
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     if user is not None:

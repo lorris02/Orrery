@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import GithubAccount, Notification, User
+from app.models import Email, GithubAccount, Notification, User
 from app.redis_client import redis_client
 from app.security import decrypt, encrypt
 
@@ -33,7 +33,9 @@ class GithubError(Exception):
 
 
 class GithubRateLimitError(GithubError):
-    pass
+    def __init__(self, retry_at: datetime | None = None) -> None:
+        super().__init__()
+        self.retry_at = retry_at or datetime.now(UTC) + timedelta(hours=1)
 
 
 class GithubAccessError(GithubError):
@@ -143,6 +145,11 @@ def disconnect(db: Session, user: User) -> None:
     # The database deletes everything that belongs to the account with it.
     db.execute(delete(GithubAccount).where(GithubAccount.id == account.id))
     db.execute(delete(Notification).where(Notification.user_id == user.id))
+    db.execute(
+        delete(Email).where(
+            Email.user_id == user.id, Email.state == "waiting", Email.kind != "code"
+        )
+    )
     db.commit()
     if token:
         _revoke_access(token)
@@ -238,7 +245,7 @@ def _get_all(
         except (httpx2.HTTPError, ValueError):
             raise GithubError from None
         if remaining < reserve:
-            raise GithubRateLimitError
+            raise GithubRateLimitError(_allowed_again_at(response))
         items.extend(batch)
         if len(batch) < PAGE_SIZE:
             return items
@@ -280,7 +287,7 @@ def _get_traffic_part(client: httpx2.Client, token: str, path: str) -> Any:
         remaining = int(response.headers.get("x-ratelimit-remaining", CHECK_RESERVE))
         # GitHub also uses 403 for its rate limits, so those are ruled out first.
         if remaining < CHECK_RESERVE or "retry-after" in response.headers:
-            raise GithubRateLimitError
+            raise GithubRateLimitError(_allowed_again_at(response))
         if response.status_code in (httpx2.codes.FORBIDDEN, httpx2.codes.NOT_FOUND):
             raise GithubAccessError
         response.raise_for_status()
@@ -303,6 +310,17 @@ def get_readme(client: httpx2.Client, token: str, username: str, repo: str) -> s
     except httpx2.HTTPError:
         raise GithubError from None
     return response.text
+
+
+def _allowed_again_at(response: httpx2.Response) -> datetime | None:
+    try:
+        if "retry-after" in response.headers:
+            return datetime.now(UTC) + timedelta(seconds=int(response.headers["retry-after"]))
+        if "x-ratelimit-reset" in response.headers:
+            return datetime.fromtimestamp(int(response.headers["x-ratelimit-reset"]), UTC)
+    except (ValueError, OverflowError, OSError):
+        pass
+    return None
 
 
 def _needs_renewal(account: GithubAccount) -> bool:
@@ -351,8 +369,13 @@ def _api_get(
     params: dict[str, str | int] | None = None,
     accept: str = "application/vnd.github+json",
 ) -> httpx2.Response:
-    return client.get(
+    response = client.get(
         f"{API_URL}{path}",
         params=params,
         headers={"Accept": accept, "Authorization": f"Bearer {token}"},
     )
+    if response.status_code in (httpx2.codes.FORBIDDEN, httpx2.codes.TOO_MANY_REQUESTS) and (
+        "retry-after" in response.headers or response.headers.get("x-ratelimit-remaining") == "0"
+    ):
+        raise GithubRateLimitError(_allowed_again_at(response))
+    return response

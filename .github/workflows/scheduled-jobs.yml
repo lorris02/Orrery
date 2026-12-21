@@ -3,15 +3,7 @@ name: Scheduled jobs
 on:
   schedule:
     - cron: "17 * * * *"
-    - cron: "37 2 * * *"
-    - cron: "43 12 * * *"
-    - cron: "52 12 * * 1"
   workflow_dispatch:
-    inputs:
-      job:
-        description: Job to start
-        type: choice
-        options: [hourly-checks, daily-traffic, daily-summaries, weekly-summaries]
 
 permissions: {}
 
@@ -22,14 +14,8 @@ jobs:
     env:
       API_URL: ${{ vars.API_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      JOB: >-
-        ${{ inputs.job
-        || (github.event.schedule == '37 2 * * *' && 'daily-traffic')
-        || (github.event.schedule == '43 12 * * *' && 'daily-summaries')
-        || (github.event.schedule == '52 12 * * 1' && 'weekly-summaries')
-        || 'hourly-checks' }}
     steps:
       - name: Wake the API
         run: curl -fsS -o /dev/null --max-time 90 --retry 3 --retry-all-errors "$API_URL/health"
-      - name: Start the job
-        run: curl -fsS --max-time 60 -X POST -H "X-Cron-Secret: $CRON_SECRET" "$API_URL/jobs/$JOB"
+      - name: Start everything that is due
+        run: curl -fsS --max-time 60 -X POST -H "X-Cron-Secret: $CRON_SECRET" "$API_URL/jobs/run"

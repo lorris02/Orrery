@@ -1,81 +1,84 @@
-import smtplib
-from collections.abc import Callable
-from typing import Any
-
 import pytest
-from fastapi.testclient import TestClient
-from kombu.exceptions import OperationalError
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
-from app import jobs
+from app import jobs, worker
 from app.celery_app import celery_app
-from app.models import User
-from app.services import auth
-from tests.helpers import PASSWORD
-
-REAL_SEND_EMAIL = vars(auth)["send_email"]
-EMAIL = ("to@example.com", "Hello", "Your code is 123456")
+from app.redis_client import redis_client
+from app.services import emails, work
 
 
-def failing_sender(failures: int, calls: list[tuple[str, ...]]) -> Callable[..., None]:
-    def send(*args: str) -> None:
-        calls.append(args)
-        if len(calls) <= failures:
-            raise smtplib.SMTPServerDisconnected
-
-    return send
+@pytest.fixture(autouse=True)
+def last_run_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The dev worker keeps its own key in the same Redis.
+    monkeypatch.setattr(jobs, "LAST_RUN_KEY", "test:jobs:last_run")
+    redis_client.delete("test:jobs:last_run")
 
 
-def test_failing_job_is_retried_three_times(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[tuple[str, ...]] = []
-    monkeypatch.setattr("app.jobs.send_email", failing_sender(100, calls))
-
-    result = jobs.send_email_job.apply(args=EMAIL)
-
-    assert result.failed()
-    assert calls == [EMAIL] * 4
+def plan(
+    monkeypatch: pytest.MonkeyPatch, *, work_in: float | None, emails_in: float | None
+) -> None:
+    monkeypatch.setattr(work, "run_due", lambda: work_in)
+    monkeypatch.setattr(emails, "send_waiting", lambda: emails_in)
 
 
-def test_job_stops_retrying_once_it_works(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[tuple[str, ...]] = []
-    monkeypatch.setattr("app.jobs.send_email", failing_sender(1, calls))
+@pytest.mark.parametrize(
+    ("work_in", "emails_in", "expected"),
+    [
+        (None, None, []),
+        (0, None, [None]),
+        (3000, 60, [60]),
+        (30, 60, [30]),
+        (3000, 40000, []),
+    ],
+)
+def test_job_starts_itself_again_when_more_is_due_soon(
+    monkeypatch: pytest.MonkeyPatch,
+    queued: list[float | None],
+    work_in: float | None,
+    emails_in: float | None,
+    expected: list[float | None],
+) -> None:
+    plan(monkeypatch, work_in=work_in, emails_in=emails_in)
+    jobs.run_due_work.apply()
 
-    result = jobs.send_email_job.apply(args=EMAIL)
+    assert queued == expected
 
-    assert not result.failed()
-    assert len(calls) == 2
+
+def test_finished_job_is_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    plan(monkeypatch, work_in=None, emails_in=None)
+    assert jobs.ran_recently() is False
+    jobs.run_due_work.apply()
+
+    assert jobs.ran_recently() is True
+    assert 0 < redis_client.ttl("test:jobs:last_run") <= 3 * 60 * 60
+
+
+def test_job_is_retried_three_times_when_the_database_is_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = 0
+
+    def fail() -> None:
+        nonlocal calls
+        calls += 1
+        raise ConnectionError
+
+    monkeypatch.undo()
+    monkeypatch.setattr(work, "run_due", fail)
+    assert jobs.run_due_work.apply().failed()
+
+    assert calls == 4
 
 
 def test_every_scheduled_job_exists() -> None:
-    names = [entry["task"] for entry in celery_app.conf.beat_schedule.values()]
+    schedule = celery_app.conf.beat_schedule
 
-    assert jobs.heartbeat.name in names
-    assert all(name in celery_app.tasks for name in names)
-
-
-def test_queued_email_hides_its_content_from_logs(monkeypatch: pytest.MonkeyPatch) -> None:
-    queued: list[dict[str, Any]] = []
-    monkeypatch.setattr(jobs.send_email_job, "apply_async", lambda **kwargs: queued.append(kwargs))
-
-    jobs.queue_email(*EMAIL)
-
-    assert queued[0]["args"] == EMAIL
-    assert "123456" not in queued[0]["argsrepr"]
+    assert {entry["task"] for entry in schedule.values()} == {
+        jobs.heartbeat.name,
+        jobs.run_due_work.name,
+    }
+    assert len(schedule["hourly-work"]["schedule"].minute) == 1
+    assert len(schedule["hourly-work"]["schedule"].hour) == 24
 
 
-def test_auth_emails_go_through_the_queue() -> None:
-    assert REAL_SEND_EMAIL is jobs.queue_email
-
-
-def test_signup_fails_cleanly_when_the_queue_is_down(
-    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, email: str
-) -> None:
-    def fail(to: str, subject: str, body: str) -> None:
-        raise OperationalError
-
-    monkeypatch.setattr("app.services.auth.send_email", fail)
-    response = client.post("/auth/signup", json={"email": email, "password": PASSWORD})
-
-    assert response.status_code == 503
-    assert db.scalar(select(func.count()).select_from(User)) == 0
+def test_worker_module_is_importable() -> None:
+    assert callable(worker.start) and callable(worker.stop)

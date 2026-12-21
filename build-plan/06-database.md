@@ -7,7 +7,7 @@
 
 ## GitHub data
 - `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), refresh_token (encrypted, nullable), token_expires_at (nullable), installation_id (nullable); github_user_id is unique
-- `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at, added_at
+- `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at, added_at, traffic_saved_on
 
 ## Tracking
 - `repo_events`: repo_id, type (star, unstar, fork), actor_login (nullable, unknown for hourly star and fork checks), amount (default 1), happened_at
@@ -20,6 +20,10 @@
 ## Notifications
 - `notifications`: user_id, type, data (JSON), read_at, emailed_at, created_at
 - `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled, summary_from (start of the next daily summary)
+
+## Jobs and email
+- `scheduled_work`: github_account_id, kind (check, traffic, digest, weekly), due_at, failures; one row per account and kind
+- `emails`: user_id, kind (code, alert, weekly, notice), subject, body (encrypted, emptied once sent), covers_from, state (waiting, sent, failed), attempts, next_try_at, created_at, sent_at
 
 ## Links
 A user has one GitHub account; a GitHub account has many repos, followers and follower events; a repo has many events and traffic rows; a user has many notifications.
