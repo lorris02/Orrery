@@ -23,6 +23,11 @@
   --graphite: light-dark(#343a45, #e4e7ec);
   --bg-light: #fcfcfd;
   --bg-dark: #25282f;
+  --edge: 88%;
+  --step-zero: 8%;
+  --step-low: 30%;
+  --step-medium: 52%;
+  --step-high: 76%;
   --shade: rgb(0 0 0 / 55%);
   --shadow-popover: 0 1rem 2.5rem -0.5rem var(--shade);
   --shadow-sheet: 0 -0.5rem 2rem -0.5rem var(--shade);
@@ -79,6 +84,10 @@
   --fill: var(--accent);
   --on-fill: #2a1607;
   --mark: var(--accent);
+  --edge: 56%;
+  --step-low: 56%;
+  --step-medium: 70%;
+  --step-high: 85%;
 
   color-scheme: dark;
 }

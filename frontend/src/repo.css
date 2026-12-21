@@ -273,6 +273,7 @@
 .wall__sample {
   width: 0.75rem;
   height: 0.75rem;
+  border: 1px solid transparent;
   border-radius: 22%;
 }
 
@@ -284,20 +285,27 @@
   --day: var(--green);
 }
 
+.wall__day--zero,
+.wall__day--low,
+.wall__day--medium,
+.wall__day--high {
+  border-color: color-mix(in srgb, var(--day) var(--edge), var(--bg));
+}
+
 .wall__day--zero {
-  background: color-mix(in srgb, var(--day) 10%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-zero), var(--bg));
 }
 
 .wall__day--low {
-  background: color-mix(in srgb, var(--day) 30%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-low), var(--bg));
 }
 
 .wall__day--medium {
-  background: color-mix(in srgb, var(--day) 52%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-medium), var(--bg));
 }
 
 .wall__day--high {
-  background: color-mix(in srgb, var(--day) 76%, var(--bg));
+  background: color-mix(in srgb, var(--day) var(--step-high), var(--bg));
 }
 
 .wall__day--top {
