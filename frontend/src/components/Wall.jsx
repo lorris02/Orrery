@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { DAY_MS, formatChartMonth, formatLongDay, formatNumber, startOfUtcDay } from '../format.js'
+import {
+  DAY_MS,
+  GITHUB_DAYS,
+  formatChartMonth,
+  formatLongDay,
+  formatNumber,
+  startOfUtcDay,
+} from '../format.js'
 
 const COLUMNS = 13
 const ROWS = 7
 const DAYS = COLUMNS * ROWS
-const GITHUB_DAYS = 14
 const LEVELS = ['low', 'medium', 'high', 'top']
 const STEPS = {
   ArrowUp: -1,
@@ -14,6 +20,11 @@ const STEPS = {
   ArrowRight: ROWS,
   Home: -DAYS,
   End: DAYS,
+}
+
+function findIndex(time, today) {
+  const index = DAYS - 1 - (today - time) / DAY_MS
+  return Number.isInteger(index) && index >= 0 && index < DAYS ? index : null
 }
 
 const keep = (index) => Math.min(DAYS - 1, Math.max(0, index))
@@ -119,9 +130,12 @@ function Readout({ day, index, announced, onStep }) {
   )
 }
 
-function Wall({ saved }) {
+function Wall({ saved, selected }) {
   const [today] = useState(() => startOfUtcDay(Date.now()))
-  const [shown, setShown] = useState({ index: null, announced: false })
+  const [shown, setShown] = useState(() => ({
+    index: findIndex(selected, today),
+    announced: false,
+  }))
   const grid = useRef(null)
   const days = buildDays(saved, today)
   const newest = days.findLastIndex((day) => day.level !== 'none')

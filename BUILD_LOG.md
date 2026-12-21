@@ -844,3 +844,16 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 ## Task 33e — Charts and day details
 **Plan:** counts start at 0, and a chart with one day says when tracking started. Selecting a day in the overview chart shows its total and the traffic of each repo. On a phone this opens as a bottom sheet with the chart still in view.
 **Files:** `backend/app/services/charts.py`, `routers/charts.py`, `schemas.py`, `tests/test_day_traffic.py`; `frontend/src/components/DayDetail.jsx`, `TrafficChart.jsx`, `TrafficSection.jsx`, `ChartSection.jsx`, `HistoryChart.jsx`, `Summary.jsx`, `Wall.jsx`, `pages/Repo.jsx`, `overview.css`.
+
+**Decisions**
+- `DayDetail` sits under the chart on wide screens and is a bottom sheet below 768 px. Opening it scrolls the chart to the top, and the sheet takes the rest of the screen, so both stay in view. It closes by dragging down, with the button or with Escape.
+- The page behind the sheet stays usable, so another bar can be selected without closing it.
+- The day comes from the pointer position, not from the chart library. The library only reports a day it is hovering over, which a tap never does.
+- The chart is one keyboard stop that works like a slider: arrows move a day, Page Up and Page Down a week, Home and End go to the ends.
+- The day is in the address of both pages. Going back from a repo shows the same day.
+- Repos without traffic that day are left out.
+- `HistoryChart` starts at 0 too, so a small change no longer looks like a big one.
+
+**Checked:** pointer, touch and keyboard; sheet at 640, 780 and 844 px height; loading, failure and one day of data; both themes at three widths with an accessibility scan.
+
+**Packages added:** none.

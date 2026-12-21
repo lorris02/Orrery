@@ -5,7 +5,14 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.deps import CurrentUser, DbSession
 from app.models import Repo, User
-from app.schemas import DashboardOut, DayCount, ReferrerOut, TrafficDayOut, TrafficOut
+from app.schemas import (
+    DashboardOut,
+    DayCount,
+    DayTrafficOut,
+    ReferrerOut,
+    TrafficDayOut,
+    TrafficOut,
+)
 from app.services import charts, repos
 
 router = APIRouter(tags=["charts"])
@@ -14,6 +21,11 @@ router = APIRouter(tags=["charts"])
 @router.get("/dashboard/summary")
 def get_dashboard(user: CurrentUser, db: DbSession) -> DashboardOut:
     return charts.dashboard(db, user)
+
+
+@router.get("/dashboard/traffic/{day}")
+def get_day_traffic(day: date, user: CurrentUser, db: DbSession) -> DayTrafficOut:
+    return DayTrafficOut(date=day, repos=charts.day_traffic(db, user, day))
 
 
 @router.get("/followers/history")
