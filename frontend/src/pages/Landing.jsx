@@ -108,7 +108,7 @@ function Features() {
           <div>
             <h3 className="landing__subheading">Follower, star, and fork alerts</h3>
             <p>
-              You see the names of people who follow or unfollow you. For stars, and forks you see
+              You see the names of people who follow or unfollow you. For stars and forks, you see
               the numbers, because GitHub doesn’t give this app the names.
             </p>
           </div>
