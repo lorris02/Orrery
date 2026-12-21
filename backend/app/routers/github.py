@@ -1,0 +1,47 @@
+from fastapi import APIRouter, status
+from fastapi.responses import RedirectResponse
+
+from app.config import settings
+from app.deps import CurrentUser, DbSession, OptionalUser
+from app.schemas import GithubConnectionOut
+from app.services import github
+
+router = APIRouter(prefix="/github", tags=["github"])
+
+
+def redirect(url: str) -> RedirectResponse:
+    return RedirectResponse(url, status.HTTP_303_SEE_OTHER)
+
+
+def back_to_settings(result: str) -> RedirectResponse:
+    return redirect(f"{settings.frontend_url}/settings?github={result}")
+
+
+@router.get("")
+def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
+    account = github.get_account(db, user)
+    return GithubConnectionOut(username=account.username if account else None)
+
+
+@router.get("/connect")
+def connect(user: CurrentUser) -> RedirectResponse:
+    return redirect(github.start_connection(user))
+
+
+@router.get("/callback")
+def callback(
+    user: OptionalUser, db: DbSession, state: str = "", code: str = "", error: str = ""
+) -> RedirectResponse:
+    if user is None:
+        return redirect(f"{settings.frontend_url}/login")
+    if not github.use_state(user, state):
+        return back_to_settings("failed")
+    if error == "access_denied":
+        return back_to_settings("cancelled")
+    try:
+        github.finish_connection(db, user, code)
+    except github.GithubError:
+        return back_to_settings("failed")
+    except github.GithubAccountTakenError:
+        return back_to_settings("taken")
+    return back_to_settings("connected")

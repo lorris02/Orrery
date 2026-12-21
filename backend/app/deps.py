@@ -10,8 +10,16 @@ from app.security import get_token_user
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def get_current_user(db: DbSession, access_token: Annotated[str | None, Cookie()] = None) -> User:
-    user = get_token_user(db, access_token) if access_token else None
+def get_optional_user(
+    db: DbSession, access_token: Annotated[str | None, Cookie()] = None
+) -> User | None:
+    return get_token_user(db, access_token) if access_token else None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
+def get_current_user(user: OptionalUser) -> User:
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in")
     return user

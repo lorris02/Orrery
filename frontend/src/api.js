@@ -18,3 +18,4 @@ export const getCurrentUser = () => request('/auth/me')
 export const requestPasswordReset = (email) => request('/auth/password-reset', 'POST', { email })
 export const resetPassword = (email, code, password) =>
   request('/auth/password-reset/confirm', 'POST', { email, code, password })
+export const getGithubConnection = () => request('/github')

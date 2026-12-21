@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getCurrentUser, logOut } from '../api.js'
 
 const SERVER_ERROR = "Can't reach the server. Please try again."
@@ -57,6 +57,11 @@ function Home() {
           <button className="button button--secondary" type="button" onClick={handleLogOut}>
             Log out
           </button>
+          <div className="card__footer">
+            <p className="card__text">
+              <Link to="/settings">Settings</Link>
+            </p>
+          </div>
         </>
       )}
     </section>

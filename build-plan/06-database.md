@@ -6,7 +6,7 @@
 - Failed login and verify attempts live in Redis (`login_fail:<email>`, `verify_fail:<email>`) with a 15-minute expiry.
 
 ## GitHub data
-- `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), installation_id
+- `github_accounts`: user_id (unique), github_user_id, username, access_token (encrypted), refresh_token (encrypted, nullable), token_expires_at (nullable), installation_id (nullable); github_user_id is unique
 - `repos`: github_account_id, github_repo_id (unique), name, description, language, stars, forks, readme_html, synced_at
 
 ## Tracking
