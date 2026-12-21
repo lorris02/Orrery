@@ -1,5 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import DOMPurify from 'dompurify'
+import { showToast } from '../toast.js'
+
+const COPIED_MS = 1500
 
 function absolute(value, base) {
   try {
@@ -18,6 +21,33 @@ function demote(heading) {
   const lower = heading.ownerDocument.createElement(`h${level}`)
   lower.append(...heading.childNodes)
   heading.replaceWith(lower)
+}
+
+function addCopyButton(block) {
+  const page = block.ownerDocument
+  const frame = page.createElement('div')
+  const button = page.createElement('button')
+  frame.className = 'readme__code'
+  button.className = 'readme__copy'
+  button.type = 'button'
+  button.ariaLive = 'polite'
+  button.textContent = 'Copy'
+  block.replaceWith(frame)
+  frame.append(block, button)
+}
+
+async function copyCode(event) {
+  const button = event.target.closest('.readme__copy')
+  if (!button) return
+  try {
+    await navigator.clipboard.writeText(button.previousSibling.textContent.trimEnd())
+    button.textContent = 'Copied'
+    setTimeout(() => {
+      button.textContent = 'Copy'
+    }, COPIED_MS)
+  } catch {
+    showToast('Not copied. Your browser blocked it.')
+  }
 }
 
 function prepare(html, repoUrl) {
@@ -41,12 +71,21 @@ function prepare(html, repoUrl) {
   root.querySelectorAll('pre, table').forEach((block) => {
     block.tabIndex = 0
   })
+  root.querySelectorAll('pre').forEach(addCopyButton)
   return root.innerHTML
 }
 
 function Readme({ html, repoUrl }) {
   const safeHtml = useMemo(() => prepare(html, repoUrl), [html, repoUrl])
-  return <div className="readme" dangerouslySetInnerHTML={{ __html: safeHtml }} />
+  const box = useRef(null)
+
+  useEffect(() => {
+    const readme = box.current
+    readme.addEventListener('click', copyCode)
+    return () => readme.removeEventListener('click', copyCode)
+  }, [])
+
+  return <div className="readme" ref={box} dangerouslySetInnerHTML={{ __html: safeHtml }} />
 }
 
 export default Readme
