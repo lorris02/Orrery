@@ -4,10 +4,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: 76rem;
   min-height: 4rem;
-  padding: 0 1rem;
-  margin: 0 auto;
+  padding: 0 max(1rem, (100% - 74rem) / 2);
 }
 
 .public-header__brand {
@@ -49,7 +47,7 @@
 
 
 .standalone .public-header {
-  max-width: none;
+  padding-inline: 1rem;
 }
 
 .landing .footer {

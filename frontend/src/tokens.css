@@ -41,6 +41,8 @@
   --smooth: 200ms var(--ease);
   --draw: 400ms var(--ease);
   --breath: 1.4s ease-in-out;
+  --bar: color-mix(in srgb, var(--bg) 82%, transparent);
+  --bar-blur: blur(0.75rem);
   --topbar: 3.5rem;
   --page: 80rem;
 

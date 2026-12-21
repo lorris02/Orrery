@@ -39,10 +39,36 @@
   transform: none;
 }
 
-.topbar {
+.sticky-header {
   position: sticky;
   top: 0;
   z-index: 20;
+  transition: transform var(--smooth);
+}
+
+.sticky-header::before {
+  position: absolute;
+  inset: 0 0 0 var(--sidebar, 0);
+  z-index: -1;
+  content: '';
+  background: var(--bar);
+  border-bottom: 1px solid var(--side-line);
+  opacity: 0;
+  backdrop-filter: var(--bar-blur);
+  transition: opacity var(--quick);
+}
+
+.sticky-header[data-scrolled='true']::before {
+  opacity: 1;
+}
+
+@media (width < 48rem) {
+  .sticky-header[data-hidden='true']:not(:has(:focus-visible, [aria-expanded='true'])) {
+    transform: translateY(-100%);
+  }
+}
+
+.topbar {
   display: flex;
   gap: 1rem;
   align-items: center;
