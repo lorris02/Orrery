@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { getRepo } from '../api.js'
 import Readme from '../components/Readme.jsx'
+import RepoCharts from '../components/RepoCharts.jsx'
 import RepoStats from '../components/RepoStats.jsx'
 import { useApi } from '../useApi.js'
 
@@ -33,6 +34,7 @@ function Repo() {
               </p>
             </div>
           </header>
+          <RepoCharts id={id} />
           <section className="card card--spaced" aria-label="README">
             {repo.readme_html ? (
               <Readme html={repo.readme_html} repoUrl={repo.url} />

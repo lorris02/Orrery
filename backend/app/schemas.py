@@ -1,3 +1,4 @@
+import datetime as dt
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -125,3 +126,53 @@ class NotificationSettingsUpdate(BaseModel):
     lost_stars: bool | None = None
     email_enabled: bool | None = None
     in_app_mode: AlertMode | None = None
+
+
+class DayCount(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    date: dt.date
+    count: int
+
+
+class TrafficDayOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    date: dt.date
+    views: int
+    unique_views: int
+    clones: int
+    unique_clones: int
+
+
+class ReferrerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    referrer: str
+    count: int
+    uniques: int
+
+
+class TrafficOut(BaseModel):
+    days: list[TrafficDayOut]
+    referrers: list[ReferrerOut]
+
+
+class DashboardTraffic(BaseModel):
+    date: dt.date
+    views: int
+    clones: int
+
+
+class DashboardOut(BaseModel):
+    connected: bool
+    followers: int | None = None
+    followers_change: int = 0
+    repos: int = 0
+    stars: int = 0
+    stars_change: int = 0
+    forks: int = 0
+    views: int = 0
+    clones: int = 0
+    updated_at: datetime | None = None
+    traffic: list[DashboardTraffic] = []
