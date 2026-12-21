@@ -15,6 +15,7 @@ function AppLayout() {
   const user = useApi(getCurrentUser)
   const repos = useApi(getRepos)
   const { pathname } = useLocation()
+  const page = pathname.startsWith('/settings') ? '/settings' : pathname
   const unread = notifications.data?.unread_count ?? 0
   const checkedAt = connection.data?.checked_at
 
@@ -38,7 +39,7 @@ function AppLayout() {
       <Sidebar repos={repos.data?.repos} unread={unread} />
       <main className="app__main" id="main" tabIndex={-1}>
         <SlowNotice waiting={!notifications.data && !notifications.error} />
-        <ErrorBoundary key={pathname}>
+        <ErrorBoundary key={page}>
           <Outlet context={{ notifications, connection, user, repos }} />
         </ErrorBoundary>
       </main>

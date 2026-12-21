@@ -230,6 +230,6 @@ def _email_changes(
         "alert",
         subject,
         f"{list_changes(changes)}\n\n"
-        f"Change or turn off these emails: {app_settings.frontend_url}/settings\n",
+        f"Change or turn off these emails: {app_settings.frontend_url}/settings/alerts\n",
         since,
     )

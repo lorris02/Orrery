@@ -101,7 +101,7 @@ function Repos() {
       {data?.import_status === 'failed' && (
         <p className="error" role="alert">
           The last refresh didn&apos;t finish. Try again, or reconnect GitHub in{' '}
-          <Link to="/settings">Settings</Link>.
+          <Link to="/settings/github">Settings</Link>.
         </p>
       )}
       {error && !data && <LoadError what="Your repos" onRetry={reload} />}
@@ -112,7 +112,7 @@ function Repos() {
             'Reading your repos from GitHub…'
           ) : (
             <>
-              No repos yet. Check that GitHub is connected in <Link to="/settings">Settings</Link>.
+              No repos yet. Check that GitHub is connected in <Link to="/settings/github">Settings</Link>.
             </>
           )}
         </p>

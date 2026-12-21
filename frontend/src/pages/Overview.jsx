@@ -34,7 +34,7 @@ function Reconnect() {
         GitHub Tracker no longer has access to your GitHub account. Reconnect it to continue. Your
         saved history is still here.
       </p>
-      <Link className="button" to="/settings">
+      <Link className="button" to="/settings/github">
         Go to Settings
       </Link>
     </section>

@@ -211,7 +211,7 @@ def change_password(db: Session, user: User, current: str, new: str) -> None:
 
 
 def request_email_change(db: Session, user: User, email: str, password: str) -> None:
-    if not allow_attempt(f"email_request:{user.id}"):
+    if not allow_attempt(f"email_request:{user.email}"):
         raise TooManyAttemptsError
     check_password(user, password)
     _require_codes(db)
@@ -221,7 +221,7 @@ def request_email_change(db: Session, user: User, email: str, password: str) -> 
 
 
 def confirm_email_change(db: Session, user: User, code: str) -> None:
-    attempts_key = f"email_fail:{user.id}"
+    attempts_key = f"email_fail:{user.email}"
     if not allow_attempt(attempts_key):
         raise TooManyAttemptsError
     now = datetime.now(UTC)

@@ -5,15 +5,37 @@
 
 .auth__brand {
   margin-bottom: 0.25rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .auth__promise {
-  display: none;
+  margin: 0;
+  color: var(--dim);
+}
+
+.auth__days {
+  margin-top: 1rem;
 }
 
 .auth__text {
-  margin: 0;
+  display: none;
+}
+
+.auth__wall {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.auth__square {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  animation: light-up 0.4s ease-out backwards;
+}
+
+.auth__square:nth-child(n + 27) {
+  display: none;
 }
 
 .auth__main {
@@ -22,6 +44,10 @@
 
 .auth-form {
   max-width: 24rem;
+}
+
+.auth-form .page__title {
+  margin-bottom: 1.25rem;
 }
 
 .auth-form__footer {
@@ -35,11 +61,18 @@
   margin: 0;
 }
 
+@media (width >= 40rem) {
+  .auth__intro,
+  .auth__main {
+    padding: 2rem 2.5rem;
+  }
+}
+
 @media (width >= 60rem) {
   .auth {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: 100vh;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: 100dvh;
   }
 
   .auth__intro,
@@ -48,21 +81,47 @@
   }
 
   .auth__brand {
-    margin-bottom: 4rem;
+    margin-bottom: 3rem;
     font-size: 1.125rem;
   }
 
   .auth__promise {
-    display: block;
-    margin-bottom: 1rem;
+    max-width: 16ch;
+    margin-bottom: 2.5rem;
     font-size: 2.25rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
-    text-wrap: balance;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .auth__days {
+    max-width: 30rem;
+  }
+
+  .auth__square:nth-child(n + 27) {
+    display: block;
   }
 
   .auth__text {
-    max-width: 44ch;
-    font-size: 1.125rem;
+    display: block;
+    margin: 1.5rem 0 0;
+    color: var(--dim);
+  }
+
+  .auth__main {
+    display: grid;
+    align-content: center;
+  }
+
+  .auth-form {
+    width: 24rem;
+    max-width: 100%;
+  }
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0;
   }
 }

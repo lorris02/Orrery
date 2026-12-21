@@ -735,3 +735,26 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 ## Task 32 — Inbox design
 **Plan:** build direction A (Inbox) page by page, with the wall of days from direction B on the repo page. Dark graphite, apricot and the Onest font. One colour rule everywhere: apricot is kept only here, green is still on GitHub.
 **Files:** all of `frontend/src/`. The one stylesheet is split by page into `index.css` (variables and shared parts), `layout.css`, `overview.css`, `repo.css`, `account.css` and `auth.css`.
+
+**Built**
+- `AppLayout`: the shell. It loads notifications, the GitHub connection, the user and the repos once and shares them with every page. `Sidebar`, `MainNav` and `AvatarMenu` are its parts; phones get a bottom bar.
+- `Overview`: list of changes on the left, detail on the right, chosen with `/?change=ID`. `ChangeList` has the list and its keys (J, K, E), `ChangeDetail` one change, `Summary` the totals. `ChangeText` and `ChangeMark` write a change and draw its avatars or icon.
+- `Wall`: the last 91 days of one repo as squares. The last two columns are the 14 days GitHub still has.
+- `TrafficChart`: splits at the same 14 days. `HistoryChart`: can mark one day.
+- `Profile`, `Settings` with `AccountSettings`, `AlertSettings`, `GithubSettings`, `DangerZone` (`DisconnectGithub`, `DeleteAccount`). `AccountForm` is their shared form.
+- `AuthLayout`: sign-up and login pages with a picture of the day squares. It is decoration, not real data.
+- Removed `Header` and `Notifications`; the new shell and `ChangeList` replace them.
+
+**Decisions**
+- Squares are ranked against each other in four equal groups, so one very busy day does not make all other days look the same. Brighter means more views.
+- The repo page loads a year of traffic once. The range select only filters it.
+- Notifications store three names at most, so the detail shows those and links to GitHub for the rest.
+- `/settings?github=...` from GitHub opens the Connected GitHub tab. The notifications tab is at `/settings/alerts`: a backend test looks for the name "cat" in emails, and "notifications" contains it.
+- Email links now open the right settings tab.
+- Limits for changing the email are counted per email, not per user ID. Tests and the dev app share Redis, so the same ID in both used the same counter.
+
+**Packages:** added `lucide-react` (icons) and `@fontsource-variable/onest` (font); removed `@fontsource-variable/atkinson-hyperlegible-next`.
+
+**Checked:** every page at 360, 768 and 1280 px with an accessibility scan; loading, empty, error and stopped states; keyboard use; sign-up, email change, password change and deletion against the real API with a throwaway account.
+
+**Not checked:** the pages with a real connected GitHub account.

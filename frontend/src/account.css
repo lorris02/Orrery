@@ -1,21 +1,48 @@
+.settings {
+  margin-top: 1.25rem;
+}
+
 .settings__nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-bottom: 2rem;
+}
+
+.settings__tab {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  color: var(--dim);
+  text-decoration: none;
+  border-radius: 0.5rem;
 }
 
-.settings__link {
-  padding: 0.625rem 0;
+.settings__tab:hover {
+  color: var(--ink);
+  background: var(--hover);
 }
 
-.settings__section {
-  padding-top: 1.5rem;
-  margin-top: 1.5rem;
+.settings__tab[aria-current='page'] {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--raise);
+}
+
+.settings__aside {
+  margin: 2rem 0 0;
+  color: var(--dim);
+}
+
+.account-form {
+  max-width: 24rem;
+}
+
+.danger + .danger {
+  padding-top: 2rem;
+  margin-top: 2rem;
   border-top: 1px solid var(--line);
-}
-
-.settings__section:first-child {
-  margin-top: 0.5rem;
 }
 
 .option-group {
@@ -56,26 +83,81 @@
   color: var(--link);
 }
 
-.delete-account .form {
-  max-width: 24rem;
+.profile .actions {
+  margin: 1.5rem 0 2rem;
+}
+
+.profile__header {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.profile__intro {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile__username {
+  margin: 0;
+  color: var(--dim);
+}
+
+.profile__bio {
+  margin: 0.75rem 0 0;
+  font-size: 1.0625rem;
+}
+
+.profile__facts {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+}
+
+.profile__fact {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.profile__label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--dim);
+}
+
+.profile__value {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (width >= 40rem) {
+  .profile__header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .profile__fact {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+
+@media (width >= 48rem) {
   .settings {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
-    gap: 2rem;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 3rem;
   }
 
   .settings__nav {
-    position: sticky;
-    top: calc(var(--header-height) + 1rem);
-    flex-direction: column;
-    align-self: start;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    margin: 0 0 0 -0.75rem;
   }
 
-  .settings__section:first-child {
-    padding-top: 0;
-    border-top: 0;
+  .settings__main {
+    padding-top: 0.5rem;
   }
 }

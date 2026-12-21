@@ -81,17 +81,15 @@ function AlertSettings() {
   )
 
   return (
-    <section className="settings__section" id="alerts" aria-labelledby="alerts-title">
-      <h2 className="section__title" id="alerts-title">
-        Alerts
-      </h2>
-      {error && !data && <LoadError what="Your alert settings" onRetry={reload} />}
+    <section>
+      <h2 className="section__title">Notifications</h2>
+      {error && !data && <LoadError what="Your notification settings" onRetry={reload} />}
       {saveError && (
         <p className="error" role="alert">
           {saveError}
         </p>
       )}
-      {!data && !error && <Loading what="your alert settings" size="list" />}
+      {!data && !error && <Loading what="your notification settings" size="list" />}
       {settings && (
         <form>
           <fieldset className="option-group">
@@ -104,7 +102,7 @@ function AlertSettings() {
           </fieldset>
           <fieldset className="option-group">
             <legend className="option-group__title">Email</legend>
-            {checkbox('email_enabled', 'Email me these alerts and a weekly summary')}
+            {checkbox('email_enabled', 'Email me these changes and a weekly summary')}
             {settings.email_enabled &&
               EMAIL_MODES.map(([mode, label]) => radio('email_mode', mode, label))}
           </fieldset>

@@ -33,4 +33,12 @@ export const getFollowerHistory = () => request('/followers/history')
 export const getStarHistory = (id) => request(`/repos/${encodeURIComponent(id)}/stars/history`)
 export const getRepoTraffic = (id, from) =>
   request(`/repos/${encodeURIComponent(id)}/traffic?from=${from}`)
+export const requestEmailChange = (email, password) =>
+  request('/account/email', 'POST', { email, password })
+export const confirmEmailChange = (code) => request('/account/email/confirm', 'POST', { code })
+export const changePassword = (currentPassword, newPassword) =>
+  request('/account/password', 'POST', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  })
 export const deleteAccount = (password) => request('/account', 'DELETE', { password })
