@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorFor } from '../errorFor.js'
 import { SERVER_ERROR } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 import SlowNotice from './SlowNotice.jsx'
@@ -17,7 +18,9 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
       if (response.ok) {
         onSuccess()
       } else {
-        setError(errorText[response.status] ?? 'Something went wrong. Please try again.')
+        setError(
+          await errorFor(response, errorText, 'Something went wrong. Please try again.'),
+        )
       }
     } catch {
       setError(SERVER_ERROR)

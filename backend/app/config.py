@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     api_url: str = "http://localhost:8001"
     cron_secret: SecretStr = SecretStr("")
     run_worker: bool = False
+    api_docs: bool = False
     client_ip_header: str = ""
 
     github_client_id: str = Field(min_length=1)

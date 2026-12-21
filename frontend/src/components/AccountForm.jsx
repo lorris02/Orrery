@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorFor } from '../errorFor.js'
 import { SERVER_ERROR } from '../useApi.js'
 
 const COMMON_ERRORS = {
@@ -18,7 +19,7 @@ function AccountForm({ submitLabel, danger, errorText, onSubmit, onSuccess, onCa
     try {
       const response = await onSubmit()
       if (response.ok || response.status === 401) onSuccess(response)
-      else setError({ ...COMMON_ERRORS, ...errorText }[response.status] ?? SERVER_ERROR)
+      else setError(await errorFor(response, { ...COMMON_ERRORS, ...errorText }, SERVER_ERROR))
     } catch {
       setError(SERVER_ERROR)
     } finally {

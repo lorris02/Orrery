@@ -6,7 +6,7 @@ import Field from '../components/Field.jsx'
 
 const ERROR_TEXT = {
   400: 'That code is wrong or has expired.',
-  422: 'Enter a valid email, the 6-digit code and a password of 8 to 128 characters.',
+  422: 'Enter a valid email, the 6-digit code and a password of 12 to 128 characters.',
   429: 'Too many attempts. Try again in 15 minutes.',
   503: 'The server is busy. Please try again in a moment.',
 }
@@ -51,10 +51,10 @@ function ResetPassword() {
       />
       <Field
         label="New password"
-        hint="At least 8 characters"
+        hint="At least 12 characters"
         type="password"
         autoComplete="new-password"
-        minLength={8}
+        minLength={12}
         maxLength={128}
         value={password}
         onChange={setPassword}

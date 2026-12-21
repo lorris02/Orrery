@@ -3,6 +3,7 @@
 ## Accounts
 - `users`: id, email (unique, indexed), password_hash (nullable, empty for Google users), google_id (unique, nullable), email_verified (default false), totp_secret (encrypted, nullable), theme (`light`, `dark`, `system`), accent (`apricot`, `blue`, `violet`, `graphite`), created_at
 - `auth_tokens`: id, user_id (FK users, ON DELETE CASCADE), type (`verify`, `login`, `reset`, `email`), token_hash (SHA-256 hex), new_email (nullable, for `email`), expires_at, used_at (nullable), created_at
+- `login_sessions`: id_hash (SHA-256 of the id in the cookie), user_id (FK users, ON DELETE CASCADE), expires_at. A row is deleted at logout; all of them when the password or email changes.
 - Failed login and verify attempts live in Redis (`login_fail:<email>`, `verify_fail:<email>`) with a 15-minute expiry.
 
 ## GitHub data
@@ -24,6 +25,9 @@
 ## Jobs and email
 - `scheduled_work`: github_account_id, kind (check, traffic, digest, weekly), due_at, failures; one row per account and kind
 - `emails`: user_id, kind (code, alert, weekly, notice), subject, body (encrypted, emptied once sent), covers_from, state (waiting, sent, failed), attempts, next_try_at, created_at, sent_at
+
+## Deleted by itself
+Notifications after 90 days, sent and failed emails after 30, used and expired codes after 7, sessions when they expire. Traffic, follower, star and fork history is kept.
 
 ## Links
 A user has one GitHub account; a GitHub account has many repos, followers and follower events; a repo has many events and traffic rows; a user has many notifications.

@@ -5,7 +5,12 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    # Errors would otherwise print the values of the query, such as email addresses.
+    hide_parameters=True,
+)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 

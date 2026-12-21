@@ -28,7 +28,7 @@ export const FOOTER_GROUPS = [
     title: 'Made by Lorris',
     links: [
       { label: 'GitHub', href: 'https://github.com/lorris02' },
-      { label: 'LinkedIn', href: null },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/jonathanilori' },
       { label: 'X', href: null },
     ],
   },

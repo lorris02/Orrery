@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import generate_code, hash_password, hash_token, verify_password
-from app.services import emails
+from app.services import emails, sessions
+from app.services.breaches import LeakedPasswordError, refuse_leaked
 from app.services.errors import ServerBusyError, TooManyAttemptsError, WrongPasswordError
 
 CODE_LIFETIME = timedelta(hours=1)
@@ -39,6 +40,7 @@ def _require_codes(db: Session) -> None:
 
 
 def sign_up(db: Session, email: str, password: str) -> User:
+    refuse_leaked(password)
     _require_codes(db)
     user = User(email=email, password_hash=hash_password(password))
     db.add(user)
@@ -156,8 +158,14 @@ def reset_password(db: Session, email: str, code: str, password: str) -> None:
     if not allow_attempt(attempts_key):
         raise TooManyAttemptsError
 
+    try:
+        refuse_leaked(password)
+    except LeakedPasswordError:
+        give_back_attempt(attempts_key)
+        raise
     user = _use_code(db, email, "reset", code)
     user.password_hash = hash_password(password)
+    sessions.end_all(db, user)
     # The code came from the user's inbox, which is the same proof email confirmation asks for.
     user.email_verified = True
     db.commit()
@@ -206,7 +214,9 @@ def check_password(user: User, password: str) -> None:
 
 def change_password(db: Session, user: User, current: str, new: str) -> None:
     check_password(user, current)
+    refuse_leaked(new)
     user.password_hash = hash_password(new)
+    sessions.end_all(db, user)
     db.commit()
 
 
@@ -252,6 +262,7 @@ def confirm_email_change(db: Session, user: User, code: str) -> None:
         .where(AuthToken.user_id == user.id, AuthToken.used_at.is_(None))
         .values(used_at=now)
     )
+    sessions.end_all(db, user)
     emails.add(
         db,
         user.id,

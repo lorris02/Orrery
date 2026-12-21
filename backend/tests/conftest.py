@@ -33,6 +33,15 @@ def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.security._dummy_hash", hasher.hash("fake-dummy-password"))
 
 
+@pytest.fixture(autouse=True)
+def no_leaked_passwords(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Tests never ask the real service. test_breaches.py puts its own answers here.
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, text=""))
+    monkeypatch.setattr(
+        "app.services.breaches.new_client", lambda: httpx2.Client(transport=transport)
+    )
+
+
 @pytest.fixture(scope="session")
 def migrated_connection() -> Iterator[Connection]:
     # Postgres DDL is transactional, so the rollback removes the schema and leaves dev data alone.
