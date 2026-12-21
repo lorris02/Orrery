@@ -7,6 +7,7 @@ import Field from './Field.jsx'
 const DELETE_ERROR = {
   403: 'Wrong password.',
   429: 'Too many attempts. Try again in 15 minutes.',
+  503: 'The server is busy. Please try again in a moment.',
 }
 
 function DeleteAccount() {

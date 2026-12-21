@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.jobs import queue_email as send_email
 from app.models import AuthToken, User
-from app.ratelimit import allow_attempt, clear_attempts
+from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import generate_code, hash_password, hash_token, verify_password
-from app.services.errors import TooManyAttemptsError
+from app.services.errors import ServerBusyError, TooManyAttemptsError
 
 CODE_LIFETIME = timedelta(hours=1)
 
@@ -157,8 +157,18 @@ def log_in(db: Session, email: str, password: str) -> User:
         raise TooManyAttemptsError
 
     user = db.scalar(select(User).where(User.email == email))
-    if not verify_password(password, user.password_hash if user else None) or user is None:
+    # Gives the database connection back while this login waits for its turn.
+    db.commit()
+    try:
+        matches, new_hash = verify_password(password, user.password_hash if user else None)
+    except ServerBusyError:
+        give_back_attempt(attempts_key)
+        raise
+    if not matches or user is None:
         raise InvalidLoginError
+    if new_hash:
+        user.password_hash = new_hash
+        db.commit()
     clear_attempts(attempts_key)
     if not user.email_verified:
         raise EmailNotVerifiedError

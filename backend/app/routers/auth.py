@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession
@@ -16,6 +16,7 @@ from app.schemas import (
 from app.security import ACCESS_TOKEN_LIFETIME, create_access_token
 from app.services import auth
 from app.services.errors import TooManyAttemptsError
+from app.visitors import HOUR, limit_visitor
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -30,7 +31,12 @@ def email_not_sent() -> HTTPException:
     return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The email could not be sent")
 
 
-@router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=UserOut)
+@router.post(
+    "/signup",
+    status_code=status.HTTP_201_CREATED,
+    response_model=UserOut,
+    dependencies=[Depends(limit_visitor("signup", 5, HOUR))],
+)
 def signup(body: SignupRequest, db: DbSession) -> User:
     try:
         return auth.sign_up(db, body.email, body.password.get_secret_value())
@@ -42,7 +48,11 @@ def signup(body: SignupRequest, db: DbSession) -> User:
         raise email_not_sent() from None
 
 
-@router.post("/verify-email", response_model=UserOut)
+@router.post(
+    "/verify-email",
+    response_model=UserOut,
+    dependencies=[Depends(limit_visitor("code", 30))],
+)
 def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
     try:
         return auth.verify_email(db, body.email, body.code)
@@ -52,7 +62,11 @@ def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
         raise too_many_attempts() from None
 
 
-@router.post("/resend-code", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/resend-code",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit_visitor("resend", 10, HOUR))],
+)
 def resend_code(body: ResendCodeRequest, db: DbSession) -> None:
     try:
         auth.resend_verify_code(db, body.email)
@@ -62,7 +76,11 @@ def resend_code(body: ResendCodeRequest, db: DbSession) -> None:
         raise too_many_attempts() from None
 
 
-@router.post("/login", response_model=UserOut)
+@router.post(
+    "/login",
+    response_model=UserOut,
+    dependencies=[Depends(limit_visitor("login", 30))],
+)
 def login(body: LoginRequest, response: Response, db: DbSession) -> User:
     try:
         user = auth.log_in(db, body.email, body.password.get_secret_value())
@@ -95,7 +113,11 @@ def me(user: CurrentUser) -> User:
     return user
 
 
-@router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/password-reset",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit_visitor("reset", 5, HOUR))],
+)
 def request_password_reset(body: PasswordResetRequest, db: DbSession) -> None:
     try:
         auth.request_password_reset(db, body.email)
@@ -105,7 +127,11 @@ def request_password_reset(body: PasswordResetRequest, db: DbSession) -> None:
         raise too_many_attempts() from None
 
 
-@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/password-reset/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(limit_visitor("code", 30))],
+)
 def confirm_password_reset(body: PasswordResetConfirm, db: DbSession) -> None:
     try:
         auth.reset_password(db, body.email, body.code, body.password.get_secret_value())

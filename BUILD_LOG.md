@@ -547,3 +547,25 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **How it was measured:** the API ran in a container with Render's free size and a made-up database of 100 users and one year of history. The containers were removed afterwards.
 
 **Correction:** the Upstash estimate in task 22 only counted an idle worker. Each connected user adds about 6,600 commands a month, so the free limit would be reached at about 30 to 55 users.
+
+## Task 23 — Login limits
+**Added:** at most 2 password checks at once, less memory for each, and limits per visitor on sign-up, login and codes.
+**Files:** `backend/app/` (`security.py`, `visitors.py`, `ratelimit.py`, `main.py`, `config.py`, `routers/auth.py`, `services/auth.py`, `services/account.py`), `backend/tests/test_visitor_limits.py`, error texts on the login, sign-up, reset and delete forms, `render.yaml`.
+
+**Checks:** pytest 230 passed, ruff, mypy and `npm run lint` clean. At Render's free size, 12 logins at once now finish in 0.8 to 4.2 seconds. Before, all 12 passed 40 seconds.
+
+**Each file's job**
+- `backend/app/visitors.py`: works out who the visitor is and applies a limit.
+- `backend/app/security.py`: hashes passwords, two at a time.
+
+**Key decisions**
+- Argon2 now uses 19 MB and 2 passes, OWASP's lowest setting. Old passwords still work and are updated at the next login, which logs out that user's other devices once.
+- When the server is busy for over 10 seconds, the form says so, and it doesn't count as a wrong password.
+- Limits per hour: 5 sign-ups, 5 password resets, 10 new codes. Per 15 minutes: 30 logins and 30 code attempts.
+- The visitor's address comes from the `cf-connecting-ip` header on the live site. Render's traffic passes through Cloudflare, which sets it. A header like `x-forwarded-for` can be faked.
+- If there is no usable address, the limit is skipped. The other choice would put all visitors under one limit.
+
+**New setting:** `CLIENT_IP_HEADER`, live site only.
+
+**Not sure about**
+- Whether Render passes `cf-connecting-ip` on. This must be checked on the live site. The log says "Visitor limits are off" if it doesn't.

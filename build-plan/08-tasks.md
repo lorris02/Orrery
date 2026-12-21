@@ -28,7 +28,7 @@ The core loop is built first, so a working app exists by task 16. Tasks 17 to 20
 | 19 | Log in with an email code | FR4 | Code logs in once, before it expires | To do (v1.1 candidate) |
 | 20 | Two-factor authentication | FR5 | With 2FA on, login asks for an authenticator code | To do (v1.1 candidate) |
 | 21 | Delete account | NFR8 | Every row tied to the user is removed | Done |
-| 23 | Login limits: 2 password checks at once with less memory, limits per visitor | Design A1, A3 | 12 logins at once finish or get a clear "busy" answer; a 6th sign-up from one address in an hour is refused | To do |
+| 23 | Login limits: 2 password checks at once with less memory, limits per visitor | Design A1, A3 | 12 logins at once finish or get a clear "busy" answer; a 6th sign-up from one address in an hour is refused | Done |
 | 24 | Email outbox with a daily budget | Design A2 | No email is lost when Resend is down; 20 a day are kept for codes | To do |
 | 25 | Batch jobs, and a check that they ran | Design A4, A11 | One job does all due work; Redis use doesn't grow with users | To do |
 | 26 | Followers by GitHub id, confirmed unfollows, large accounts, lost access | Design A6, A8, A9 | A rename shows nothing; removed access stops checks and tells the user | To do |

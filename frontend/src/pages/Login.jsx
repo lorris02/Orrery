@@ -9,6 +9,7 @@ const ERROR_TEXT = {
   403: 'Confirm your email before logging in.',
   422: 'Enter a valid email and password.',
   429: 'Too many attempts. Try again in 15 minutes.',
+  503: 'The server is busy. Please try again in a moment.',
 }
 
 function Login() {

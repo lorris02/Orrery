@@ -35,6 +35,6 @@
 - `ENCRYPTION_KEY` (Fernet key for stored GitHub tokens)
 - `FRONTEND_URL` (optional, defaults to http://localhost:5173)
 - `API_URL` (optional, defaults to http://localhost:8001; GitHub sends users back here)
-- `CRON_SECRET`, `RUN_WORKER` (live site only; leave them out locally)
+- `CRON_SECRET`, `RUN_WORKER`, `CLIENT_IP_HEADER` (live site only; leave them out locally)
 
 Frontend: `VITE_API_URL` in `frontend/.env` (defaults to http://localhost:8001).

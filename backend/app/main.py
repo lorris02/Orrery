@@ -11,6 +11,7 @@ from app import worker
 from app.config import settings
 from app.routers import account, auth, charts, github, jobs, notifications, repos
 from app.routers import settings as settings_router
+from app.services.errors import ServerBusyError
 
 
 @asynccontextmanager
@@ -47,6 +48,15 @@ def validation_error(request: Request, exc: RequestValidationError) -> JSONRespo
     # FastAPI's default response repeats the submitted values, including passwords.
     detail = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
     return JSONResponse({"detail": detail}, status_code=422)
+
+
+@app.exception_handler(ServerBusyError)
+def server_busy(request: Request, exc: ServerBusyError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": "The server is busy, try again in a moment"},
+        status_code=503,
+        headers={"Retry-After": "10"},
+    )
 
 
 @app.get("/health")
