@@ -667,3 +667,9 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 - GitHub turns off schedules in public repos after 60 days without activity. The hourly checks and the backups would both stop. The uptime monitor on `/health/jobs` notices the first within 3 hours.
 
 **Packages added:** none.
+
+## Before going public — Commit emails and the hourly schedule
+**Changed:** all commits now use the GitHub no-reply address. The user asked for this rewrite, as an exception to the rule against rewriting history. Files, dates, messages and commit counts are the same on all 27 branches.
+**Bug fixed:** `.github/workflows/scheduled-jobs.yml` was not valid YAML, because an unquoted line contained `: `. GitHub refused it on every push, so the hourly checks would never have started. Both workflow files are now checked with a YAML parser.
+**Not sure about**
+- Pull request 1 keeps the old commits on GitHub, whatever is pushed. A new repo is the sure way to leave them behind.

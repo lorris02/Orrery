@@ -18,4 +18,5 @@ jobs:
       - name: Wake the API
         run: curl -fsS -o /dev/null --max-time 90 --retry 3 --retry-all-errors "$API_URL/health"
       - name: Start everything that is due
-        run: curl -fsS --max-time 60 -X POST -H "X-Cron-Secret: $CRON_SECRET" "$API_URL/jobs/run"
+        run: |
+          curl -fsS --max-time 60 -X POST -H "X-Cron-Secret: $CRON_SECRET" "$API_URL/jobs/run"
