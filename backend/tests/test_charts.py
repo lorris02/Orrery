@@ -157,6 +157,7 @@ def test_dashboard_totals(
     assert body.pop("updated_at") is not None
     assert body == {
         "connected": True,
+        "needs_reconnect": False,
         "followers": 9,
         "followers_change": 1,
         "repos": 2,

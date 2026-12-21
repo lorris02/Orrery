@@ -27,7 +27,7 @@ class FakeGithub:
             "refresh_token": REFRESH_TOKEN,
             "expires_in": 28800,
         }
-        self.user = {"id": 5_000_000_000, "login": "octo-test"}
+        self.user = {"id": 5_000_000_000, "login": "octo-test", "followers": 0}
         self.status = 200
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
@@ -63,13 +63,13 @@ def test_connect_redirects_to_github_without_scopes(client: TestClient, logged_i
 def test_callback_saves_account_and_settings_show_username(
     client: TestClient, github: FakeGithub, logged_in: str
 ) -> None:
-    assert client.get("/github").json() == {"username": None}
+    assert client.get("/github").json()["username"] is None
 
     assert (
         finish(client, code="fake-code", state=start(client)) == f"{SETTINGS_URL}?github=connected"
     )
 
-    assert client.get("/github").json() == {"username": "octo-test"}
+    assert client.get("/github").json()["username"] == "octo-test"
 
 
 def test_tokens_are_unreadable_in_database(
@@ -147,7 +147,7 @@ def test_cancelling_on_github_is_reported(
     location = finish(client, error="access_denied", state=start(client))
 
     assert location == f"{SETTINGS_URL}?github=cancelled"
-    assert client.get("/github").json() == {"username": None}
+    assert client.get("/github").json()["username"] is None
 
 
 @pytest.mark.parametrize("status, body", [(200, {"error": "bad_verification_code"}), (500, {})])
@@ -161,14 +161,14 @@ def test_github_errors_are_reported(
     github.status, github.token_response = status, body
 
     assert finish(client, code="bad", state=start(client)) == f"{SETTINGS_URL}?github=failed"
-    assert client.get("/github").json() == {"username": None}
+    assert client.get("/github").json()["username"] is None
 
 
 def test_reconnecting_updates_the_same_row(
     client: TestClient, db: Session, github: FakeGithub, logged_in: str
 ) -> None:
     finish(client, code="fake-code", state=start(client))
-    github.user = {"id": 5_000_000_000, "login": "octo-renamed"}
+    github.user = {"id": 5_000_000_000, "login": "octo-renamed", "followers": 0}
     finish(client, code="fake-code", state=start(client))
 
     assert db.scalars(select(GithubAccount.username)).all() == ["octo-renamed"]
@@ -183,7 +183,7 @@ def test_github_account_can_only_belong_to_one_user(
     log_in(client, other)
 
     assert finish(client, code="fake-code", state=start(client)) == f"{SETTINGS_URL}?github=taken"
-    assert client.get("/github").json() == {"username": None}
+    assert client.get("/github").json()["username"] is None
 
 
 def test_logged_out_visitors_are_refused(client: TestClient, github: FakeGithub) -> None:
@@ -191,3 +191,14 @@ def test_logged_out_visitors_are_refused(client: TestClient, github: FakeGithub)
     assert client.get("/github/connect", follow_redirects=False).status_code == 401
     assert finish(client, code="fake-code", state="x") == f"{settings.frontend_url}/login"
     assert github.requests == []
+
+
+def test_another_github_account_is_refused(
+    client: TestClient, github: FakeGithub, logged_in: str
+) -> None:
+    finish(client, code="fake-code", state=start(client))
+    github.user = {"id": 6_000_000_000, "login": "someone-else", "followers": 0}
+    location = finish(client, code="fake-code", state=start(client))
+
+    assert location == f"{SETTINGS_URL}?github=different"
+    assert client.get("/github").json()["username"] == "octo-test"

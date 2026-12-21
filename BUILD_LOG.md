@@ -600,3 +600,20 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 
 **Not sure about**
 - Resend doesn't say which SMTP code it returns at its limit. The app counts its own emails and also looks for the word "quota".
+
+## Task 26 — Followers by GitHub id, large accounts, lost access
+**Added:** followers are matched by GitHub's permanent id, unfollows are confirmed, large accounts are tracked less often, and lost access stops tracking and tells the user.
+**Files:** `backend/app/` (`models.py`, `schemas.py`, `routers/github.py`, `services/checks.py`, `services/github.py`, `services/work.py`, `services/charts.py`, `services/weekly.py`), one migration, `backend/tests/` (`test_followers.py`, `fake_github.py` and others), `frontend/src/` (`pages/Settings.jsx`, `components/Dashboard.jsx`).
+
+**Checks:** pytest 272 passed, ruff, mypy and `npm run lint` clean. Against real GitHub (rolled back): the first check added ids without reporting anyone, a real follower left out of the list was not reported, and an account that doesn't follow was.
+
+**Key decisions**
+- Up to 5,000 followers: names every hour. Up to 50,000: names once a day, the total every hour. Above that: the total only.
+- When 20 or fewer people are missing, GitHub is asked about each one. When more are missing, they are only reported if they are still missing at the next check.
+- Access counts as lost after four refused checks in a row, about 70 seconds. An outage on GitHub's side doesn't count.
+- When access is lost, all scheduled work for that user stops. Reconnecting starts it again, and changes from the time in between are found.
+- Connecting a different GitHub account is now refused with an explanation. It used to mix the two accounts' history.
+
+**Left out of the design:** `If-None-Match` requests. They would need every page saved to work, and the largest account checked hourly only uses 1% of its limit.
+
+**Packages added:** none.

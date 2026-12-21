@@ -11,6 +11,15 @@ const RESULT_TEXT = {
   cancelled: 'Connecting GitHub was cancelled.',
   failed: "GitHub couldn't be connected. Please try again.",
   taken: 'That GitHub account is already connected to another user.',
+  different:
+    'That is a different GitHub account. To switch, disconnect the current one first. This deletes its saved data.',
+}
+
+const TRACKING_TEXT = {
+  daily:
+    'You have more than 5,000 followers, so new and lost followers are checked once a day. The total is updated every hour.',
+  count:
+    'You have more than 50,000 followers, so only the total is tracked, without names. It is updated every hour.',
 }
 
 function Settings() {
@@ -58,8 +67,18 @@ function Settings() {
         {!connection && !error && <p className="card__notice">Loading…</p>}
         {connection?.username && (
           <>
-            <p className="card__notice">Connected as {connection.username}</p>
-            <a className="button button--secondary" href={`${API_URL}/github/connect`}>
+            <p className="card__notice">
+              {connection.needs_reconnect
+                ? `GitHub Tracker no longer has access to ${connection.username}, so tracking has stopped. Your saved history is still here.`
+                : `Connected as ${connection.username}`}
+            </p>
+            {TRACKING_TEXT[connection.follower_tracking] && (
+              <p className="card__text">{TRACKING_TEXT[connection.follower_tracking]}</p>
+            )}
+            <a
+              className={connection.needs_reconnect ? 'button' : 'button button--secondary'}
+              href={`${API_URL}/github/connect`}
+            >
               Reconnect GitHub
             </a>
             {confirming ? (

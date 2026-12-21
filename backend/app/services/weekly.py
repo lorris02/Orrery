@@ -19,7 +19,7 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
     followers = {
         kind: total
         for kind, total in db.execute(
-            select(FollowerEvent.type, func.count())
+            select(FollowerEvent.type, func.sum(FollowerEvent.amount))
             .where(
                 FollowerEvent.github_account_id == account_id,
                 FollowerEvent.detected_at >= start,

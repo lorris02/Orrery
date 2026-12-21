@@ -57,6 +57,9 @@ class GithubAccount(Base):
     refresh_token: Mapped[str | None] = mapped_column(Text)
     token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     installation_id: Mapped[int | None] = mapped_column(BigInteger)
+    access_lost_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Empty until the follower names are read for the first time.
+    followers_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Repo(Base):
@@ -105,18 +108,31 @@ class FollowerEvent(Base):
         ForeignKey("github_accounts.id", ondelete="CASCADE"), index=True
     )
     type: Mapped[str] = mapped_column(String(10))
-    actor_login: Mapped[str] = mapped_column(String(255))
+    # Both empty when only the number of followers is tracked.
+    actor_login: Mapped[str | None] = mapped_column(String(255))
+    actor_github_id: Mapped[int | None] = mapped_column(BigInteger)
+    amount: Mapped[int] = mapped_column(default=1, server_default="1")
     detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class CurrentFollower(Base):
     __tablename__ = "current_followers"
+    __table_args__ = (
+        Index(
+            "uq_current_followers_github_id",
+            "github_account_id",
+            "follower_github_id",
+            unique=True,
+        ),
+    )
 
     github_account_id: Mapped[int] = mapped_column(
         ForeignKey("github_accounts.id", ondelete="CASCADE"), primary_key=True
     )
     follower_login: Mapped[str] = mapped_column(String(255), primary_key=True)
+    follower_github_id: Mapped[int | None] = mapped_column(BigInteger)
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    missing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class FollowerCount(Base):

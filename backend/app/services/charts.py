@@ -72,9 +72,10 @@ def traffic_history(
 
 
 def dashboard(db: Session, user: User) -> DashboardOut:
-    account_id = db.scalar(select(GithubAccount.id).where(GithubAccount.user_id == user.id))
-    if account_id is None:
+    account = db.scalar(select(GithubAccount).where(GithubAccount.user_id == user.id))
+    if account is None:
         return DashboardOut(connected=False)
+    account_id = account.id
     today = _today()
     since = datetime.combine(today - timedelta(days=CHANGE_DAYS), time(), UTC)
 
@@ -94,7 +95,15 @@ def dashboard(db: Session, user: User) -> DashboardOut:
     )
     followers_change = db.scalar(
         select(
-            func.coalesce(func.sum(case((FollowerEvent.type == "follow", 1), else_=-1)), 0)
+            func.coalesce(
+                func.sum(
+                    case(
+                        (FollowerEvent.type == "follow", FollowerEvent.amount),
+                        else_=-FollowerEvent.amount,
+                    )
+                ),
+                0,
+            )
         ).where(FollowerEvent.github_account_id == account_id, FollowerEvent.detected_at >= since)
     )
     signed = case((RepoEvent.type == "star", RepoEvent.amount), else_=-RepoEvent.amount)
@@ -123,6 +132,7 @@ def dashboard(db: Session, user: User) -> DashboardOut:
     recent = [day for day in traffic if day.date >= today - timedelta(days=TRAFFIC_DAYS)]
     return DashboardOut(
         connected=True,
+        needs_reconnect=account.access_lost_at is not None,
         followers=followers,
         followers_change=followers_change or 0,
         repos=repos,

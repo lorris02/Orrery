@@ -54,7 +54,9 @@ class UserOut(BaseModel):
 
 
 class GithubConnectionOut(BaseModel):
-    username: str | None
+    username: str | None = None
+    needs_reconnect: bool = False
+    follower_tracking: Literal["hourly", "daily", "count"] = "hourly"
 
 
 class RepoOut(BaseModel):
@@ -172,6 +174,7 @@ class DashboardTraffic(BaseModel):
 
 class DashboardOut(BaseModel):
     connected: bool
+    needs_reconnect: bool = False
     followers: int | None = None
     followers_change: int = 0
     repos: int = 0

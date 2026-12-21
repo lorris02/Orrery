@@ -27,7 +27,7 @@ def test_disconnecting_deletes_all_github_rows(
     assert client.delete("/github").status_code == 204
 
     assert (count(db, GithubAccount), count(db, Repo)) == (0, 0)
-    assert client.get("/github").json() == {"username": None}
+    assert client.get("/github").json()["username"] is None
     assert client.get("/repos").json() == {"import_status": "idle", "repos": []}
     assert client.get("/auth/me").json()["email"] == logged_in
 
