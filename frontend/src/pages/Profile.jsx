@@ -1,8 +1,9 @@
-import { Building2, CalendarDays, GitBranch, Link as LinkIcon, MapPin, User } from 'lucide-react'
+import { Building2, GitBranch, Link as LinkIcon, MapPin, User } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { API_URL } from '../api.js'
 import Avatar from '../components/Avatar.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
+import Figure from '../components/Figure.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
 import { formatAgo, formatDate } from '../format.js'
@@ -61,6 +62,17 @@ function Details({ github, user }) {
           Open settings
         </Link>
       </div>
+      {username && (
+        <dl className="figures">
+          <Figure label="Followers" value={github.followers} />
+          <Figure label="Following" value={github.following} />
+          <Figure label="Public repos" value={github.public_repos} />
+          <Figure
+            label="Joined GitHub"
+            value={github.github_created_at && formatDate(github.github_created_at)}
+          />
+        </dl>
+      )}
       <dl className="profile__facts">
         <Fact icon={<MapPin size={16} />} label="Location">
           {github.location}
@@ -75,9 +87,6 @@ function Details({ github, user }) {
         </Fact>
         <Fact icon={<GitBranch size={16} />} label="Connected GitHub">
           {username ?? 'Not connected'}
-        </Fact>
-        <Fact icon={<CalendarDays size={16} />} label="On GitHub since">
-          {github.github_created_at && formatDate(github.github_created_at)}
         </Fact>
         <Fact icon={<User size={16} />} label="Account created">
           {formatDate(user.created_at)}

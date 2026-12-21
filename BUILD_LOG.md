@@ -948,3 +948,19 @@ Split into 5a (backend) and 5b (React) because it covers four endpoints and thre
 **Packages:** none.
 
 **Failed GitHub check:** main was green. The failure was on Dependabot's branch for SQLAlchemy 2.1, whose stricter types gave three mypy errors. `KnownFollower` in `checks.py` now names the columns instead of using a raw row, which passes with 2.0 and 2.1. All tests pass with both. "Scheduled jobs" fails because the app isn't deployed, so it has no address to call.
+
+## Task 38h — Profile stats
+
+**Plan:** show followers, following, public repos, and the joined date on the profile page. One migration adds `following` and `public_repos` to `github_accounts`. Touches the GitHub service, models, schema, router, `Profile.jsx`, and a shared `Figure.jsx`.
+
+**Files**
+- `Figure.jsx`: one number with its label, moved out of `Summary.jsx` so both pages share it.
+- `github.py`: `get_profile` reads the two extra numbers from the same `/user` reply, so there are no extra requests.
+- `a6d3b8f15c92_add_profile_stats.py`: the two new columns, empty until the next check.
+
+**Decisions**
+- Followers come from the daily follower counts, which are already saved. The joined date was saved too, as "On GitHub since", and moved into the row of numbers.
+- A reply without `following` or `public_repos` doesn't stop someone from connecting GitHub. The page shows a dash.
+- The Celery worker needs a restart to save the new numbers.
+
+**Packages:** none.

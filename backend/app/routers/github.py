@@ -27,6 +27,7 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
     account = github.get_account(db, user)
     if account is None:
         return GithubConnectionOut()
+    followers = last_follower_count(db, account.id)
     return GithubConnectionOut(
         username=account.username,
         avatar_url=github.avatar_url(account.github_user_id),
@@ -36,10 +37,13 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
         company=account.company,
         website=account.website,
         github_created_at=account.github_created_at,
+        followers=followers,
+        following=account.following,
+        public_repos=account.public_repos,
         checked_at=account.checked_at,
         next_check_at=work.next_check(db, account),
         needs_reconnect=account.access_lost_at is not None,
-        follower_tracking=follower_tracking(last_follower_count(db, account.id) or 0),
+        follower_tracking=follower_tracking(followers or 0),
     )
 
 

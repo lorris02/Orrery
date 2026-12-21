@@ -16,7 +16,7 @@
 **GitHub connection**
 - FR7: The user can connect their GitHub account in settings.
 - FR8: The user can disconnect GitHub, which deletes their GitHub data.
-- FR21: The user can view their GitHub avatar, name, bio, location, company and website, refreshed at every check.
+- FR21: The user can view their GitHub avatar, name, bio, location, company, website, followers, following, public repos and joined date, refreshed at every check.
 - FR22: Followers are shown with their avatar.
 
 **Repos**

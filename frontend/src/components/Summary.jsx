@@ -5,6 +5,7 @@ import { formatNumber, toDateText } from '../format.js'
 import { useApi } from '../useApi.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import ChartSection from './ChartSection.jsx'
+import Figure from './Figure.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 import TrafficSection from './TrafficSection.jsx'
@@ -14,16 +15,6 @@ const PHONE_DAYS = 40
 function weekChange(change) {
   if (change === 0) return 'No change in 7 days'
   return `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))} in 7 days`
-}
-
-function Figure({ label, value, note }) {
-  return (
-    <div className="figures__item">
-      <dt className="figures__label">{label}</dt>
-      <dd className="figures__value">{value === null ? '–' : formatNumber(value)}</dd>
-      <dd className="figures__note">{note}</dd>
-    </div>
-  )
 }
 
 function Summary({ dashboard }) {

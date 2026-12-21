@@ -16,6 +16,8 @@ PROFILE = {
     "company": "@example",
     "blog": "octo.example.com",
     "created_at": "2019-03-04T10:00:00Z",
+    "following": 7,
+    "public_repos": 23,
 }
 ANN = 5_000_000_001
 
@@ -37,18 +39,21 @@ def test_connecting_saves_the_profile(client: TestClient, account: GithubAccount
     assert body["website"] == "https://octo.example.com"
     assert datetime.fromisoformat(body["github_created_at"]) == datetime(2019, 3, 4, 10, tzinfo=UTC)
     assert body["avatar_url"] == "https://avatars.githubusercontent.com/u/5000000000?v=4"
+    assert (body["following"], body["public_repos"]) == (7, 23)
     assert body["checked_at"] is not None
 
 
 def test_check_refreshes_the_profile_without_extra_requests(
     client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
 ) -> None:
-    github.profile |= {"name": "New Name", "location": None, "bio": "  "}
+    github.profile |= {"name": "New Name", "location": None, "bio": "  ", "following": 0}
+    github.followers = ["ann", "bob"]
     github.requests.clear()
     check_account(db, account.id)
 
     body = client.get("/github").json()
     assert (body["name"], body["location"], body["bio"]) == ("New Name", None, None)
+    assert (body["followers"], body["following"], body["public_repos"]) == (2, 0, 23)
     assert [request.url.path for request in github.requests].count("/user") == 1
 
 
@@ -83,6 +88,7 @@ def test_nothing_is_returned_before_connecting(client: TestClient, logged_in: st
 
     assert body["username"] is None
     assert body["avatar_url"] is None
+    assert body["followers"] is None
 
 
 def test_notifications_carry_follower_avatars(
