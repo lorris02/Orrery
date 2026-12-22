@@ -9,7 +9,7 @@ function PublicHeader({ children }) {
   return (
     <header className="public-header sticky-header" ref={header}>
       <Link className="public-header__brand" to="/">
-        GitHub Tracker
+        Orrery
       </Link>
       <nav className="public-header__nav" aria-label="Main">
         {children}

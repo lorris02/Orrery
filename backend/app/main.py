@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="GitHub Tracker API",
+    title="Orrery API",
     lifespan=lifespan,
     openapi_url="/openapi.json" if settings.api_docs else None,
 )

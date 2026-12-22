@@ -32,7 +32,7 @@ function Reconnect() {
         Tracking has stopped
       </h2>
       <p>
-        GitHub Tracker no longer has access to your GitHub account. Reconnect it to continue. Your
+        Orrery no longer has access to your GitHub account. Reconnect it to continue. Your
         saved history is still here.
       </p>
       <Link className="button" to="/settings/github">

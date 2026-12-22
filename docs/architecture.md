@@ -19,7 +19,7 @@ React ──API calls──> FastAPI <──star/fork webhooks── GitHub
 
 ## Deployment (task 22)
 Everything runs on free plans. `render.yaml` describes both Render services.
-- **React:** Render static site on `gittracker.` of the owned domain.
+- **React:** Render static site on `orrery.` of the owned domain.
 - **API:** Render free web service on `api.`. The Celery worker runs in a thread inside it (`RUN_WORKER=true`). It sleeps after 15 minutes without requests.
 - **Postgres:** Neon. **Redis:** Upstash. **Email:** Resend over SMTP on port 2587, because Render blocks 25, 465 and 587.
 - **Schedule:** GitHub Actions replaces Celery Beat. Once an hour it wakes the API, then calls `POST /jobs/run` with a secret header. The app itself knows what is due (`scheduled_work`), so a missed run is caught up by the next one.

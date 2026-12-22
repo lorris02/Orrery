@@ -32,7 +32,7 @@ function ExamplePreview() {
     <div className="preview" role="img" aria-label={LABEL}>
       <div className="preview__page" aria-hidden="true">
         <div className="preview__topbar">
-          <strong>GitHub Tracker</strong>
+          <strong>Orrery</strong>
           <Avatar name="Mara" />
         </div>
         <div className="preview__changes">

@@ -11,7 +11,7 @@ function Terms() {
         <h1 className="page__title">Terms</h1>
         <p className="note">Last changed December 21, 2026</p>
         <p>
-          GitHub Tracker is a free service run by Jonathan Ilori. By creating an account, you agree
+          Orrery is a free service run by Jonathan Ilori. By creating an account, you agree
           to these terms.
         </p>
 
@@ -51,7 +51,7 @@ function Terms() {
           The service and these terms can change. If a change matters to you, or if the service
           ends, you get an email first.
         </p>
-        <p>GitHub Tracker isn’t made or endorsed by GitHub.</p>
+        <p>Orrery isn’t made or endorsed by GitHub.</p>
       </article>
     </PublicPage>
   )

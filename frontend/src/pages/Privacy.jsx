@@ -43,7 +43,7 @@ function Privacy() {
         <h1 className="page__title">Privacy</h1>
         <p className="note">Last changed December 21, 2026</p>
         <p>
-          GitHub Tracker is run by Jonathan Ilori. This page says what is stored about you, why, and
+          Orrery is run by Jonathan Ilori. This page says what is stored about you, why, and
           how to delete it. Your data isn’t sold or used for ads.
         </p>
 

@@ -92,7 +92,7 @@ def _send_code(
         user.id,
         "code",
         subject,
-        f"Your GitHub Tracker {code_name} code is {code}\n\nIt expires in 1 hour.",
+        f"Your Orrery {code_name} code is {code}\n\nIt expires in 1 hour.",
         to_address=new_email,
     )
     db.commit()
@@ -268,8 +268,8 @@ def confirm_email_change(db: Session, user: User, code: str) -> None:
         user.id,
         "notice",
         "Your email was changed",
-        "The email address of your GitHub Tracker account was changed.\n\n"
-        "This address gets no more emails from GitHub Tracker.",
+        "The email address of your Orrery account was changed.\n\n"
+        "This address gets no more emails from Orrery.",
         to_address=old_email,
     )
     db.commit()

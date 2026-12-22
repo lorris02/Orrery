@@ -42,7 +42,7 @@ function AppLayout() {
       </a>
       <header className="topbar sticky-header" ref={header}>
         <Link className="topbar__brand" to="/">
-          GitHub Tracker
+          Orrery
         </Link>
         {checkedAt && (
           <p className="topbar__note">
