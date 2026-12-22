@@ -9,3 +9,10 @@ celerybeat-schedule*
 
 AGENTS.md
 .codex/
+
+# Kept on disk, not published
+CLAUDE.md
+BUILD_LOG.md
+.claude/
+build-plan/
+docs/ui-review.md
