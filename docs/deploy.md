@@ -8,7 +8,7 @@ How the live site is set up, in the order it was done. Everything runs on free p
 | API, with the job worker inside | Render free web service | https://api.orrery.jonathanilori.com |
 | Database | Neon, US East | |
 | Job queue and limits | Upstash Redis, US East | |
-| Email | Resend, from `mail.jonathanilori.com` | |
+| Email | Resend, from `mail.orrery.jonathanilori.com` | |
 | Hourly start | GitHub Actions, "Scheduled jobs" | |
 | Nightly backup | GitHub Actions to Cloudflare R2 | |
 | Uptime | UptimeRobot | |
@@ -48,7 +48,7 @@ Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and 
 
 ## 5. Resend
 
-1. Add the domain `mail.jonathanilori.com` and create the DNS records Resend shows.
+1. Add the domain `mail.orrery.jonathanilori.com` in North Virginia and create the DNS records Resend shows. Turn off click and open tracking: the privacy page promises no tracking.
 2. Create an API key that can only send, and put it into Render as `SMTP_PASSWORD`.
 
 ## 6. DNS
