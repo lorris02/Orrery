@@ -9,7 +9,7 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /health
     domains:
-      - api.jonathanilori.com
+      - api.gittracker.jonathanilori.com
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -35,6 +35,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
       - key: REDIS_URL
         sync: false
       - key: GITHUB_CLIENT_ID
@@ -48,7 +50,7 @@ services:
       - key: FRONTEND_URL
         value: https://gittracker.jonathanilori.com
       - key: API_URL
-        value: https://api.jonathanilori.com
+        value: https://api.gittracker.jonathanilori.com
 
   - type: web
     name: github-tracker-web
@@ -61,7 +63,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.jonathanilori.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.gittracker.jonathanilori.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000
@@ -77,4 +79,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://api.jonathanilori.com
+        value: https://api.gittracker.jonathanilori.com
