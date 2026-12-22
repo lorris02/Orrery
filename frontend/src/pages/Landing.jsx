@@ -51,7 +51,7 @@ const QUESTIONS = [
     'What happens to my history if I disconnect GitHub?',
     'It’s deleted. If you only need to renew access, select “Reconnect GitHub” in Settings. That keeps your history.',
   ],
-  ['Does it cost anything?', 'No. GitHub Tracker is free.'],
+  ['Does it cost anything?', 'No. Orrery is free.'],
 ]
 
 function Start({ hasSession }) {
@@ -81,7 +81,7 @@ function Hero({ hasSession }) {
         <div className="landing__intro">
           <h1 className="landing__title">GitHub forgets your traffic after 14 days. Keep it.</h1>
           <p className="landing__lead">
-            GitHub Tracker saves the views and clones of your repos every day. It also tells you
+            Orrery saves the views and clones of your repos every day. It also tells you
             when your followers, stars, or forks change.
           </p>
           <Start hasSession={hasSession} />
@@ -102,7 +102,7 @@ function Features() {
           <div>
             <h3 className="landing__subheading">Traffic history</h3>
             <p>
-              GitHub shows views and clones for the last 14 days. GitHub Tracker reads them once a
+              GitHub shows views and clones for the last 14 days. Orrery reads them once a
               day and keeps every day. The first reading includes the 14 days GitHub still has.
             </p>
           </div>
@@ -168,14 +168,14 @@ function PrivacySummary() {
   return (
     <section className="landing__section" id="privacy">
       <div className="landing__wrap">
-        <h2 className="landing__heading">What GitHub Tracker can read</h2>
+        <h2 className="landing__heading">What Orrery can read</h2>
         <div className="landing__reads">
           <Lines title="It reads" items={READS} />
           <Lines title="It doesn’t read" items={DOES_NOT_READ} />
         </div>
         <p>
           GitHub asks you to approve “Administration: read-only”, because it keeps traffic data
-          behind that permission. GitHub Tracker can’t change anything in your account.
+          behind that permission. Orrery can’t change anything in your account.
         </p>
         <p>
           You can delete your account at any time. Your data is deleted right away, and encrypted

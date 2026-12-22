@@ -4,8 +4,8 @@ How the live site is set up, in the order it was done. Everything runs on free p
 
 | Part | Service | Address |
 | --- | --- | --- |
-| Website | Render static site | https://gittracker.jonathanilori.com |
-| API, with the job worker inside | Render free web service | https://api.gittracker.jonathanilori.com |
+| Website | Render static site | https://orrery.jonathanilori.com |
+| API, with the job worker inside | Render free web service | https://api.orrery.jonathanilori.com |
 | Database | Neon, US East | |
 | Job queue and limits | Upstash Redis, US East | |
 | Email | Resend, from `mail.jonathanilori.com` | |
@@ -17,7 +17,7 @@ Secrets go only into the service's own settings, Render's environment, or GitHub
 
 ## 1. Render
 
-1. Create a new workspace for the tracker. Each workspace has its own 750 free hours a month, enough to keep one API awake all month.
+1. Create a new workspace for Orrery. Each workspace has its own 750 free hours a month, enough to keep one API awake all month.
 2. In it, create a Blueprint from this repo. `render.yaml` creates the API and the website.
 3. Render generates `JWT_SECRET`, `ENCRYPTION_KEY`, and `CRON_SECRET`. Save `ENCRYPTION_KEY` in a password manager: without it, a restored database can't read any GitHub token.
 
@@ -41,7 +41,7 @@ Create a Redis database in US East and put its `rediss://` address into Render a
 ## 4. GitHub App
 
 Create a GitHub App for the live site:
-- Callback URL: `https://api.gittracker.jonathanilori.com/github/callback`
+- Callback URL: `https://api.orrery.jonathanilori.com/github/callback`
 - Permissions: the same read-only ones as the development app.
 
 Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
@@ -53,13 +53,13 @@ Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and 
 
 ## 6. DNS
 
-Point `gittracker` and `api.gittracker` at the Render services with CNAME records, as Render shows under each service's custom domains. Keep them DNS only, not proxied. Render already runs behind Cloudflare, which sets `CF-Connecting-IP` on every request, and the visitor limits read that header.
+Point `orrery` and `api.orrery` at the Render services with CNAME records, as Render shows under each service's custom domains. Keep them DNS only, not proxied. Render already runs behind Cloudflare, which sets `CF-Connecting-IP` on every request, and the visitor limits read that header.
 
 **Check after the deploy:** a request with a made-up `CF-Connecting-IP` must still be limited by its real address.
 
 ## 7. Hourly start
 
-1. In the GitHub repo, set the variable `API_URL` to `https://api.gittracker.jonathanilori.com` and the secret `CRON_SECRET` to Render's generated value.
+1. In the GitHub repo, set the variable `API_URL` to `https://api.orrery.jonathanilori.com` and the secret `CRON_SECRET` to Render's generated value.
 2. Turn the workflow on and run it once:
 
    ```powershell
@@ -81,8 +81,8 @@ Point `gittracker` and `api.gittracker` at the Render services with CNAME record
 
 ## 9. UptimeRobot
 
-- `https://api.gittracker.jonathanilori.com/health` every 5 minutes. This also keeps the API awake.
-- `https://api.gittracker.jonathanilori.com/health/jobs` every hour. It fails when no job ran in the last 3 hours.
+- `https://api.orrery.jonathanilori.com/health` every 5 minutes. This also keeps the API awake.
+- `https://api.orrery.jonathanilori.com/health/jobs` every hour. It fails when no job ran in the last 3 hours.
 
 Neither check touches the database, so Neon can still sleep between runs.
 

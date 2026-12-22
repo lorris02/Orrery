@@ -72,7 +72,7 @@ function Footer({ onAppearance = setAppearance, compact = false }) {
           <div className="footer__top">
             <div className="footer__about">
               <Link className="footer__brand" to="/">
-                <Mark /> GitHub Tracker
+                <Mark /> Orrery
               </Link>
               <p className="footer__line">Keeps the traffic that GitHub deletes after 14 days.</p>
             </div>

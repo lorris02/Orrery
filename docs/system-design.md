@@ -1,6 +1,6 @@
 # System design
 
-How GitHub Tracker behaves as it grows, where it breaks first, and what to change.
+How Orrery behaves as it grows, where it breaks first, and what to change.
 
 **Status:** approved on 21 December 2026. Section 10 shows what is built before launch and what comes after.
 

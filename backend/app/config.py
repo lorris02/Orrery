@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
-    smtp_from: str = "GitHub Tracker <no-reply@example.com>"
+    smtp_from: str = "Orrery <no-reply@example.com>"
     smtp_tls: bool = False
     email_daily_limit: int = 100
     email_code_reserve: int = 20

@@ -1,6 +1,6 @@
-# GitHub Tracker
+# Orrery
 
-GitHub doesn't tell you when someone follows or unfollows you, or stars or unstars a repo, and it deletes repo traffic after 14 days. GitHub Tracker checks every hour, keeps that history, and sends you the changes by email or in the app.
+GitHub doesn't tell you when someone follows or unfollows you, or stars or unstars a repo, and it deletes repo traffic after 14 days. Orrery checks every hour, keeps that history, and sends you the changes by email or in the app.
 
 Open source under the MIT license. The design docs are in [docs/](docs/README.md).
 

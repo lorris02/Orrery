@@ -7,7 +7,7 @@ function AuthLayout() {
     <div className="auth">
       <header className="auth__intro">
         <Link className="auth__brand" to="/">
-          GitHub Tracker
+          Orrery
         </Link>
         <p className="auth__promise">GitHub deletes your traffic after 14 days. Keep it here.</p>
         <div className="auth__days">

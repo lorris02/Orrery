@@ -1,4 +1,4 @@
-# Docs — GitHub Tracker
+# Docs — Orrery
 
 Each file covers one part of the design. Setup steps are in the [README](../README.md#setup).
 

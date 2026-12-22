@@ -35,8 +35,8 @@ function Connected({ connection }) {
       </div>
       <p>
         {stopped
-          ? 'GitHub Tracker no longer has access to this account, so tracking has stopped. Your saved history is still here.'
-          : 'GitHub Tracker reads this account every hour. It can’t change anything in it.'}
+          ? 'Orrery no longer has access to this account, so tracking has stopped. Your saved history is still here.'
+          : 'Orrery reads this account every hour. It can’t change anything in it.'}
       </p>
       {TRACKING_TEXT[connection.follower_tracking] && (
         <p className="note">{TRACKING_TEXT[connection.follower_tracking]}</p>

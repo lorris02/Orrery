@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: github-tracker-api
+    name: orrery-api
     runtime: python
     plan: free
     region: virginia
@@ -9,7 +9,7 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /health
     domains:
-      - api.gittracker.jonathanilori.com
+      - api.orrery.jonathanilori.com
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -46,24 +46,24 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM
-        value: GitHub Tracker <no-reply@mail.jonathanilori.com>
+        value: Orrery <no-reply@mail.jonathanilori.com>
       - key: FRONTEND_URL
-        value: https://gittracker.jonathanilori.com
+        value: https://orrery.jonathanilori.com
       - key: API_URL
-        value: https://api.gittracker.jonathanilori.com
+        value: https://api.orrery.jonathanilori.com
 
   - type: web
-    name: github-tracker-web
+    name: orrery-web
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     domains:
-      - gittracker.jonathanilori.com
+      - orrery.jonathanilori.com
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.gittracker.jonathanilori.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.orrery.jonathanilori.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000
@@ -79,4 +79,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://api.gittracker.jonathanilori.com
+        value: https://api.orrery.jonathanilori.com
