@@ -46,7 +46,7 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM
-        value: Orrery <no-reply@mail.jonathanilori.com>
+        value: Orrery <no-reply@mail.orrery.jonathanilori.com>
       - key: FRONTEND_URL
         value: https://orrery.jonathanilori.com
       - key: API_URL
