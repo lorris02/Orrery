@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs, urlsplit
+
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,6 +9,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str
+    # The owner's address, with the rights to change tables. Only migrations use it.
+    migration_database_url: str = ""
     redis_url: str
     jwt_secret: SecretStr = Field(min_length=32)
     cookie_secure: bool = True
@@ -36,7 +40,16 @@ class Settings(BaseSettings):
         # Render generates standard base64, but Fernet only takes the URL-safe kind.
         return SecretStr(key.get_secret_value().replace("+", "-").replace("/", "_"))
 
-    @field_validator("database_url")
+    @field_validator("redis_url")
+    @classmethod
+    def check_certificates(cls, url: str) -> str:
+        # The job queue doesn't check a TLS server's certificate unless the URL asks for it.
+        parts = urlsplit(url)
+        if parts.scheme != "rediss" or "ssl_cert_reqs" in parse_qs(parts.query):
+            return url
+        return f"{url}{'&' if parts.query else '?'}ssl_cert_reqs=required"
+
+    @field_validator("database_url", "migration_database_url")
     @classmethod
     def use_psycopg(cls, url: str) -> str:
         # Hosts show the URL without the driver name that SQLAlchemy needs.
@@ -44,6 +57,10 @@ class Settings(BaseSettings):
         if scheme in ("postgres", "postgresql"):
             return f"postgresql+psycopg{separator}{rest}"
         return url
+
+    @property
+    def migration_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
 
 settings = Settings()

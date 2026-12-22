@@ -11,4 +11,5 @@ Each file covers one part of the design. Setup steps are in the [README](../READ
 | [architecture.md](architecture.md) | How the parts talk, main flows, deployment |
 | [database.md](database.md) | Tables and columns |
 | [api-endpoints.md](api-endpoints.md) | Every endpoint with the requirement it covers |
+| [deploy.md](deploy.md) | How the live site is set up, step by step |
 | [system-design.md](system-design.md) | Jobs, limits, backups, and how the system holds up |

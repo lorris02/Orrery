@@ -1,9 +1,10 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import Connection
+from sqlalchemy import Connection, create_engine
 
 from app import models  # noqa: F401
+from app.config import settings
 from app.db import Base, engine
 
 config = context.config
@@ -34,8 +35,12 @@ def run_migrations_online() -> None:
     if connection is not None:
         run_migrations(connection)
         return
-    with engine.connect() as new_connection:
-        run_migrations(new_connection)
+    owner = create_engine(settings.migration_url, hide_parameters=True)
+    try:
+        with owner.connect() as new_connection:
+            run_migrations(new_connection)
+    finally:
+        owner.dispose()
 
 
 if context.is_offline_mode():

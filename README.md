@@ -63,6 +63,7 @@ The ports avoid the defaults, so they don't clash with a Postgres or Redis alrea
 `backend/.env` (placeholders are in `backend/.env.example`):
 
 - `DATABASE_URL`, `REDIS_URL`
+- `MIGRATION_DATABASE_URL` (optional): the database owner's address, used only by `alembic`. Leave it out locally, where `DATABASE_URL` already has every right.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`
 - `JWT_SECRET`, `COOKIE_SECURE`
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, from your GitHub App
