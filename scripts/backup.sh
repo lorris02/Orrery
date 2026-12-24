@@ -33,12 +33,12 @@ trap 'rm -rf "$work_dir"' EXIT
 file="$(date -u +%Y-%m-%dT%H%M%SZ).dump.gpg"
 
 # Error output is hidden because the logs are public and can name the server.
-docker pull -q postgres:17 >/dev/null 2>&1 || true
-docker run --rm -e BACKUP_DATABASE_URL postgres:17 \
+docker pull -q postgres:18 >/dev/null 2>&1 || true
+docker run --rm -e BACKUP_DATABASE_URL postgres:18 \
   sh -c 'pg_dump --format=custom --no-owner --no-privileges "$BACKUP_DATABASE_URL"' \
   2>"$work_dir/error.txt" >"$work_dir/copy.dump" || fail "$(copy_error)"
 
-docker run --rm -i postgres:17 pg_restore --list <"$work_dir/copy.dump" 2>/dev/null |
+docker run --rm -i postgres:18 pg_restore --list <"$work_dir/copy.dump" 2>/dev/null |
   grep -q "TABLE DATA public users" || fail "the copy has no users table"
 
 gpg --batch --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 \
