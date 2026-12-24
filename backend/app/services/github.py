@@ -19,6 +19,7 @@ from app.security import decrypt, encrypt
 logger = logging.getLogger(__name__)
 
 AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
+INSTALL_URL = "https://github.com/apps/{}/installations/new"
 TOKEN_URL = "https://github.com/login/oauth/access_token"
 API_URL = "https://api.github.com"
 STATE_LIFETIME_SECONDS = 10 * 60
@@ -179,6 +180,19 @@ def disconnect(db: Session, user: User) -> None:
     db.commit()
     if token:
         _revoke_access(token)
+
+
+def find_installation(client: httpx2.Client, token: str, github_user_id: int) -> int | None:
+    try:
+        response = _api_get(client, token, "/user/installations", params={"per_page": PAGE_SIZE})
+        response.raise_for_status()
+        # The list also has the organizations this person works in.
+        for item in response.json()["installations"]:
+            if item["account"]["id"] == github_user_id and not item.get("suspended_at"):
+                return int(item["id"])
+    except (httpx2.HTTPError, KeyError, TypeError, ValueError):
+        raise GithubError from None
+    return None
 
 
 def _revoke_access(token: str) -> None:

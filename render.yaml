@@ -43,6 +43,8 @@ services:
         sync: false
       - key: GITHUB_CLIENT_SECRET
         sync: false
+      - key: GITHUB_APP_SLUG
+        value: orrery-application
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM

@@ -67,6 +67,7 @@ The ports avoid the defaults, so they don't clash with a Postgres or Redis alrea
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`
 - `JWT_SECRET`, `COOKIE_SECURE`
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, from your GitHub App
+- `GITHUB_APP_SLUG` (optional), the name in your GitHub App's address, `github.com/apps/<name>`. The install button needs it.
 - `ENCRYPTION_KEY`, a Fernet key for stored GitHub tokens
 - `FRONTEND_URL`, `API_URL` (optional, default to the local addresses above)
 - `CRON_SECRET`, `RUN_WORKER`, `CLIENT_IP_HEADER` (live site only, leave them out locally)

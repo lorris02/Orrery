@@ -3,10 +3,12 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
 import ChangeList from '../components/ChangeList.jsx'
+import InstallApp from '../components/InstallApp.jsx'
 import Loading from '../components/Loading.jsx'
 import Summary from '../components/Summary.jsx'
 import { formatCount } from '../format.js'
 import { useApi } from '../useApi.js'
+import { useFirstFetch } from '../useFirstFetch.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
 
@@ -42,6 +44,22 @@ function Reconnect() {
   )
 }
 
+function Notices({ stopped, fetching, needsInstall }) {
+  return (
+    <>
+      <div role="status">
+        {fetching && (
+          <p className="notice">
+            We’re pulling your GitHub data. This usually takes a few minutes.
+          </p>
+        )}
+      </div>
+      {stopped && <Reconnect />}
+      {needsInstall && <InstallApp />}
+    </>
+  )
+}
+
 function Header({ data }) {
   return (
     <header className="inbox__header">
@@ -58,7 +76,8 @@ function Header({ data }) {
 
 function Overview() {
   const dashboard = useApi(getDashboard)
-  const { notifications, connection } = useOutletContext()
+  const { notifications, connection, repos, refresh } = useOutletContext()
+  const fetching = useFirstFetch({ connection, dashboard, repos, notifications })
   const [searchParams] = useSearchParams()
   const onPhone = useMediaQuery('(width < 48rem)')
   const [expanded, setExpanded] = useState(false)
@@ -69,6 +88,18 @@ function Overview() {
   usePageTitle('Overview')
 
   if (data && !data.connected) return <ConnectGithub />
+
+  const notices = (
+    <Notices
+      stopped={data?.needs_reconnect}
+      fetching={fetching}
+      needsInstall={
+        connection.data?.app_installed === false && !data?.needs_reconnect && !refresh.running
+      }
+    />
+  )
+  // A new key loads the charts again once the first data is there.
+  const summary = <Summary key={fetching} dashboard={dashboard} />
 
   const detail = item && (
     <ChangeDetail
@@ -86,13 +117,13 @@ function Overview() {
     return (
       <>
         <Header data={data} />
-        {data?.needs_reconnect && <Reconnect />}
+        <div className="inbox__notices">{notices}</div>
         <ChangeList
           notifications={notifications}
           selected={null}
           onExpand={expanded ? undefined : () => setExpanded(true)}
         />
-        <Summary dashboard={dashboard} />
+        {summary}
       </>
     )
   }
@@ -103,11 +134,11 @@ function Overview() {
         <ChangeList notifications={notifications} selected={selected} withSummary />
       </section>
       <section className="inbox__detail" aria-label="Details">
-        {data?.needs_reconnect && <Reconnect />}
+        {notices}
         {waiting ? (
           <Loading what="this change" size="chart" />
         ) : (
-          (detail ?? <Summary dashboard={dashboard} />)
+          (detail ?? summary)
         )}
       </section>
     </div>

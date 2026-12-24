@@ -45,6 +45,12 @@ def save_account_traffic(
                 .values(traffic_saved_on=datetime.now(UTC).date())
             )
             db.commit()
+    db.execute(
+        update(GithubAccount)
+        .where(GithubAccount.id == account_id)
+        .values(traffic_read_at=datetime.now(UTC))
+    )
+    db.commit()
     return True
 
 

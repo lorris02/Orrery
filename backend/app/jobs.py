@@ -11,8 +11,6 @@ logger = logging.getLogger(__name__)
 
 LAST_RUN_KEY = "jobs:last_run"
 LAST_RUN_SECONDS = 3 * 60 * 60
-# Work due later than this is left for the next hourly start.
-WAIT_SECONDS = 15 * 60
 
 
 class RetryingTask(Task):
@@ -32,7 +30,7 @@ def heartbeat() -> None:
 def run_due_work() -> None:
     waits = [work.run_due(), emails.send_waiting()]
     redis_client.set(LAST_RUN_KEY, "1", ex=LAST_RUN_SECONDS)
-    planned = [wait for wait in waits if wait is not None and wait <= WAIT_SECONDS]
+    planned = [wait for wait in waits if wait is not None and wait <= work.WAIT.total_seconds()]
     if planned:
         # Back of the queue, so one long list of work can't hold up everything else.
         queue_due_work(min(planned))

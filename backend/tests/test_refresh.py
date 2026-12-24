@@ -66,13 +66,15 @@ def test_failed_refresh_is_reported(
 
 
 def test_last_and_next_check_are_shown(client: TestClient, db: Session, connected: None) -> None:
-    due_at = datetime.now(UTC) + timedelta(minutes=50)
+    # Due at 40 minutes past, so the start at 17 minutes past the next hour does it.
+    hour = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    due_at = hour + timedelta(hours=2, minutes=40)
     db.execute(update(ScheduledWork).where(ScheduledWork.kind == "check").values(due_at=due_at))
     refresh(client)
 
     body = client.get("/github").json()
     assert datetime.now(UTC) - datetime.fromisoformat(body["checked_at"]) < timedelta(minutes=1)
-    assert datetime.fromisoformat(body["next_check_at"]) == due_at
+    assert datetime.fromisoformat(body["next_check_at"]) == hour + timedelta(hours=3, minutes=17)
 
 
 def test_no_next_check_when_access_is_lost(

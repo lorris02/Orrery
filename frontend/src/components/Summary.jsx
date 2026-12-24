@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useOutletContext, useSearchParams } from 'react-router'
 import { getFollowerHistory } from '../api.js'
 import { formatNumber, toDateText } from '../format.js'
+import { dailyTiming, trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import ChartSection from './ChartSection.jsx'
@@ -19,6 +20,7 @@ function weekChange(change) {
 
 function Summary({ dashboard }) {
   const { data, error, reload } = dashboard
+  const connection = useOutletContext().connection.data
   const followers = useApi(getFollowerHistory)
   const onPhone = useMediaQuery('(width < 40rem)')
   const [params, setParams] = useSearchParams()
@@ -42,7 +44,7 @@ function Summary({ dashboard }) {
             days={onPhone ? data?.traffic.slice(-PHONE_DAYS) : data?.traffic}
             marked={day}
             onSelect={selectDay}
-            emptyText="No traffic saved yet. It’s read once a day, for repos the GitHub App is installed on."
+            emptyText={trafficTiming(connection)}
           />
           {data ? (
             <dl className="figures card">
@@ -67,7 +69,7 @@ function Summary({ dashboard }) {
         days={followers.data?.map((day) => ({ date: day.date, value: day.count }))}
         error={followers.error}
         onRetry={followers.reload}
-        emptyText="The first follower check runs within the hour."
+        emptyText={dailyTiming(connection, 'Followers')}
       />
     </div>
   )

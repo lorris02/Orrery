@@ -1,5 +1,4 @@
 import { lazy, Suspense } from 'react'
-import { formatChartDay } from '../format.js'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 
@@ -31,12 +30,7 @@ function ChartSection({
       {note && <p className="note">{note}</p>}
       {error && !days && <LoadError what={title} onRetry={onRetry} />}
       {!days && !error && <Loading what={title} size="chart" />}
-      {days?.length === 0 && <p className="section__empty">{emptyText}</p>}
-      {days?.length === 1 && (
-        <p className="section__waiting">
-          Tracking started {formatChartDay(Date.parse(days[0].date))}. The chart fills in from here.
-        </p>
-      )}
+      {days?.length < 2 && <p className="section__empty">{emptyText}</p>}
       {days?.length > 1 && (
         <Suspense fallback={<Loading what={title} size="chart" />}>
           <Chart name={name} days={days} marked={marked} onSelect={onSelect} />

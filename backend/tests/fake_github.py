@@ -48,6 +48,7 @@ class FakeGithub:
         self.traffic: dict[str, object] = {}
         self.traffic_status: dict[str, int] = {}
         self.limit_headers: dict[str, str] = {}
+        self.installation: int | None = None
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
@@ -83,6 +84,13 @@ class FakeGithub:
             )
         if self.api_status != 200:
             return httpx2.Response(self.api_status, json={})
+        if path == "/user/installations":
+            # Someone who works in an organization also sees its installations.
+            found = [{"id": 1, "account": {"id": 1}, "suspended_at": None}]
+            if self.installation:
+                mine = {"id": self.installation, "account": {"id": self.user_id}}
+                found.append(mine | {"suspended_at": None})
+            return httpx2.Response(200, json={"installations": found})
         if path == f"/users/{self.login}/repos":
             return self.page(request, self.repos)
         if path == f"/users/{self.login}/followers":

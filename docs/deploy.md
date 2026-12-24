@@ -42,9 +42,10 @@ Create a Redis database in US East and put its `rediss://` address into Render a
 
 Create a GitHub App for the live site:
 - Callback URL: `https://api.orrery.jonathanilori.com/github/callback`
+- Setup URL: `https://api.orrery.jonathanilori.com/github/installed`, with "Redirect on update" on. Without it, a new install is only noticed at the next hourly check.
 - Permissions: the same read-only ones as the development app.
 
-Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. `GITHUB_APP_SLUG` in `render.yaml` is the name in the app's public address, `github.com/apps/<name>`.
 
 ## 5. Resend
 

@@ -99,6 +99,12 @@ class GithubConnectionOut(BaseModel):
     public_repos: int | None = None
     checked_at: datetime | None = None
     next_check_at: datetime | None = None
+    next_traffic_at: datetime | None = None
+    # When the charts with one number a day get their next one.
+    next_day_at: datetime | None = None
+    first_fetch: bool = False
+    # Empty until the first check has asked GitHub.
+    app_installed: bool | None = None
     needs_reconnect: bool = False
     follower_tracking: Literal["hourly", "daily", "count"] = "hourly"
 

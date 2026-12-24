@@ -10,6 +10,7 @@ from app.jobs import queue_due_work
 from app.schemas import GithubConnectionOut
 from app.services import github, repos, work
 from app.services.checks import follower_tracking, last_follower_count
+from app.services.errors import TooManyAttemptsError
 
 router = APIRouter(prefix="/github", tags=["github"])
 
@@ -41,7 +42,11 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
         following=account.following,
         public_repos=account.public_repos,
         checked_at=account.checked_at,
-        next_check_at=work.next_check(db, account),
+        next_check_at=work.next_run(db, account, "check"),
+        next_traffic_at=work.next_run(db, account, "traffic"),
+        next_day_at=work.next_day(account),
+        first_fetch=work.first_fetch_is_running(db, account, followers),
+        app_installed=None if followers is None else account.installation_id is not None,
         needs_reconnect=account.access_lost_at is not None,
         follower_tracking=follower_tracking(followers or 0),
     )
@@ -58,6 +63,23 @@ def connect(user: CurrentUser) -> RedirectResponse:
     return redirect(github.start_connection(user))
 
 
+@router.get("/install")
+def install(user: CurrentUser) -> RedirectResponse:
+    if not settings.github_app_slug:
+        return back_to_settings("failed")
+    return redirect(github.INSTALL_URL.format(settings.github_app_slug))
+
+
+@router.get("/installed")
+def installed(user: OptionalUser, db: DbSession, background: BackgroundTasks) -> RedirectResponse:
+    """GitHub sends people here after an install. A check then finds out what was installed."""
+    if user is None:
+        return redirect(f"{settings.frontend_url}/login")
+    with suppress(repos.NotConnectedError, repos.ImportRunningError, TooManyAttemptsError):
+        repos.request_import(db, user, background)
+    return redirect(f"{settings.frontend_url}/")
+
+
 @router.get("/callback")
 def callback(
     user: OptionalUser,
@@ -66,7 +88,11 @@ def callback(
     state: str = "",
     code: str = "",
     error: str = "",
+    installation_id: str = "",
 ) -> RedirectResponse:
+    if installation_id and not state:
+        # An install that starts on GitHub has no state, so its code can't be trusted.
+        return installed(user, db, background)
     if user is None:
         return redirect(f"{settings.frontend_url}/login")
     if not github.use_state(user, state):

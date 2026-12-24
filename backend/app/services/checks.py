@@ -7,7 +7,15 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import CurrentFollower, FollowerCount, FollowerEvent, GithubAccount, Repo, RepoEvent
+from app.models import (
+    CurrentFollower,
+    FollowerCount,
+    FollowerEvent,
+    GithubAccount,
+    Repo,
+    RepoEvent,
+    ScheduledWork,
+)
 from app.services import github
 from app.services.alerts import send_alerts
 
@@ -43,10 +51,11 @@ def last_follower_count(db: Session, account_id: int) -> int | None:
     )
 
 
-def check_account(db: Session, account_id: int, started_by_user: bool = False) -> None:
+def check_account(db: Session, account_id: int, started_by_user: bool = False) -> bool:
+    """Returns True when a new install of the GitHub App made the traffic due at once."""
     account = db.get(GithubAccount, account_id)
     if account is None:
-        return
+        return False
     token = github.get_access_token(db, account)
     # A user who is waiting may use the allowance that hourly checks leave untouched.
     reserve = 0 if started_by_user else github.CHECK_RESERVE
@@ -63,6 +72,7 @@ def check_account(db: Session, account_id: int, started_by_user: bool = False) -
             missing = _find_missing(_known_followers(db, account), followers)
             left = _confirm_left(client, token, profile.username, missing)
         found = github.list_public_repos(client, token, profile.username, reserve)
+        installation = github.find_installation(client, token, account.github_user_id)
 
         # The lock keeps an import running at the same time from recording the same change twice.
         db.refresh(account, with_for_update=True)
@@ -73,11 +83,29 @@ def check_account(db: Session, account_id: int, started_by_user: bool = False) -
             _save_total(db, account, profile.followers)
         _save_count(db, account, profile.followers)
         new_repos = save_repos(db, account, found)
+        newly_installed = installation not in (None, account.installation_id)
+        account.installation_id = installation
+        if newly_installed:
+            _start_traffic(db, account)
         send_alerts(db, account)
         db.commit()
         # The READMEs come last, so the numbers show up quickly.
         repos = _saved_repos(db, found) if started_by_user else new_repos
         save_readmes(db, client, token, profile.username, repos)
+    return newly_installed
+
+
+def _start_traffic(db: Session, account: GithubAccount) -> None:
+    account.traffic_read_at = None
+    # Without the app these repos were skipped, which also counts as read for that day.
+    db.execute(
+        update(Repo).where(Repo.github_account_id == account.id).values(traffic_saved_on=None)
+    )
+    db.execute(
+        update(ScheduledWork)
+        .where(ScheduledWork.github_account_id == account.id, ScheduledWork.kind == "traffic")
+        .values(due_at=datetime.now(UTC), failures=0)
+    )
 
 
 def _names_are_due(account: GithubAccount, tracking: FollowerTracking) -> bool:

@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.celery_app import HOURLY_MINUTE
 from app.config import settings
 from app.db import SessionLocal
 from app.models import GithubAccount, ScheduledWork
@@ -24,6 +25,8 @@ MAX_RETRIES = 3
 # If the server stops halfway, the work is tried again after this long.
 LEASE = timedelta(minutes=15)
 FIRST_CHECK_AFTER = timedelta(minutes=2)
+# A run waits for work that is due this soon. The rest is left for the next hourly start.
+WAIT = timedelta(minutes=15)
 
 # Each handler returns False when it ran out of time and has more to do.
 Handler = Callable[[Session, int, datetime, float], bool]
@@ -102,12 +105,45 @@ def schedule_account(db: Session, account_id: int) -> None:
     )
 
 
-def next_check(db: Session, account: GithubAccount) -> datetime | None:
+def next_run(db: Session, account: GithubAccount, kind: str) -> datetime | None:
+    due_at = _due_at(db, account, kind)
+    return None if due_at is None else expected_run(due_at, datetime.now(UTC))
+
+
+def next_day(account: GithubAccount) -> datetime | None:
+    """When the first number of the next day is saved. Days are counted in UTC."""
+    if account.access_lost_at is not None:
+        return None
+    now = datetime.now(UTC)
+    return expected_run(_next_time(now, time(tzinfo=UTC)), now)
+
+
+def expected_run(due_at: datetime, now: datetime) -> datetime:
+    earliest = max(due_at - WAIT, now)
+    start = earliest.replace(minute=HOURLY_MINUTE, second=0, microsecond=0)
+    if start < earliest:
+        start += timedelta(hours=1)
+    return max(start, due_at)
+
+
+def first_fetch_is_running(db: Session, account: GithubAccount, followers: int | None) -> bool:
+    if followers is None:
+        kind = "check"
+    elif account.installation_id is not None and account.traffic_read_at is None:
+        kind = "traffic"
+    else:
+        return False
+    due_at = _due_at(db, account, kind)
+    # After too many failures the next try is hours away, and the page must not wait for it.
+    return due_at is not None and abs(due_at - datetime.now(UTC)) <= LEASE
+
+
+def _due_at(db: Session, account: GithubAccount, kind: str) -> datetime | None:
     if account.access_lost_at is not None:
         return None
     return db.scalar(
         select(ScheduledWork.due_at).where(
-            ScheduledWork.github_account_id == account.id, ScheduledWork.kind == "check"
+            ScheduledWork.github_account_id == account.id, ScheduledWork.kind == kind
         )
     )
 

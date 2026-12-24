@@ -1,15 +1,18 @@
 import json
 import logging
 from collections import Counter, defaultdict
+from contextlib import suppress
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import BackgroundTasks
+from kombu.exceptions import OperationalError
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.db import SessionLocal
+from app.jobs import queue_due_work
 from app.models import GithubAccount, Repo, TrafficDaily, User
 from app.ratelimit import allow_attempt
 from app.redis_client import redis_client
@@ -78,12 +81,13 @@ def start_import(user: User, account: GithubAccount, background: BackgroundTasks
 
 def import_repos(account_id: int, status_key: str) -> None:
     succeeded = False
+    traffic_is_due = False
     changes: dict[str, int] = {}
     started = datetime.now(UTC)
     try:
         with SessionLocal() as db:
             try:
-                check_account(db, account_id, started_by_user=True)
+                traffic_is_due = check_account(db, account_id, started_by_user=True)
                 changes = _count_changes_since(db, account_id, started)
             except SQLAlchemyError:
                 # Saving fails this way when the user disconnects GitHub during an import.
@@ -99,6 +103,10 @@ def import_repos(account_id: int, status_key: str) -> None:
             redis_client.delete(status_key)
         else:
             redis_client.set(status_key, "failed", ex=FAILED_SECONDS)
+    if traffic_is_due:
+        with suppress(OperationalError):
+            # If the queue is down, the next hourly start does it.
+            queue_due_work()
 
 
 def _count_changes_since(db: Session, account_id: int, since: datetime) -> dict[str, int]:
