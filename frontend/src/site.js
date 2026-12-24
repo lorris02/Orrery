@@ -1,5 +1,6 @@
 // Hidden while null, until the repo is public.
 export const SOURCE_URL = null
+export const BUG_URL = SOURCE_URL && `${SOURCE_URL}/issues/new`
 export const CONTACT_EMAIL = 'orrery@jonathanilori.com'
 export const GITHUB_URL = 'https://github.com/lorris02'
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/jonathanilori'
@@ -18,8 +19,8 @@ export const FOOTER_GROUPS = [
     title: 'Open source',
     links: [
       { label: 'GitHub repo', href: SOURCE_URL },
-      { label: 'MIT license', href: null },
-      { label: 'Report a bug', href: null },
+      { label: 'MIT license', href: SOURCE_URL && `${SOURCE_URL}/blob/main/LICENSE` },
+      { label: 'Report a bug', href: BUG_URL },
     ],
   },
   {
