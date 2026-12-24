@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ExternalLink from '../components/ExternalLink.jsx'
 import PublicPage from '../components/PublicPage.jsx'
-import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from '../site.js'
+import { BUG_URL, CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from '../site.js'
 import { usePageTitle } from '../usePageTitle.js'
 
 function CopyButton({ text }) {
@@ -55,6 +55,16 @@ function Contact() {
               Write an email
             </a>
           </Way>
+          {BUG_URL && (
+            <Way
+              title="Report a bug"
+              text="Open an issue on GitHub. Everyone can read it, so leave out personal data."
+            >
+              <ExternalLink className="button button--secondary" href={BUG_URL}>
+                Report a bug
+              </ExternalLink>
+            </Way>
+          )}
           <Way title="LinkedIn" text="Send Jonathan Ilori, who makes Orrery, a message.">
             <ExternalLink className="button button--secondary" href={LINKEDIN_URL}>
               Open LinkedIn
