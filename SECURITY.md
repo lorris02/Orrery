@@ -1,22 +1,23 @@
-# Security
+# Found a security problem?
 
-## Report a problem
+Please don't open an issue for it, because everyone can read those. Email me at **orrery@jonathanilori.com** and tell me:
 
-Please don't open a public issue for a security problem. Email **orrery@jonathanilori.com** instead, with:
-
-- what you found, and where
-- the steps to see it happen
+- what you found and where
+- how to make it happen again
 - what someone could do with it
 
-Test only with your own account, and don't read, change, or delete anyone else's data. Orrery is a one-person project, so there is no paid reward, but every report is read.
+Only test with your own account. If you run into someone else's data, stop there and tell me. Don't copy it, change it or delete it.
 
-## What is covered
+I can't pay for reports, it's a small project. But I read every one.
 
-The code in this repo, https://orrery.jonathanilori.com, and its API. Only the latest version gets fixes.
+This covers the code in this repo, https://orrery.jonathanilori.com and its API. Fixes go into the latest version only.
 
-## How Orrery protects data
+## What Orrery does with your data
 
-- Passwords are hashed with Argon2, and new ones are checked against known data breaches.
-- GitHub tokens are encrypted, and the GitHub App can only read.
-- Backups are encrypted before they leave the runner and are deleted after 14 days.
-- Every change is scanned for secrets, risky code, and packages with known problems.
+Your password is hashed with Argon2, so nobody can read it, and that includes me. When you pick a new one, Orrery checks that it hasn't leaked somewhere before.
+
+Your GitHub token is encrypted, and it only lets Orrery read. It can't change anything on your GitHub.
+
+The database is backed up every night. Each backup is encrypted before it's uploaded and gets deleted after 14 days.
+
+Every push is scanned for leaked secrets, risky code and packages with known problems.
