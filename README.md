@@ -4,6 +4,17 @@ GitHub doesn't tell you when someone follows or unfollows you, or stars or unsta
 
 Open source under the [MIT license](LICENSE). Live at https://orrery.jonathanilori.com. The design docs are in [docs/](docs/README.md).
 
+![The overview: a chart of views per day, with the days GitHub has deleted in orange](docs/images/overview.png)
+
+- **Traffic that stays:** views and clones of every repo, past GitHub's 14 days.
+- **Who came and went:** new and lost followers and stars, plus fork counts, checked every hour.
+- **Alerts your way:** in the app, by email, or as a weekly summary.
+- **Read-only:** the GitHub App can't change anything in your account.
+
+![The repo list in the dark theme, with a small views chart for each repo](docs/images/repos-dark.png)
+
+Found a bug or want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
+
 ## Setup
 
 You need Docker, Python 3.11, and Node 24. The commands below are for Windows PowerShell. On macOS or Linux, activate the venv with `source venv/bin/activate`.
