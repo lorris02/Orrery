@@ -17,9 +17,9 @@ React ──API calls──> FastAPI                          GitHub
 - **Hourly check:** the schedule starts all due work → the worker calls the GitHub API, compares followers, stars and forks with the saved ones, writes `follower_events` and `repo_events`, checks `notification_settings`, writes `notifications`, and saves emails in `emails`. Daily traffic and the weekly email work the same way on their own schedules.
 - **Email:** the worker sends what is waiting in `emails` over SMTP, codes first.
 - **Dashboard:** React → FastAPI → PostgreSQL → Recharts draws the data.
-- **Not built yet:** webhooks for instant star and fork alerts (task 17). Until then they arrive with the hourly check.
+- **Not built yet:** webhooks for instant star and fork alerts. Until then they arrive with the hourly check.
 
-## Deployment (task 22)
+## Deployment
 Everything runs on free plans. `render.yaml` describes both Render services.
 - **React:** Render static site on `orrery.` of the owned domain.
 - **API:** Render free web service on `api.orrery.`. The Celery worker runs in a thread inside it (`RUN_WORKER=true`). It sleeps after 15 minutes without requests, so UptimeRobot calls `/health` every 5 minutes to keep it awake.

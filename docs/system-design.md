@@ -103,7 +103,7 @@ Daily traffic adds 3 requests per repo.
 | Needs | The GitHub App installed on the repo, an API that is awake | Only a connected account |
 | If the API is down | **Lost.** GitHub waits 10 seconds and doesn't retry. | Caught at the next check |
 
-**Decision: use both.** Webhooks (task 17) add speed and names. Hourly checks stay as the safety net and correct the totals. To avoid counting a star twice, a webhook saves the event and the repo's new total together, so the next check sees no difference. GitHub's delivery id is stored so a repeated delivery is ignored.
+**Decision: use both.** Webhooks add speed and names. Hourly checks stay as the safety net and correct the totals. To avoid counting a star twice, a webhook saves the event and the repo's new total together, so the next check sees no difference. GitHub's delivery id is stored so a repeated delivery is ignored.
 
 A repo that gets 1,000 stars in an hour sends 1,000 webhooks. That is fine if each one only checks the signature and saves a row, with alerts grouped later.
 
@@ -130,7 +130,7 @@ A repo that gets 1,000 stars in an hour sends 1,000 webhooks. That is fine if ea
 | **Digest** | The daily email lists every change, largest first, up to 20 lines and a link to the rest. No changes, no email. On the weekly email's day, the two are combined. |
 | **Quiet hours** | No alert emails from 22:00 to 08:00 in the user's time zone, which the browser provides. In-app notifications make no sound, so they aren't held. Codes are always sent. |
 | **Unsubscribe** | One click from every alert email, without logging in. |
-| **Mark all as read** | One button in the sidebar. |
+| **Mark all as read** | One button on the Overview. Not built yet. |
 
 **Changed default:** new users get in-app notifications every hour and one email a day. Today they can get an email every hour.
 
@@ -233,7 +233,7 @@ Without these, the app can fail in its first week.
 10. Nightly encrypted backup
 11. Uptime monitor and the "did it run" check
 
-**Status, 21 December 2026:** 1 to 10 are built (tasks 23 to 28). The R2 bucket and the uptime monitor (11) were set up with the deployment on 24 December. Measured again at Render's size:
+**Status, 21 December 2026:** 1 to 10 are built. The R2 bucket and the uptime monitor (11) were set up with the deployment on 24 December. Measured again at Render's size:
 
 | What | Before | Now |
 | --- | --- | --- |
@@ -257,7 +257,7 @@ The first limit to reach is now email: 80 a day for everything except codes, so 
 
 ### C. When needed
 
-19. Webhooks (task 17)
+19. Webhooks
 20. Paid plans, in this order:
 
 | When | Upgrade | Cost a month |

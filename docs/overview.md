@@ -1,6 +1,6 @@
 # Overview
 
-**What:** A mini app that tracks GitHub followers, stars and traffic and feeds it back to the user.
+**What:** An app that tracks GitHub followers, stars and traffic and feeds it back to the user.
 
 **Problem:** GitHub doesn't send notifications for new followers or stars, or when someone unfollows or unstars. It also deletes repo traffic data after 14 days and doesn't keep any follower history.
 
