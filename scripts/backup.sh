@@ -11,6 +11,23 @@ for name in BACKUP_DATABASE_URL BACKUP_PASSPHRASE R2_ACCOUNT_ID R2_BUCKET AWS_AC
   [ -n "${!name:-}" ] || fail "$name is not set"
 done
 
+# Names the cause in fixed words, so the address never reaches the logs.
+copy_error() {
+  case "$(cat "$work_dir/error.txt")" in
+    *"server version mismatch"*) echo "the database runs a newer Postgres than this script" ;;
+    *"password authentication failed"*) echo "the database refused the user or password" ;;
+    *"could not translate host name"*) echo "the server in the database address was not found" ;;
+    *"permission denied"*) echo "the database user is not the owner" ;;
+    *) echo "the database could not be copied" ;;
+  esac
+}
+
+case "$BACKUP_DATABASE_URL" in
+  *"***"*) fail "the password in BACKUP_DATABASE_URL is hidden behind stars" ;;
+  postgresql://*:*@* | postgres://*:*@*) ;;
+  *) fail "BACKUP_DATABASE_URL is not a full postgresql:// address" ;;
+esac
+
 work_dir="$(mktemp -d)"
 trap 'rm -rf "$work_dir"' EXIT
 file="$(date -u +%Y-%m-%dT%H%M%SZ).dump.gpg"
@@ -19,7 +36,7 @@ file="$(date -u +%Y-%m-%dT%H%M%SZ).dump.gpg"
 docker pull -q postgres:17 >/dev/null 2>&1 || true
 docker run --rm -e BACKUP_DATABASE_URL postgres:17 \
   sh -c 'pg_dump --format=custom --no-owner --no-privileges "$BACKUP_DATABASE_URL"' \
-  2>/dev/null >"$work_dir/copy.dump" || fail "the database could not be copied"
+  2>"$work_dir/error.txt" >"$work_dir/copy.dump" || fail "$(copy_error)"
 
 docker run --rm -i postgres:17 pg_restore --list <"$work_dir/copy.dump" 2>/dev/null |
   grep -q "TABLE DATA public users" || fail "the copy has no users table"
