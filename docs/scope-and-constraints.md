@@ -6,8 +6,11 @@ Email and password sign-up with confirmation; connect and disconnect GitHub; rep
 ## Planned for v1.1
 Google login, login with an email code, 2FA, and instant star and fork alerts through webhooks.
 
+## Planned after v1.1
+A feed where developers post what they are working on and tag a repo; sharing repo activity to the feed; chat between users. These need their own requirements first, including blocking, reporting and moderation.
+
 ## Out of scope (later)
-The feed, gits, regits and quotes; profile view counter badge; comments on code lines; mobile app.
+Reposts and quotes in the feed; profile view counter badge; comments on code lines; mobile app.
 
 ## Constraints
 - C1: Built by one developer in 4 to 8 weeks.

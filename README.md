@@ -25,10 +25,15 @@ For traffic, you have to install the GitHub App on your repos. The first time, y
 
 ## Coming next
 
-- Star and fork alerts within seconds, so you don't wait for the hourly check
-- Log in with Google
-- Log in without a password. You type your email, get a code, and you're in
-- Two-factor authentication
+Right now Orrery is about your own repos. Next I want it to be a place where developers can see what everyone else is building.
+
+- **A feed for developers.** Post what you're working on right now and tag the repo, so people can go straight to the code.
+- **Share your repo activity.** Got a jump in stars or just pushed something big? Put it on the feed.
+- **Chat.** Saw a project you like? Message the person building it.
+
+None of this is built yet. If you have an idea for it, [tell me](https://github.com/lorris02/orrery/issues/new).
+
+Smaller things are coming too, like star alerts within seconds and logging in with Google.
 
 ## What it's made with
 
