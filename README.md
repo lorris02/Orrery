@@ -15,6 +15,8 @@ Open source under the [MIT license](LICENSE). Live at https://orrery.jonathanilo
 
 Found a bug or want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
 
+Designed and directed by [Jonathan Ilori](https://github.com/lorris02), with Claude Code as the AI coding agent.
+
 ## Setup
 
 You need Docker, Python 3.11, and Node 24. The commands below are for Windows PowerShell. On macOS or Linux, activate the venv with `source venv/bin/activate`.
