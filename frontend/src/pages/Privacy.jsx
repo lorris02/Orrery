@@ -9,7 +9,7 @@ const COMPANIES = [
   ['Neon', 'Stores the database'],
   ['Upstash', 'Stores short-lived counters, such as failed logins'],
   ['Resend', 'Sends the emails'],
-  ['Cloudflare', 'Stores the encrypted backups'],
+  ['Cloudflare', 'Stores the encrypted backups and forwards emails sent to the contact address'],
   ['GitHub', 'Provides your GitHub data and shows the avatars'],
 ]
 
@@ -41,7 +41,7 @@ function Privacy() {
     <PublicPage>
       <article className="legal">
         <h1 className="page__title">Privacy</h1>
-        <p className="note">Last changed December 21, 2026</p>
+        <p className="note">Last changed December 24, 2026</p>
         <p>
           Orrery is run by Jonathan Ilori. This page says what is stored about you, why, and
           how to delete it. Your data isn’t sold or used for ads.

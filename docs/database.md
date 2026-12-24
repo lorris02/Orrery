@@ -24,7 +24,7 @@
 
 ## Jobs and email
 - `scheduled_work`: github_account_id, kind (check, traffic, digest, weekly), due_at, failures; one row per account and kind
-- `emails`: user_id, kind (code, alert, weekly, notice), subject, body (encrypted, emptied once sent), covers_from, state (waiting, sent, failed), attempts, next_try_at, created_at, sent_at
+- `emails`: user_id, kind (code, alert, weekly, notice), to_address (empty for the user's own address), subject, body (encrypted, emptied once sent), covers_from, state (waiting, sent, failed), attempts, next_try_at, created_at, sent_at
 
 ## Deleted by itself
 Notifications after 90 days, sent and failed emails after 30, used and expired codes after 7, sessions when they expire. Traffic, follower, star and fork history is kept.
