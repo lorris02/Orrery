@@ -1,6 +1,6 @@
-// Hidden while null, until the repo is public and the address exists.
+// Hidden while null, until the repo is public.
 export const SOURCE_URL = null
-export const CONTACT_EMAIL = null
+export const CONTACT_EMAIL = 'orrery@jonathanilori.com'
 
 // A link without an address is hidden, and so is a group without links.
 export const FOOTER_GROUPS = [
