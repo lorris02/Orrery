@@ -13,7 +13,6 @@ import Commands from './Commands.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
 import MainNav from './MainNav.jsx'
-import SlowNotice from './SlowNotice.jsx'
 import TimeAgo from './TimeAgo.jsx'
 
 function AppLayout() {
@@ -58,7 +57,6 @@ function AppLayout() {
       </div>
       <div className="app__content">
         <main className="app__main" id="main" tabIndex={-1}>
-          <SlowNotice waiting={!notifications.data && !notifications.error} />
           <ErrorBoundary key={page}>
             <Outlet context={{ notifications, connection, user, repos, refresh, changeAppearance }} />
           </ErrorBoundary>

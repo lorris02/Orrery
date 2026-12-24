@@ -35,7 +35,7 @@ export function useNotifications() {
       if (read) showUndo('Marked as read', () => markRead(id, false))
     } catch {
       const state = read ? 'read' : 'unread'
-      showToast(`Not marked as ${state}. The server didn’t respond.`, () => markRead(id, read))
+      showToast(`Not marked as ${state}. Please try again.`, () => markRead(id, read))
     }
   }
 

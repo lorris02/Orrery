@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { errorFor } from '../errorFor.js'
-import { SERVER_ERROR } from '../useApi.js'
+import { GENERAL_ERROR } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 import BusyButton from './BusyButton.jsx'
-import SlowNotice from './SlowNotice.jsx'
 
 function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, footer, children }) {
   const [error, setError] = useState('')
@@ -19,12 +18,10 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
       if (response.ok) {
         onSuccess()
       } else {
-        setError(
-          await errorFor(response, errorText, 'Something went wrong. Try again.'),
-        )
+        setError(await errorFor(response, errorText, GENERAL_ERROR))
       }
     } catch {
-      setError(SERVER_ERROR)
+      setError(GENERAL_ERROR)
     } finally {
       setSending(false)
     }
@@ -45,7 +42,6 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
           {submitLabel}
         </BusyButton>
       </form>
-      <SlowNotice waiting={sending} />
       <div className="auth-form__footer">{footer}</div>
     </div>
   )

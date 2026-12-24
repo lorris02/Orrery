@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getHealth, getJobsHealth } from '../api.js'
 import PublicPage from '../components/PublicPage.jsx'
-import SlowNotice from '../components/SlowNotice.jsx'
 import { usePageTitle } from '../usePageTitle.js'
 
 const PARTS = [
@@ -39,7 +38,6 @@ function Status() {
     <PublicPage>
       <div className="legal">
         <h1 className="page__title">Status</h1>
-        <SlowNotice waiting={!states.server} />
         <div role="status">
           <dl className="legal__list">
             {PARTS.map(({ key, name, use }) => {
