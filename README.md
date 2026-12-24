@@ -1,33 +1,42 @@
 # Orrery
 
-GitHub deletes your repo traffic after 14 days, and it doesn't tell you when someone unfollows you or takes back a star. Orrery saves the traffic and tells you about the rest.
+GitHub gets rid of your traffic after 14 days, and it never sends a notification when you get a new follower or a new star on one of your repos. Orrery is built and designed to solve that, with more features coming soon.
 
-It's live at https://orrery.jonathanilori.com.
+Try it here: https://orrery.jonathanilori.com
 
 ![Overview page with a chart of daily views. Days GitHub has already deleted are orange, days it still has are green.](docs/images/overview.png)
 
-Orange bars are days GitHub has already deleted. Green ones are still on GitHub.
+See the orange bars? GitHub already deleted those days. The green ones are still on GitHub.
 
-## What it does
+## What you get
 
-- Saves views and clones for each repo every day and keeps them.
-- Checks followers and stars every hour and shows who came and who left. For forks it only tracks the number.
-- Shows changes in the app. It can also email them, right away or once a day, and send a weekly summary.
-- Only reads from GitHub. It can't change your repos or your account.
+- Your views and clones, saved every day for every repo. They don't disappear after two weeks.
+- A check every hour for followers and stars. You see who followed or starred, and who left too.
+- Alerts in the app, and by email if you want them. Pick right away or once a day, and there's a weekly summary.
+- Fork counts. Just the number for now, not who forked.
 
-Traffic only works for repos where you install the GitHub App, and it starts with the 14 days GitHub still has. Older days are already gone.
+Orrery only reads from GitHub, so it can't touch your repos or your account.
+
+For traffic, you have to install the GitHub App on your repos. The first time, you get the last 14 days, because that's all GitHub still has. After that it keeps adding up.
 
 ![Repos page in the dark theme, with stars, forks and a small views chart for each repo.](docs/images/repos-dark.png)
 
-The screenshots use made-up data.
+(The repos and numbers in these screenshots are made up.)
 
-## Built with
+## Coming next
 
-The API is Python with FastAPI, PostgreSQL and SQLAlchemy. Celery and Redis run the hourly and daily checks. The website is React with Vite, and the charts use Recharts. The [docs](docs/README.md) cover the database, the endpoints and why it's built this way.
+- Star and fork alerts within seconds, so you don't wait for the hourly check
+- Log in with Google
+- Log in without a password. You type your email, get a code, and you're in
+- Two-factor authentication
+
+## What it's made with
+
+Python and FastAPI for the API, PostgreSQL for the data, and React for the website. Celery and Redis run the checks in the background. If you want to know how it all fits together, it's in the [docs](docs/README.md).
 
 ## Run it yourself
 
-You need Docker, Python 3.11, Node 24 and a GitHub App of your own. The commands are for Windows PowerShell. On macOS or Linux, use `cp` to copy the file and `source venv/bin/activate` to start the venv.
+You need Docker, Python 3.11, Node 24 and your own GitHub App. I'm on Windows, so the commands are for PowerShell. On macOS or Linux, use `cp` to copy the file and `source venv/bin/activate` to start the venv.
 
 1. [Create a GitHub App](https://github.com/settings/apps/new) with these settings:
 
@@ -62,14 +71,14 @@ You need Docker, Python 3.11, Node 24 and a GitHub App of your own. The commands
    uvicorn app.main:app --reload --port 8001
    ```
 
-5. Start the worker and the scheduler, each in its own terminal in `backend/` with the venv on. Emails and checks don't run without them.
+5. Start the worker and the scheduler, each in its own terminal in `backend/` with the venv on. If you skip this, no emails go out and no checks run.
 
    ```powershell
    celery -A app.celery_app worker --pool=solo --loglevel=info
    celery -A app.celery_app beat --loglevel=info
    ```
 
-   Only Windows needs `--pool=solo`. Restart both after you change backend code, because they don't reload.
+   Only Windows needs `--pool=solo`. These two don't reload by themselves, so restart them when you change backend code.
 
 6. In `frontend/`, start the website:
 
@@ -78,7 +87,7 @@ You need Docker, Python 3.11, Node 24 and a GitHub App of your own. The commands
    npm run dev
    ```
 
-Open http://localhost:5173 and sign up. The code to confirm your email shows up in Mailpit at http://localhost:8025, so nothing gets sent for real.
+Now open http://localhost:5173 and sign up. Your code won't be in your real inbox. It's in Mailpit, at http://localhost:8025.
 
 ### Ports
 
@@ -114,16 +123,18 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 You can leave out the `SMTP_` keys, because email goes to Mailpit by default. `MIGRATION_DATABASE_URL`, `CRON_SECRET`, `RUN_WORKER` and `CLIENT_IP_HEADER` are for a live site. See the [deploy guide](docs/deploy.md) and [render.yaml](render.yaml).
 
-On Windows, use `127.0.0.1` in the database and Redis addresses. With `localhost`, Windows tries IPv6 first and every new connection takes about 2 seconds longer.
+On Windows, use `127.0.0.1` in the database and Redis addresses. `localhost` works too, but Windows tries IPv6 first and every new connection takes about 2 seconds longer.
 
 ### Tests
 
 In `backend/`, run `pytest`, `ruff check .` and `mypy`. In `frontend/`, run `npm run lint`. The backend tests need the Docker services running.
 
-## Contributing
+## Want to help?
 
-Found a bug? [Open an issue](https://github.com/lorris02/orrery/issues/new). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change. For a security problem, follow [SECURITY.md](SECURITY.md) and don't open an issue.
+Found something broken? [Tell me about it](https://github.com/lorris02/orrery/issues/new). If you want to fix it yourself, start with [CONTRIBUTING.md](CONTRIBUTING.md). If it's a security problem, please don't open an issue. Email me instead, the address is in [SECURITY.md](SECURITY.md).
 
 ## Credits
 
-Designed and directed by [Jonathan Ilori](https://github.com/lorris02), with Claude Code as the AI coding agent. The code is under the [MIT license](LICENSE).
+Orrery was built with Claude as an AI team member.
+
+It's under the [MIT license](LICENSE), so you can use the code in your own projects.

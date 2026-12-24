@@ -1,6 +1,6 @@
 # Docs — Orrery
 
-Each file covers one part of the design. Setup steps are in the [README](../README.md#setup).
+Each file covers one part of the design. Setup steps are in the [README](../README.md#run-it-yourself).
 
 | File | What's in it |
 | --- | --- |
