@@ -7,6 +7,7 @@ import AuthLayout from './components/AuthLayout.jsx'
 import DangerZone from './components/DangerZone.jsx'
 import GithubSettings from './components/GithubSettings.jsx'
 import Changelog from './pages/Changelog.jsx'
+import Contact from './pages/Contact.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
@@ -64,6 +65,7 @@ function App() {
       <Route path="/changelog" element={<Changelog />} />
       <Route path="/status" element={<Status />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/contact" element={<Contact />} />
       <Route path="/terms" element={<Terms />} />
       {!hasSession && <Route path="*" element={<NotFound />} />}
     </Routes>

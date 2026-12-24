@@ -49,8 +49,10 @@ a:hover {
 }
 
 .page {
+  width: 100%;
   max-width: var(--page);
   padding: 1.5rem 0.75rem 3rem;
+  margin-inline: auto;
 }
 
 .page__header {

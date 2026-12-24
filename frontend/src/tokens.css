@@ -54,7 +54,7 @@
 
   scrollbar-gutter: stable;
   color-scheme: light;
-  scroll-padding-block: calc(var(--topbar) + 1rem) 5rem;
+  scroll-padding-block: calc(var(--topbar) + 1rem) 1rem;
 }
 
 [data-accent='blue'] {

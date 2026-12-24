@@ -12,7 +12,7 @@ import AvatarMenu from './AvatarMenu.jsx'
 import Commands from './Commands.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
-import MainNav from './MainNav.jsx'
+import SideMenu from './SideMenu.jsx'
 import TimeAgo from './TimeAgo.jsx'
 
 function AppLayout() {
@@ -40,6 +40,7 @@ function AppLayout() {
         Skip to content
       </a>
       <header className="topbar sticky-header" ref={header}>
+        <SideMenu unread={unread} />
         <Link className="topbar__brand" to="/">
           Orrery
         </Link>
@@ -52,9 +53,6 @@ function AppLayout() {
         <Commands repos={repos.data?.repos ?? []} />
         <AvatarMenu connection={connection.data} user={user.data} />
       </header>
-      <div className="sidebar">
-        <MainNav block="sidebar__nav" unread={unread} />
-      </div>
       <div className="app__content">
         <main className="app__main" id="main" tabIndex={-1}>
           <ErrorBoundary key={page}>
@@ -63,7 +61,6 @@ function AppLayout() {
         </main>
         <Footer onAppearance={changeAppearance} />
       </div>
-      <MainNav block="bottom-nav" unread={unread} />
     </div>
   )
 }
