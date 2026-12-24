@@ -1,3 +1,4 @@
+import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from time import monotonic
@@ -7,6 +8,8 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.visitors import visitor_address
+
+logger = logging.getLogger(__name__)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 DOCS_PATHS = {"/docs", "/redoc"}
@@ -57,10 +60,23 @@ def _refuse(request: Request) -> Response | None:
     return None
 
 
+async def _answer(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    try:
+        return await call_next(request)
+    except Exception:
+        # Left alone, a crash skips the CORS header and looks like a lost connection to the site.
+        logger.exception("A request crashed")
+        return JSONResponse(
+            {"detail": "Something went wrong"}, status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
 async def protect(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    response = _refuse(request) or await call_next(request)
+    response = _refuse(request) or await _answer(request, call_next)
     response.headers.update(HEADERS)
     if request.url.path not in DOCS_PATHS:
         response.headers["Content-Security-Policy"] = CONTENT_POLICY

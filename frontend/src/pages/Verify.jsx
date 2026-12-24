@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { resendCode, verifyEmail } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
 import Field from '../components/Field.jsx'
+import { GENERAL_ERROR } from '../useApi.js'
 
 const ERROR_TEXT = {
   400: 'That code is wrong or has expired.',
@@ -29,9 +30,9 @@ function Verify() {
     setResending(true)
     try {
       const response = await resendCode(email)
-      setNotice(RESEND_TEXT[response.status] ?? 'Something went wrong. Try again.')
+      setNotice(RESEND_TEXT[response.status] ?? GENERAL_ERROR)
     } catch {
-      setNotice('Can’t reach the server. Try again.')
+      setNotice(GENERAL_ERROR)
     } finally {
       setResending(false)
     }

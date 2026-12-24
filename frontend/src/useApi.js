@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-export const SERVER_ERROR = 'Can’t reach the server. Try again.'
+export const GENERAL_ERROR = 'Something went wrong. Please try again.'
 
 export function useApi(load) {
   const [data, setData] = useState(null)

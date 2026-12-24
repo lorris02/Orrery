@@ -48,7 +48,7 @@ function AlertSettings() {
       showToast('Saved')
     } catch {
       setChanges((current) => ({ ...current, [name]: previous }))
-      showToast('Not saved. The server didn’t respond.', () => save(name, value))
+      showToast('Not saved. Please try again.', () => save(name, value))
     }
   }
 

@@ -41,9 +41,9 @@ export function useRefresh({ connection, repos, notifications }) {
       const response = await startRefresh()
       if (response.ok) return
       const text = START_ERROR[response.status]
-      showToast(text ?? 'Not refreshed. The server had a problem.', text ? null : start)
+      showToast(text ?? 'Not refreshed. Please try again.', text ? null : start)
     } catch {
-      showToast('Not refreshed. The server didn’t respond.', start)
+      showToast('Not refreshed. Please try again.', start)
     }
     setFailed(true)
     setStarted(false)

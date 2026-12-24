@@ -221,7 +221,7 @@ function Landing() {
   usePageTitle()
 
   useEffect(() => {
-    // Finds a login this browser has no note of, and wakes the server for the next page.
+    // Finds a login this browser has no note of.
     getCurrentUser()
       .then((response) => {
         if (response.ok) setSession(true)

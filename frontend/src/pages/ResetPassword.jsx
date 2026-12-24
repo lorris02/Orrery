@@ -8,7 +8,6 @@ const ERROR_TEXT = {
   400: 'That code is wrong or has expired.',
   422: 'Enter a valid email, the 6-digit code, and a password of 12 to 128 characters.',
   429: 'Too many attempts. Try again in 15 minutes.',
-  503: 'The server is busy. Try again in a moment.',
 }
 
 function ResetPassword() {

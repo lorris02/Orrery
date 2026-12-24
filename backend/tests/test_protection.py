@@ -94,6 +94,23 @@ def test_the_site_can_read_a_refusal(
     assert refused.headers["access-control-allow-origin"] == settings.frontend_url
 
 
+def test_the_site_can_read_a_crash(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def crash(*args: object) -> None:
+        raise RuntimeError("fake crash")
+
+    monkeypatch.setattr("app.services.sessions.find_user", crash)
+    client.cookies.set("access_token", "fake")
+
+    crashed = client.get("/auth/me", headers={"Origin": settings.frontend_url})
+
+    assert crashed.status_code == 500
+    assert crashed.headers["access-control-allow-origin"] == settings.frontend_url
+    assert "fake crash" not in crashed.text
+    assert "fake crash" in caplog.text
+
+
 def test_database_errors_do_not_show_values(db: Session, email: str) -> None:
     with pytest.raises(DBAPIError) as caught, db.begin_nested():
         db.execute(text("SELECT missing_column FROM users WHERE email = :email"), {"email": email})

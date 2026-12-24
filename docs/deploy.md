@@ -31,7 +31,7 @@ Secrets go only into the service's own settings, Render's environment, or GitHub
 1. Create a project in US East (`aws-us-east-1`), close to Render's Virginia region.
 2. Copy the owner's address into Render as `MIGRATION_DATABASE_URL`. Only `alembic upgrade head` uses it, during the build.
 3. Deploy once, so the tables exist.
-4. In Neon's SQL editor, run `scripts/app_role.sql` with a long random password in place of the placeholder. This creates `tracker_app`, which can read and write rows but can't change tables.
+4. In Neon's SQL editor, run `scripts/app_role.sql` with a long random password in place of the placeholder. Use only letters and digits: a character such as `@` breaks the database address. This creates `tracker_app`, which can read and write rows but can't change tables.
 5. Put the `tracker_app` address into Render as `DATABASE_URL`, using Neon's pooled host (the one with `-pooler`).
 
 ## 3. Upstash

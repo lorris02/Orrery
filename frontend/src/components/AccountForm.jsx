@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { errorFor } from '../errorFor.js'
-import { SERVER_ERROR } from '../useApi.js'
+import { GENERAL_ERROR } from '../useApi.js'
 import BusyButton from './BusyButton.jsx'
 
 const COMMON_ERRORS = {
   403: 'Wrong password.',
   429: 'Too many attempts. Try again in 15 minutes.',
-  503: 'The server is busy. Try again in a moment.',
 }
 
 function AccountForm({
@@ -29,9 +28,9 @@ function AccountForm({
     try {
       const response = await onSubmit()
       if (response.ok || response.status === 401) onSuccess(response)
-      else setError(await errorFor(response, { ...COMMON_ERRORS, ...errorText }, SERVER_ERROR))
+      else setError(await errorFor(response, { ...COMMON_ERRORS, ...errorText }, GENERAL_ERROR))
     } catch {
-      setError(SERVER_ERROR)
+      setError(GENERAL_ERROR)
     } finally {
       setSending(false)
     }

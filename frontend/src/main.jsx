@@ -15,9 +15,12 @@ import './footer.css'
 import './popover.css'
 import './dialog.css'
 import './motion.css'
+import { warmUp } from './api.js'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Toast from './components/Toast.jsx'
+
+warmUp()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
