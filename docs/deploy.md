@@ -9,7 +9,8 @@ How the live site is set up, in the order it was done. Everything runs on free p
 | Database | Neon, US East | |
 | Job queue and limits | Upstash Redis, US East | |
 | Email | Resend, from `mail.orrery.jonathanilori.com` | |
-| Hourly start | GitHub Actions, "Scheduled jobs" | |
+| Support email | Cloudflare Email Routing | orrery@jonathanilori.com |
+| Hourly start | cron-job.org, with GitHub Actions "Scheduled jobs" as a second starter | |
 | Nightly backup | GitHub Actions to Cloudflare R2 | |
 | Uptime | UptimeRobot | |
 
@@ -20,11 +21,6 @@ Secrets go only into the service's own settings, Render's environment, or GitHub
 1. Create a new workspace for Orrery. Each workspace has its own 750 free hours a month, enough to keep one API awake all month.
 2. In it, create a Blueprint from this repo. `render.yaml` creates the API and the website.
 3. Render generates `JWT_SECRET`, `ENCRYPTION_KEY`, and `CRON_SECRET`. Save `ENCRYPTION_KEY` in a password manager: without it, a restored database can't read any GitHub token.
-
-**If Render doesn't allow a second free workspace,** the API goes into the existing workspace and sleeps after 15 quiet minutes:
-- The hourly start still wakes it, and the jobs run in the 15 minutes after.
-- The first visit after a quiet spell takes about a minute.
-- Leave out the 5-minute monitor in step 9. It would keep the API awake and use up hours the other services share.
 
 ## 2. Neon
 
@@ -51,6 +47,9 @@ Put its client ID and a new client secret into Render as `GITHUB_CLIENT_ID` and 
 
 1. Add the domain `mail.orrery.jonathanilori.com` in North Virginia and create the DNS records Resend shows. Turn off click and open tracking: the privacy page promises no tracking.
 2. Create an API key that can only send, and put it into Render as `SMTP_PASSWORD`.
+3. Add a DMARC record: `TXT` on `_dmarc.mail.orrery` with `v=DMARC1; p=none;`.
+
+Resend only sends. Mail to `orrery@jonathanilori.com` is forwarded by Cloudflare: turn on Email Routing for `jonathanilori.com`, let it add its DNS records, and add a rule for the address. The address can't be on `orrery.jonathanilori.com`, because that name is a CNAME to the website. It is shown on the site through `CONTACT_EMAIL` in `frontend/src/site.js`.
 
 ## 6. DNS
 
@@ -60,8 +59,12 @@ Point `orrery` and `api.orrery` at the Render services with CNAME records, as Re
 
 ## 7. Hourly start
 
-1. In the GitHub repo, set the variable `API_URL` to `https://api.orrery.jonathanilori.com` and the secret `CRON_SECRET` to Render's generated value.
-2. Turn the workflow on and run it once:
+GitHub skipped every scheduled run in the first hours, so cron-job.org is the main starter.
+
+1. In cron-job.org, create a job for `https://api.orrery.jonathanilori.com/jobs/run`: every hour at minute 17, method `POST`, header `X-Cron-Secret` with Render's generated `CRON_SECRET`. Turn on the email for failed runs. A test run answers 202.
+2. Keep minute 17. The update times shown in the app are worked out from it (`HOURLY_MINUTE` in `backend/app/celery_app.py`).
+3. As a second starter, in the GitHub repo, set the variable `API_URL` to `https://api.orrery.jonathanilori.com` and the secret `CRON_SECRET` to the same value.
+4. Turn the workflow on and run it once:
 
    ```powershell
    gh workflow enable "Scheduled jobs"
@@ -73,7 +76,7 @@ Point `orrery` and `api.orrery` at the Render services with CNAME records, as Re
 1. In Cloudflare R2, create a private bucket with a rule that deletes objects after 14 days.
 2. Create an R2 API token that can only read and write that one bucket.
 3. In GitHub, set the secrets `BACKUP_DATABASE_URL` (the Neon owner's address), `BACKUP_PASSPHRASE` (long and random, also saved in a password manager), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`, and the variable `R2_BUCKET`.
-4. Turn the workflow on, run it once, and restore that copy locally with `scripts/restore.sh` to prove it works:
+4. Turn the workflow on, run it once, and restore that copy locally with `scripts/restore.sh` to prove it works. The scripts use the `postgres:18` image, which must not be older than Neon's Postgres:
 
    ```powershell
    gh workflow enable "Nightly backup"

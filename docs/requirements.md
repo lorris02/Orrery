@@ -1,5 +1,7 @@
 # Requirements
 
+Not built yet, planned for v1.1: FR2 (Google login), FR4 (login codes), FR5 (two-factor) and FR11 (webhooks). Until FR11, star and fork alerts come with the hourly check.
+
 ## Functional
 
 **Account**

@@ -1,5 +1,7 @@
 # API endpoints
 
+The four marked "not built yet" are planned for v1.1.
+
 | Method | Path | Purpose | Req |
 | --- | --- | --- | --- |
 | GET | /health | Health check | — |
@@ -9,9 +11,9 @@
 | POST | /auth/login | Password login, blocked after 5 failures | NFR9 |
 | POST | /auth/logout | Log out | FR6 |
 | GET | /auth/me | Current user | — |
-| POST | /auth/login-code | Email a login code | FR4 |
-| POST | /auth/google | Google login | FR2 |
-| POST | /auth/2fa/enable | Turn on 2FA | FR5 |
+| POST | /auth/login-code | Email a login code (not built yet) | FR4 |
+| POST | /auth/google | Google login (not built yet) | FR2 |
+| POST | /auth/2fa/enable | Turn on 2FA (not built yet) | FR5 |
 | POST | /auth/password-reset | Email a reset code | FR6 |
 | POST | /auth/password-reset/confirm | Set a new password with the code | FR6 |
 | GET | /github | Connected GitHub account and its profile, if any | FR7, FR21 |
@@ -20,7 +22,7 @@
 | GET | /github/install | Redirect to the install page of the GitHub App | FR17 |
 | GET | /github/installed | GitHub returns the user here after an install, which starts a check | FR17 |
 | DELETE | /github | Disconnect and delete GitHub data | FR8 |
-| POST | /webhooks/github | Receives GitHub webhooks, checks the signature | FR11 |
+| POST | /webhooks/github | Receives GitHub webhooks, checks the signature (not built yet) | FR11 |
 | GET | /repos | List the user's repos | FR9, FR10 |
 | GET | /repos/{id} | One repo with its README | FR10 |
 | POST | /repos/import | Refresh: run the hourly check now and read every README | FR9 |

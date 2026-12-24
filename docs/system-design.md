@@ -2,7 +2,7 @@
 
 How Orrery behaves as it grows, where it breaks first, and what to change.
 
-**Status:** approved on 21 December 2026. Section 10 shows what is built before launch and what comes after.
+**Status:** approved on 21 December 2026. Section 10 shows what is built before launch and what comes after. The app went live on 24 December 2026. "Today" in this document means before those changes.
 
 **Where the numbers come from**
 - **Measured:** the API ran in a container with Render's free size (512 MB, 0.1 CPU), with a database holding 100 made-up users, 14 repos each and one year of history. The databases ran on the same machine, so live requests will be a little slower.
@@ -11,7 +11,7 @@ How Orrery behaves as it grows, where it breaks first, and what to change.
 
 ## 1. Summary
 
-As built today, the app suits **about 30 to 50 users**. With the changes in section 10 marked "before launch", it should reach **about 150 to 250 users**, still for $0.
+Before the changes, the app suited **about 30 to 50 users**. With the changes in section 10 marked "before launch", it should reach **about 150 to 250 users**, still for $0.
 
 What breaks first today:
 
@@ -52,7 +52,7 @@ The API sleeps after 15 minutes without a request. This has two costs:
 | Neon storage | 1 GB | 2.3 MB per user per year. Referrers are 63% of it. | About 430 users for a year |
 | Render traffic | 5 GB a month | About 230 KB for a first visit | About 20,000 first visits |
 | Resend | 100 emails a day | Up to 24 alert emails per user per day | 4 busy users, or 100 weekly emails on a Monday |
-| GitHub Actions | No limit, because the repo will be public | One run an hour and one backup a night | Doesn't grow with users |
+| GitHub Actions | 2,000 minutes a month while the repo is private, no limit once it is public | One run an hour and one backup a night | Doesn't grow with users |
 
 ## 3. GitHub API
 
@@ -162,7 +162,7 @@ A repo that gets 1,000 stars in an hour sends 1,000 webhooks. That is fine if ea
 | API answers | No caching rules | `private, no-store`. This is personal data, and Render's free API has no edge cache anyway. |
 | Moving between pages | Everything is loaded again | Keep answers in memory for 5 minutes |
 | Notification refresh | Every minute | Every 15 minutes and when the user returns to the tab. The data only changes hourly. This also lets Neon sleep. |
-| Slow first visit | A minute of "Loading…" | Keep the API awake with a free uptime monitor (section 8), and show "Waking up the server" after 5 seconds |
+| Slow first visit | A minute of "Loading…" | Keep the API awake with a free uptime monitor (section 8), and retry quietly for up to 90 seconds before showing a short, general error |
 | Password checks | Any number at once, 64 MB each | At most 2 at once, with 19 MB each, the minimum in OWASP's guidance. Old passwords keep working and are updated at the next login. |
 
 ## 7. Database
@@ -185,7 +185,7 @@ This brings storage to under 1 MB per user per year, so 1 GB lasts about 1,000 u
 
 ### Backups
 - **Today:** Neon's free plan can go back 6 hours. A mistake noticed the next day can't be undone.
-- **Proposed:** a nightly GitHub Actions job makes a copy, encrypts it, and uploads it to a private Cloudflare R2 bucket. We restore one copy before launch to prove it works. Copies are not stored as GitHub artifacts, because the repo is public.
+- **Built:** a nightly GitHub Actions job makes a copy, encrypts it, and uploads it to a private Cloudflare R2 bucket. A live copy was restored on 24 December 2026. Copies are not stored as GitHub artifacts, because the repo will be public.
 - **Kept for 14 days.** The bucket deletes older copies by itself, usually within a day of that.
 - **Deleted accounts:** the live database forgets them at once, but they stay in the encrypted copies until those expire, so for about 14 days. The delete form says so. If a copy is ever restored, accounts deleted after it was made must be deleted again.
 - The encryption key for GitHub tokens must also be saved in a password manager. Without it, a restored database can't read them and every user has to reconnect.
@@ -202,7 +202,7 @@ This brings storage to under 1 MB per user per year, so 1 GB lasts about 1,000 u
 
 Render keeps logs for 7 days.
 
-**A useful side effect:** checking every 5 minutes keeps the API awake. A month has at most 744 hours and Render allows 750, so one API fits. It removes the slow first visit, lets jobs run at any time, and makes webhooks possible. Two other free APIs already run in the owner's Render workspace, so the tracker gets **its own workspace**. Render's docs say each workspace has its own 750 hours and that one person can have up to five free ones. (Its pricing table says 1, so this is confirmed when the workspace is created. If it isn't possible, there is no uptime monitor and the API sleeps.)
+**A useful side effect:** checking every 5 minutes keeps the API awake. A month has at most 744 hours and Render allows 750, so one API fits. It removes the slow first visit, lets jobs run at any time, and makes webhooks possible. Two other free APIs already run in the owner's Render workspace, so the tracker gets **its own workspace**. Each workspace has its own 750 hours.
 
 ## 9. When something is down
 
@@ -210,11 +210,11 @@ Render keeps logs for 7 days.
 | --- | --- | --- |
 | **GitHub** | Checks retry 3 times, then wait for the next hour. Saved data still shows. No false unfollows, because everything is read before anything is saved. | Same, plus a "Last updated 3 hours ago" notice on every page |
 | **A user's GitHub access** | Fails silently forever | Stop checking, show "Reconnect GitHub", and send one email |
-| **Database** | Every page says it can't reach the server | Answer 503 quickly with a clear message, and try again by itself |
+| **Database** | Every page fails | The page retries quietly, then shows a short, general error |
 | **Redis** | Login stops, because attempt limits live there. Jobs stop. | Login continues with a stricter limit in memory. Emails wait in the outbox. |
 | **Resend** | Emails lost after 70 seconds | They wait in the outbox |
 | **API restarts** | Waiting jobs survive | Same |
-| **GitHub Actions** | Checks are late. A missed weekly email is never sent. | The app remembers what is due, so the next run catches up |
+| **The hourly timer** | Checks are late. A missed weekly email is never sent. | The app remembers what is due, so the next run catches up. cron-job.org starts the checks, with GitHub Actions as a second starter. |
 
 ## 10. Changes, in order
 
@@ -233,7 +233,7 @@ Without these, the app can fail in its first week.
 10. Nightly encrypted backup
 11. Uptime monitor and the "did it run" check
 
-**Status, 21 December 2026:** 1 to 10 are built (tasks 23 to 28). The uptime monitor and the R2 bucket are set up with the deployment. Measured again at Render's size:
+**Status, 21 December 2026:** 1 to 10 are built (tasks 23 to 28). The R2 bucket and the uptime monitor (11) were set up with the deployment on 24 December. Measured again at Render's size:
 
 | What | Before | Now |
 | --- | --- | --- |
