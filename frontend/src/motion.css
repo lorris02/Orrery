@@ -57,7 +57,7 @@
     animation: pop var(--slow);
   }
 
-  /* Only the content fades. A fading root would swallow clicks on the sidebar. */
+  /* Only the content fades. A fading root would swallow clicks on the menu. */
   :root {
     view-transition-name: none;
   }

@@ -344,6 +344,7 @@
 
 .legal {
   max-width: 44rem;
+  margin-inline: auto;
   font-size: 1rem;
 }
 
@@ -380,6 +381,44 @@
 
 .legal__row dd {
   margin: 0;
+}
+
+.legal .contact {
+  padding: 0;
+  margin: 1.5rem 0;
+  list-style: none;
+}
+
+.legal .contact__way {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.contact__about {
+  flex: 1 1 18rem;
+}
+
+.contact__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.contact__text {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .status__use {

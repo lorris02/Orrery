@@ -84,7 +84,7 @@ function Footer({ onAppearance = setAppearance, compact = false }) {
           </div>
         )}
         <div className="footer__end">
-          <p className="footer__small">© {new Date().getFullYear()} Lorris</p>
+          <p className="footer__small">© {new Date().getFullYear()} Orrery</p>
           {!compact && <p className="footer__small">Version {__APP_VERSION__}</p>}
           {compact && LEGAL_LINKS.map((link) => <FooterLink key={link.label} {...link} />)}
           <ThemeMenu onChange={onAppearance} />

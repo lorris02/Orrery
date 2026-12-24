@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import ExternalLink from '../components/ExternalLink.jsx'
 import PublicPage from '../components/PublicPage.jsx'
-import { CONTACT_EMAIL } from '../site.js'
 import { usePageTitle } from '../usePageTitle.js'
 
 const COMPANIES = [
@@ -108,12 +107,9 @@ function Privacy() {
             </ExternalLink>
             .
           </li>
-          {CONTACT_EMAIL && (
-            <li>
-              To get a copy of your data or ask a question, write to{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-            </li>
-          )}
+          <li>
+            To get a copy of your data or ask a question, <Link to="/contact">contact Orrery</Link>.
+          </li>
         </ul>
         <p>If this page changes in a way that matters to you, you get an email first.</p>
       </article>
