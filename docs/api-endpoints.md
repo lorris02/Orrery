@@ -17,6 +17,8 @@
 | GET | /github | Connected GitHub account and its profile, if any | FR7, FR21 |
 | GET | /github/connect | Redirect to GitHub OAuth | FR7 |
 | GET | /github/callback | GitHub returns the user here | FR7 |
+| GET | /github/install | Redirect to the install page of the GitHub App | FR17 |
+| GET | /github/installed | GitHub returns the user here after an install, which starts a check | FR17 |
 | DELETE | /github | Disconnect and delete GitHub data | FR8 |
 | POST | /webhooks/github | Receives GitHub webhooks, checks the signature | FR11 |
 | GET | /repos | List the user's repos | FR9, FR10 |

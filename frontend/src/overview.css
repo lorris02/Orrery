@@ -2,6 +2,10 @@
   padding: 1.25rem 1rem 0.5rem;
 }
 
+.inbox__notices {
+  padding: 0 0.75rem;
+}
+
 .inbox__header .page__title,
 .inbox__header .note {
   margin: 0;

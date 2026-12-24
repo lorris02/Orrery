@@ -1,5 +1,6 @@
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS
+const ROUND_MS = 5 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
 
 const clockFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
@@ -65,12 +66,14 @@ export function formatUpdated(value) {
   return formatDate(value)
 }
 
-export function formatNextCheck(value) {
-  if (!value) return ''
-  const hour = Math.round(Date.parse(value) / HOUR_MS) * HOUR_MS
-  if (hour <= Date.now()) return 'Next check within the hour.'
-  return `Next check around ${formatTime(hour)}.`
+export function formatAround(value) {
+  const time = Math.round(Date.parse(value) / ROUND_MS) * ROUND_MS
+  if (time <= Date.now()) return 'within the hour'
+  const isToday = new Date(time).toDateString() === new Date().toDateString()
+  return `around ${formatTime(time)}${isToday ? '' : ' tomorrow'}`
 }
+
+export const formatNextCheck = (value) => (value ? `Next check ${formatAround(value)}.` : '')
 
 export function formatAgo(value) {
   const passed = Math.max(0, Date.now() - Date.parse(value))

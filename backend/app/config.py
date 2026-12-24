@@ -24,6 +24,8 @@ class Settings(BaseSettings):
 
     github_client_id: str = Field(min_length=1)
     github_client_secret: SecretStr = Field(min_length=1)
+    # The name in the address of the app's public page on GitHub.
+    github_app_slug: str = ""
 
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { GitFork, Star } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { getRepo, getRepoTraffic, getStarHistory } from '../api.js'
 import ChartSection from '../components/ChartSection.jsx'
 import ExternalLink from '../components/ExternalLink.jsx'
@@ -12,6 +12,7 @@ import Referrers from '../components/Referrers.jsx'
 import TrafficSection from '../components/TrafficSection.jsx'
 import Wall from '../components/Wall.jsx'
 import { daysAgo, formatChartDay, formatCount } from '../format.js'
+import { dailyTiming, trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 
@@ -41,6 +42,7 @@ function RangeSelect({ value, onChange }) {
 }
 
 function RepoHistory({ id }) {
+  const connection = useOutletContext().connection.data
   const [range, setRange] = useState(90)
   const loadStars = useCallback(() => getStarHistory(id), [id])
   const loadTraffic = useCallback(() => getRepoTraffic(id, daysAgo(LONGEST_RANGE - 1)), [id])
@@ -76,7 +78,7 @@ function RepoHistory({ id }) {
         marked={day}
         error={traffic.error}
         onRetry={traffic.reload}
-        emptyText="No traffic saved for these days. It’s read once a day, for repos the GitHub App is installed on."
+        emptyText={trafficTiming(connection)}
         controls={<RangeSelect value={range} onChange={showRange} />}
       />
       <div className="columns">
@@ -88,6 +90,7 @@ function RepoHistory({ id }) {
           days={stars.data?.map((day) => ({ date: day.date, value: day.count }))}
           error={stars.error}
           onRetry={stars.reload}
+          emptyText={dailyTiming(connection, 'Stars')}
         />
         <Referrers items={traffic.data?.referrers} />
       </div>

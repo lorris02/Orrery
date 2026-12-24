@@ -74,7 +74,10 @@ class GithubAccount(Base):
     access_token: Mapped[str] = mapped_column(Text)
     refresh_token: Mapped[str | None] = mapped_column(Text)
     token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Empty while the GitHub App isn't installed on this account.
     installation_id: Mapped[int | None] = mapped_column(BigInteger)
+    # When traffic was last read for every repo. Empty again after a new install.
+    traffic_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     access_lost_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Empty until the follower names are read for the first time.
     followers_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

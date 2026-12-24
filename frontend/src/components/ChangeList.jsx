@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { ChartColumn } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { formatDay, formatTime } from '../format.js'
 import { hasModifier, isInOverlay, isTyping } from '../keys.js'
+import { changesTiming } from '../timing.js'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import LoadError from './LoadError.jsx'
@@ -71,6 +72,7 @@ const FIRST_SHOWN = 5
 
 function ChangeList({ notifications, selected, withSummary, onExpand }) {
   const { data, error, reload, markRead, canShowMore, showMore } = notifications
+  const { connection } = useOutletContext()
   const list = useRef(null)
   const current = data?.notifications.find((item) => item.id === selected)
   const items = data?.notifications ?? []
@@ -96,10 +98,7 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
       {error && !data && <LoadError what="Your changes" onRetry={reload} />}
       {!data && !error && <Loading what="your changes" size="changes" />}
       {data?.notifications.length === 0 && (
-        <p className="changes__empty">
-          Nothing has changed yet. New followers, stars, and forks show up here after the next hourly
-          check.
-        </p>
+        <p className="changes__empty">{changesTiming(connection.data)}</p>
       )}
       {groupByDay(shown).map(([day, items]) => (
         <section key={day}>
