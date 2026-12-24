@@ -1,62 +1,84 @@
 # Orrery
 
-GitHub doesn't tell you when someone follows or unfollows you, or stars or unstars a repo, and it deletes repo traffic after 14 days. Orrery checks every hour, keeps that history, and sends you the changes by email or in the app.
+GitHub deletes your repo traffic after 14 days, and it doesn't tell you when someone unfollows you or takes back a star. Orrery saves the traffic and tells you about the rest.
 
-Open source under the [MIT license](LICENSE). Live at https://orrery.jonathanilori.com. The design docs are in [docs/](docs/README.md).
+It's live at https://orrery.jonathanilori.com.
 
-![The overview: a chart of views per day, with the days GitHub has deleted in orange](docs/images/overview.png)
+![Overview page with a chart of daily views. Days GitHub has already deleted are orange, days it still has are green.](docs/images/overview.png)
 
-- **Traffic that stays:** views and clones of every repo, past GitHub's 14 days.
-- **Who came and went:** new and lost followers and stars, plus fork counts, checked every hour.
-- **Alerts your way:** in the app, by email, or as a weekly summary.
-- **Read-only:** the GitHub App can't change anything in your account.
+Orange bars are days GitHub has already deleted. Green ones are still on GitHub.
 
-![The repo list in the dark theme, with a small views chart for each repo](docs/images/repos-dark.png)
+## What it does
 
-Found a bug or want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
+- Saves views and clones for each repo every day and keeps them.
+- Checks followers and stars every hour and shows who came and who left. For forks it only tracks the number.
+- Shows changes in the app. It can also email them, right away or once a day, and send a weekly summary.
+- Only reads from GitHub. It can't change your repos or your account.
 
-Designed and directed by [Jonathan Ilori](https://github.com/lorris02), with Claude Code as the AI coding agent.
+Traffic only works for repos where you install the GitHub App, and it starts with the 14 days GitHub still has. Older days are already gone.
 
-## Setup
+![Repos page in the dark theme, with stars, forks and a small views chart for each repo.](docs/images/repos-dark.png)
 
-You need Docker, Python 3.11, and Node 24. The commands below are for Windows PowerShell. On macOS or Linux, activate the venv with `source venv/bin/activate`.
+The screenshots use made-up data.
 
-1. Start Postgres, Redis, and Mailpit:
+## Built with
+
+The API is Python with FastAPI, PostgreSQL and SQLAlchemy. Celery and Redis run the hourly and daily checks. The website is React with Vite, and the charts use Recharts. The [docs](docs/README.md) cover the database, the endpoints and why it's built this way.
+
+## Run it yourself
+
+You need Docker, Python 3.11, Node 24 and a GitHub App of your own. The commands are for Windows PowerShell. On macOS or Linux, use `cp` to copy the file and `source venv/bin/activate` to start the venv.
+
+1. [Create a GitHub App](https://github.com/settings/apps/new) with these settings:
+
+   - Callback URL: `http://localhost:8001/github/callback`
+   - Setup URL: `http://localhost:8001/github/installed`, with "Redirect on update" on
+   - Webhook: off
+   - Repository permissions: Administration, read-only. GitHub needs it to show traffic.
+
+   Then create a client secret and keep the page open for step 3.
+
+2. Start Postgres, Redis and Mailpit:
 
    ```powershell
    docker compose up -d
    ```
 
-2. Set up the API, from `backend/`:
+3. In `backend/`, install the packages and make your `.env`:
 
    ```powershell
    python -m venv venv
    venv\Scripts\activate
    pip install -r requirements-dev.txt
    Copy-Item .env.example .env
+   ```
+
+   Fill in `.env` using the [table below](#environment-keys).
+
+4. Create the tables and start the API:
+
+   ```powershell
    alembic upgrade head
    uvicorn app.main:app --reload --port 8001
    ```
 
-   Fill in `.env` before the first run (see [Environment keys](#environment-keys)).
-
-3. Start the job worker and the scheduler, each in its own terminal from `backend/` with the venv active. Emails and the hourly checks need both:
+5. Start the worker and the scheduler, each in its own terminal in `backend/` with the venv on. Emails and checks don't run without them.
 
    ```powershell
    celery -A app.celery_app worker --pool=solo --loglevel=info
    celery -A app.celery_app beat --loglevel=info
    ```
 
-   `--pool=solo` is only needed on Windows. Neither reloads code: after you change or pull backend code, stop both with `Ctrl+C` and start them again.
+   Only Windows needs `--pool=solo`. Restart both after you change backend code, because they don't reload.
 
-4. Start the website, from `frontend/`:
+6. In `frontend/`, start the website:
 
    ```powershell
    npm install
    npm run dev
    ```
 
-Then open http://localhost:5173. Emails sent in development land in Mailpit at http://localhost:8025, and the API docs are at http://localhost:8001/docs.
+Open http://localhost:5173 and sign up. The code to confirm your email shows up in Mailpit at http://localhost:8025, so nothing gets sent for real.
 
 ### Ports
 
@@ -73,24 +95,35 @@ The ports avoid the defaults, so they don't clash with a Postgres or Redis alrea
 
 ### Environment keys
 
-`backend/.env` (placeholders are in `backend/.env.example`):
+These go in `backend/.env`:
 
-- `DATABASE_URL`, `REDIS_URL`
-- `MIGRATION_DATABASE_URL` (optional): the database owner's address, used only by `alembic`. Leave it out locally, where `DATABASE_URL` already has every right.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`
-- `JWT_SECRET`, `COOKIE_SECURE`
-- `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, from your GitHub App
-- `GITHUB_APP_SLUG` (optional), the name in your GitHub App's address, `github.com/apps/<name>`. The install button needs it.
-- `ENCRYPTION_KEY`, a Fernet key for stored GitHub tokens
-- `FRONTEND_URL`, `API_URL` (optional, default to the local addresses above)
-- `CRON_SECRET`, `RUN_WORKER`, `CLIENT_IP_HEADER` (live site only, leave them out locally)
+| Key | What to put |
+| --- | --- |
+| `DATABASE_URL` | `postgresql+psycopg://tracker:tracker@127.0.0.1:5434/github_tracker` |
+| `REDIS_URL` | `redis://127.0.0.1:6380/0` |
+| `JWT_SECRET` | Any random text of at least 32 characters |
+| `ENCRYPTION_KEY` | A Fernet key, which encrypts the saved GitHub tokens. The command below makes one. |
+| `COOKIE_SECURE` | `false` on your computer, `true` on a live site |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From your GitHub App |
+| `GITHUB_APP_SLUG` | The last part of your app's address, `github.com/apps/<name>`. The install button needs it. |
+| `API_DOCS` | `true` if you want the API docs at http://localhost:8001/docs |
 
-`frontend/.env`: `VITE_API_URL` (optional, defaults to http://localhost:8001).
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
 
-On Windows, use `127.0.0.1` instead of `localhost` in `.env`. Windows tries IPv6 first for `localhost`, which adds about 2 seconds to every new connection.
+You can leave out the `SMTP_` keys, because email goes to Mailpit by default. `MIGRATION_DATABASE_URL`, `CRON_SECRET`, `RUN_WORKER` and `CLIENT_IP_HEADER` are for a live site. See the [deploy guide](docs/deploy.md) and [render.yaml](render.yaml).
 
-Docker Postgres uses the user `tracker`, password `tracker`, and database `github_tracker` by default, reachable only from your computer. To change them, set `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` in a root `.env` before the first `docker compose up`, and match `DATABASE_URL`.
+On Windows, use `127.0.0.1` in the database and Redis addresses. With `localhost`, Windows tries IPv6 first and every new connection takes about 2 seconds longer.
 
-### Checks
+### Tests
 
-From `backend/`: `pytest`, `ruff check`, `mypy`. From `frontend/`: `npm run lint`.
+In `backend/`, run `pytest`, `ruff check .` and `mypy`. In `frontend/`, run `npm run lint`. The backend tests need the Docker services running.
+
+## Contributing
+
+Found a bug? [Open an issue](https://github.com/lorris02/orrery/issues/new). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change. For a security problem, follow [SECURITY.md](SECURITY.md) and don't open an issue.
+
+## Credits
+
+Designed and directed by [Jonathan Ilori](https://github.com/lorris02), with Claude Code as the AI coding agent. The code is under the [MIT license](LICENSE).
