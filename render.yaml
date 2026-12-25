@@ -75,6 +75,33 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      - path: /login
+        name: X-Robots-Tag
+        value: noindex
+      - path: /verify
+        name: X-Robots-Tag
+        value: noindex
+      - path: /forgot-password
+        name: X-Robots-Tag
+        value: noindex
+      - path: /reset-password
+        name: X-Robots-Tag
+        value: noindex
+      - path: /profile
+        name: X-Robots-Tag
+        value: noindex
+      - path: /repos
+        name: X-Robots-Tag
+        value: noindex
+      - path: /repos/*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /settings
+        name: X-Robots-Tag
+        value: noindex
+      - path: /settings/*
+        name: X-Robots-Tag
+        value: noindex
     routes:
       - type: rewrite
         source: /*
