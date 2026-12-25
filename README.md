@@ -11,7 +11,7 @@ See the orange bars? GitHub already deleted those days. The green ones are still
 ## What you get
 
 - Your views and clones, saved every day for every repo. They don't disappear after two weeks.
-- A check every hour for followers and stars. You see who followed or starred, and who left too.
+- A check every hour for followers and stars. You see who followed you and who left. For stars you see how many came or went, because GitHub doesn't give Orrery the names.
 - Alerts in the app, and by email if you want them. Pick right away or once a day, and there's a weekly summary.
 - Fork counts. Just the number for now, not who forked.
 
