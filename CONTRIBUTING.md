@@ -6,7 +6,7 @@ If you found a security problem, don't open an issue. Follow [SECURITY.md](SECUR
 
 ## Just reporting a bug
 
-[Open an issue](https://github.com/lorris02/orrery/issues/new) and tell me what you did, what happened and what you thought would happen. A screenshot helps a lot. Issues are public, so leave out your email and anything private.
+[Open an issue](https://github.com/lorriscdz/orrery/issues/new) and tell me what you did, what happened and what you thought would happen. A screenshot helps a lot. Issues are public, so leave out your email and anything private.
 
 ## Changing the code
 
