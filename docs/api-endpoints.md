@@ -33,6 +33,8 @@ The four marked "not built yet" are planned for v1.1.
 | GET | /dashboard/summary | Totals for the dashboard | US1 |
 | GET | /dashboard/traffic/{day} | Views and clones of each repo on one day | FR17 |
 | GET | /notifications | Notifications, newest first | FR13 |
+| POST | /notifications/read-all | Mark everything as read; returns the time used | FR13 |
+| POST | /notifications/unread-all | Undo that, with the returned time | FR13 |
 | PATCH | /notifications/{id} | Mark as read, or as unread with `read: false` | FR13 |
 | GET | /settings/notifications | Alert settings | FR14, FR19 |
 | PATCH | /settings/notifications | Change alert settings | FR14, FR19 |

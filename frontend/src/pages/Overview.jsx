@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
@@ -60,10 +60,25 @@ function Notices({ stopped, fetching, needsInstall }) {
   )
 }
 
-function Header({ data }) {
+function Header({ data, notifications }) {
+  const title = useRef(null)
+
+  function markAll() {
+    // The button goes away once everything is read, so the focus needs a new place.
+    title.current.focus()
+    notifications.markAllRead()
+  }
+
   return (
     <header className="inbox__header">
-      <h1 className="page__title">Overview</h1>
+      <h1 className="page__title inbox__title" ref={title} tabIndex={-1}>
+        Overview
+      </h1>
+      {notifications.data?.unread_count > 0 && (
+        <button className="link-button inbox__mark-all" type="button" onClick={markAll}>
+          Mark all as read
+        </button>
+      )}
       {data && (
         <p className="note">
           {data.followers !== null && `${formatCount(data.followers, 'follower')}, `}
@@ -116,7 +131,7 @@ function Overview() {
     if (detail) return detail
     return (
       <>
-        <Header data={data} />
+        <Header data={data} notifications={notifications} />
         <div className="inbox__notices">{notices}</div>
         <ChangeList
           notifications={notifications}
@@ -130,7 +145,7 @@ function Overview() {
   return (
     <div className="inbox">
       <section className="inbox__list" aria-label="Changes">
-        <Header data={data} />
+        <Header data={data} notifications={notifications} />
         <ChangeList notifications={notifications} selected={selected} withSummary />
       </section>
       <section className="inbox__detail" aria-label="Details">

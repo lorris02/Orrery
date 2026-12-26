@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { getNotifications, markNotification } from './api.js'
+import { getNotifications, markAllNotifications, markNotification, undoMarkAll } from './api.js'
 import { showToast, showUndo } from './toast.js'
 import { useApi } from './useApi.js'
 
@@ -39,11 +39,34 @@ export function useNotifications() {
     }
   }
 
+  async function undoAll(marked) {
+    try {
+      const response = await undoMarkAll(marked)
+      if (!response.ok) throw new Error('Not saved')
+      reload()
+    } catch {
+      showToast('Not marked as unread. Please try again.', () => undoAll(marked))
+    }
+  }
+
+  async function markAllRead() {
+    try {
+      const response = await markAllNotifications()
+      if (!response.ok) throw new Error('Not saved')
+      const marked = await response.json()
+      reload()
+      showUndo('Marked all as read', () => undoAll(marked))
+    } catch {
+      showToast('Not marked as read. Please try again.', markAllRead)
+    }
+  }
+
   return {
     data,
     error,
     reload,
     markRead,
+    markAllRead,
     canShowMore: Boolean(data?.has_more) && limit < MAX_SHOWN,
     showMore: () => setLimit((current) => current + PAGE_SIZE),
   }

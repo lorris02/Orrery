@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import FollowerEvent, GithubAccount, Notification, User
@@ -37,6 +37,27 @@ def mark_read(db: Session, user: User, notification_id: int, read: bool) -> Noti
         notification.read_at = datetime.now(UTC) if read else None
         db.commit()
     return notification
+
+
+def mark_all_read(db: Session, user: User) -> datetime:
+    """The returned time is shared by everything marked here, so undo can find it again."""
+    now = datetime.now(UTC)
+    db.execute(
+        update(Notification)
+        .where(Notification.user_id == user.id, Notification.read_at.is_(None))
+        .values(read_at=now)
+    )
+    db.commit()
+    return now
+
+
+def undo_mark_all_read(db: Session, user: User, read_at: datetime) -> None:
+    db.execute(
+        update(Notification)
+        .where(Notification.user_id == user.id, Notification.read_at == read_at)
+        .values(read_at=None)
+    )
+    db.commit()
 
 
 def with_avatars(db: Session, user: User, found: Sequence[Notification]) -> list[NotificationOut]:

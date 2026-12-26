@@ -61,6 +61,8 @@ export const startRefresh = () => request('/repos/import', 'POST')
 export const getRefresh = () => send('/repos/import')
 export const disconnectGithub = () => request('/github', 'DELETE')
 export const getNotifications = (limit) => request(`/notifications?limit=${limit}`)
+export const markAllNotifications = () => request('/notifications/read-all', 'POST')
+export const undoMarkAll = (marked) => request('/notifications/unread-all', 'POST', marked)
 export const markNotification = (id, read) => request(`/notifications/${id}`, 'PATCH', { read })
 export const getAlertSettings = () => request('/settings/notifications')
 export const updateAlertSettings = (changes) =>
