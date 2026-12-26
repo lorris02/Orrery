@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import GithubAccount, Notification, Repo
@@ -113,6 +113,70 @@ def test_mark_as_unread_again(client: TestClient, new_follow: None) -> None:
     assert client.patch(address, json={"seen": False}).status_code == 422
 
 
+def add_follows(db: Session, user_id: int, count: int) -> None:
+    now = datetime.now(UTC)
+    db.add_all(
+        Notification(
+            user_id=user_id,
+            type="follow",
+            data={"logins": [f"person{number}"], "amount": 1},
+            created_at=now - timedelta(minutes=number),
+        )
+        for number in range(count)
+    )
+    db.commit()
+
+
+def test_mark_all_as_read_covers_more_than_one_page(
+    client: TestClient, db: Session, account: GithubAccount
+) -> None:
+    add_follows(db, account.user_id, 25)
+
+    response = client.post("/notifications/read-all")
+
+    assert response.status_code == 200
+    body = client.get("/notifications", params={"limit": 50}).json()
+    assert body["unread_count"] == 0
+    assert {item["read_at"] for item in body["notifications"]} == {response.json()["read_at"]}
+
+
+def test_undo_only_brings_back_what_was_marked(
+    client: TestClient, db: Session, account: GithubAccount
+) -> None:
+    add_follows(db, account.user_id, 3)
+    first = client.get("/notifications").json()["notifications"][0]["id"]
+    client.patch(f"/notifications/{first}")
+    marked = client.post("/notifications/read-all").json()
+
+    assert client.post("/notifications/unread-all", json=marked).status_code == 204
+    body = client.get("/notifications").json()
+    assert body["unread_count"] == 2
+    assert [item["id"] for item in body["notifications"] if item["read_at"]] == [first]
+
+
+def test_undo_needs_a_time_with_a_zone(client: TestClient, logged_in: str) -> None:
+    address = "/notifications/unread-all"
+    assert client.post(address, json={}).status_code == 422
+    assert client.post(address, json={"read_at": "2026-12-26T10:00:00"}).status_code == 422
+
+
+def test_mark_all_leaves_other_users_alone(
+    client: TestClient, db: Session, outbox: Outbox, new_follow: None
+) -> None:
+    other = f"{uuid4().hex}@example.com"
+    verify(client, other, sign_up(client, outbox, other))
+    log_in(client, other)
+
+    client.post("/notifications/read-all")
+    assert db.scalars(select(Notification.read_at)).all() == [None]
+
+    read_at = datetime.now(UTC)
+    db.execute(update(Notification).values(read_at=read_at))
+    db.commit()
+    client.post("/notifications/unread-all", json={"read_at": read_at.isoformat()})
+    assert db.scalars(select(Notification.read_at)).all() == [read_at]
+
+
 def test_other_users_notifications_are_hidden(
     client: TestClient, outbox: Outbox, new_follow: None
 ) -> None:
@@ -128,6 +192,8 @@ def test_other_users_notifications_are_hidden(
 def test_login_is_required(client: TestClient) -> None:
     assert client.get("/notifications").status_code == 401
     assert client.patch("/notifications/1").status_code == 401
+    assert client.post("/notifications/read-all").status_code == 401
+    assert client.post("/notifications/unread-all").status_code == 401
 
 
 def test_disconnecting_deletes_notifications(

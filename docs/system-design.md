@@ -115,7 +115,6 @@ A repo that gets 1,000 stars in an hour sends 1,000 webhooks. That is fine if ea
 - Each new follower is a separate notification. 500 new followers in an hour make 500 notifications and one email with 500 lines.
 - A busy repo can send an email every hour, up to 24 a day.
 - Someone who unfollows and follows again causes two alerts each time.
-- There is no "mark all as read".
 
 ### Proposed rules
 
@@ -130,7 +129,7 @@ A repo that gets 1,000 stars in an hour sends 1,000 webhooks. That is fine if ea
 | **Digest** | The daily email lists every change, largest first, up to 20 lines and a link to the rest. No changes, no email. On the weekly email's day, the two are combined. |
 | **Quiet hours** | No alert emails from 22:00 to 08:00 in the user's time zone, which the browser provides. In-app notifications make no sound, so they aren't held. Codes are always sent. |
 | **Unsubscribe** | One click from every alert email, without logging in. |
-| **Mark all as read** | One button on the Overview. Not built yet. |
+| **Mark all as read** | One button on the Overview, with undo. Built. |
 
 **Changed default:** new users get in-app notifications every hour and one email a day. Today they can get an email every hour.
 
@@ -248,7 +247,7 @@ The first limit to reach is now email: 80 a day for everything except codes, so 
 ### B. Soon after launch
 
 12. Quiet hours and time zones
-13. One-click unsubscribe, and "mark all as read"
+13. One-click unsubscribe
 14. Deleting old data
 15. Sentry and the daily usage line
 16. Browser caching rules, and answers kept in memory

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.deps import CurrentUser, DbSession
-from app.schemas import NotificationListOut, NotificationOut, NotificationUpdate
+from app.schemas import MarkedRead, NotificationListOut, NotificationOut, NotificationUpdate
 from app.services import notifications
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -19,6 +19,16 @@ def list_notifications(
         has_more=has_more,
         notifications=notifications.with_avatars(db, user, found),
     )
+
+
+@router.post("/read-all")
+def mark_all_read(user: CurrentUser, db: DbSession) -> MarkedRead:
+    return MarkedRead(read_at=notifications.mark_all_read(db, user))
+
+
+@router.post("/unread-all", status_code=status.HTTP_204_NO_CONTENT)
+def undo_mark_all_read(marked: MarkedRead, user: CurrentUser, db: DbSession) -> None:
+    notifications.undo_mark_all_read(db, user, marked.read_at)
 
 
 @router.patch("/{notification_id}")

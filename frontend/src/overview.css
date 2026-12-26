@@ -1,5 +1,23 @@
 .inbox__header {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
   padding: 1.25rem 1rem 0.5rem;
+}
+
+.inbox__header .note {
+  flex-basis: 100%;
+}
+
+.inbox__title:focus {
+  outline: none;
+}
+
+.inbox__mark-all {
+  margin-block: -0.4rem;
+  font-size: 0.875rem;
 }
 
 .inbox__notices {

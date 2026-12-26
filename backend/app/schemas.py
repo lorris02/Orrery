@@ -2,7 +2,15 @@ import datetime as dt
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+)
 
 LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
@@ -173,6 +181,12 @@ class NotificationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     read: bool = True
+
+
+class MarkedRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    read_at: AwareDatetime
 
 
 class NotificationListOut(BaseModel):
