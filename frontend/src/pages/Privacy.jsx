@@ -8,7 +8,10 @@ const COMPANIES = [
   ['Neon', 'Stores the database'],
   ['Upstash', 'Stores short-lived counters, such as failed logins'],
   ['Resend', 'Sends the emails'],
-  ['Cloudflare', 'Stores the encrypted backups and forwards emails sent to the contact address'],
+  [
+    'Cloudflare',
+    'Counts visits to the public pages, stores the encrypted backups, and forwards emails sent to the contact address',
+  ],
   ['GitHub', 'Provides your GitHub data and shows the avatars'],
 ]
 
@@ -40,7 +43,7 @@ function Privacy() {
     <PublicPage>
       <article className="legal">
         <h1 className="page__title">Privacy</h1>
-        <p className="note">Last changed December 24, 2026</p>
+        <p className="note">Last changed December 26, 2026</p>
         <p>
           Orrery is run by Jonathan Ilori. This page says what is stored about you, why, and
           how to delete it. Your data isn’t sold or used for ads.
@@ -81,6 +84,14 @@ function Privacy() {
         <p>
           There is one cookie. It keeps you logged in for 7 days. Your browser also remembers your
           theme and whether you were logged in. There are no tracking or advertising cookies.
+        </p>
+
+        <h2 className="section__title">Visitor counts</h2>
+        <p>
+          Cloudflare Web Analytics counts visits to the public pages, such as the home page and this
+          one. It records the page, the site you came from, your country, your browser and device
+          type, and how fast the page loaded. It doesn’t use cookies, and it isn’t connected to your
+          account. The pages you see after logging in aren’t counted.
         </p>
 
         <h2 className="section__title">Companies that process the data</h2>
