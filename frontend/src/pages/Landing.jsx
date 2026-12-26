@@ -12,6 +12,7 @@ import PublicHeader from '../components/PublicHeader.jsx'
 import { setSession, useSession } from '../session.js'
 import { SOURCE_URL } from '../site.js'
 import { usePageTitle } from '../usePageTitle.js'
+import { useVisitCount } from '../useVisitCount.js'
 
 const EXAMPLES = [
   { type: 'fork', data: { repo: 'Cinemax', logins: [], amount: 12 } },
@@ -217,6 +218,7 @@ function Questions() {
 }
 
 function Landing() {
+  useVisitCount()
   const hasSession = useSession()
   usePageTitle()
 
