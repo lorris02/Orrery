@@ -15,6 +15,7 @@ import AvatarMenu from './AvatarMenu.jsx'
 import Commands from './Commands.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
+import Mark from './Mark.jsx'
 import SideMenu from './SideMenu.jsx'
 import TimeAgo from './TimeAgo.jsx'
 
@@ -48,7 +49,7 @@ function AppLayout() {
       <header className="topbar sticky-header" ref={header}>
         <SideMenu unread={unread} />
         <Link className="topbar__brand" to="/">
-          Orrery
+          <Mark /> Orrery
         </Link>
         {checkedAt && (
           <p className="topbar__note">

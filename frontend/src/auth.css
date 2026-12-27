@@ -10,7 +10,9 @@
 }
 
 .auth__brand {
-  display: inline-block;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
   margin-bottom: 0.25rem;
   font-size: 1rem;
   font-weight: 650;
