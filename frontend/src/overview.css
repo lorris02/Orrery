@@ -57,6 +57,10 @@
   overflow-wrap: anywhere;
 }
 
+.detail__title:focus {
+  outline: none;
+}
+
 .detail__title strong {
   font-weight: 650;
 }
@@ -336,7 +340,7 @@
     z-index: 24;
     display: flex;
     flex-direction: column;
-    max-height: max(15rem, calc(100dvh - 27rem));
+    max-height: max(min(15rem, 55dvh), calc(100dvh - 27rem));
     padding: 0;
     margin: 0;
     background: var(--popover);
@@ -401,7 +405,9 @@
     position: sticky;
     top: var(--topbar);
     align-self: start;
+    max-height: calc(100dvh - var(--topbar));
     padding: 1.5rem clamp(1.25rem, 2.5vw, 2.5rem) 2.5rem;
+    overflow-y: auto;
   }
 
   .changes {

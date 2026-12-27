@@ -39,16 +39,17 @@ def mark_read(db: Session, user: User, notification_id: int, read: bool) -> Noti
     return notification
 
 
-def mark_all_read(db: Session, user: User) -> datetime:
+def mark_all_read(db: Session, user: User) -> tuple[datetime, int]:
     """The returned time is shared by everything marked here, so undo can find it again."""
     now = datetime.now(UTC)
-    db.execute(
+    marked = db.scalars(
         update(Notification)
         .where(Notification.user_id == user.id, Notification.read_at.is_(None))
         .values(read_at=now)
-    )
+        .returning(Notification.id)
+    ).all()
     db.commit()
-    return now
+    return now, len(marked)
 
 
 def undo_mark_all_read(db: Session, user: User, read_at: datetime) -> None:

@@ -46,10 +46,10 @@ function useSheetDrag(onClose) {
 
 function RepoTraffic({ date, kind }) {
   const load = useCallback(() => getDayTraffic(date), [date])
-  const { data, error, reload } = useApi(load)
+  const { data, error, retry } = useApi(load)
   const word = kind === 'views' ? 'view' : 'clone'
 
-  if (error) return <LoadError what="The repos of this day" onRetry={reload} />
+  if (error) return <LoadError what="The repos of this day" onRetry={retry} />
   if (data?.date !== date) return <Loading what="the repos of this day" size="list" />
 
   const repos = data.repos
@@ -83,7 +83,10 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
   const place = isOnGithub(time) ? 'github' : 'kept'
 
   useEffect(() => {
-    if (!window.matchMedia(ON_PHONE).matches) return
+    if (!window.matchMedia(ON_PHONE).matches) {
+      sheet.current.scrollIntoView({ block: 'nearest' })
+      return
+    }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const section = sheet.current.closest('.section')
     const chart = section.querySelector('.day-picker') ?? section

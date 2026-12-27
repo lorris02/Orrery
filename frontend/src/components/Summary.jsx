@@ -19,7 +19,7 @@ function weekChange(change) {
 }
 
 function Summary({ dashboard }) {
-  const { data, error, reload } = dashboard
+  const { data, error, retry } = dashboard
   const connection = useOutletContext().connection.data
   const followers = useApi(getFollowerHistory)
   const onPhone = useMediaQuery('(width < 40rem)')
@@ -39,7 +39,7 @@ function Summary({ dashboard }) {
   return (
     <div className="detail">
       {error && !data ? (
-        <LoadError what="Your overview" onRetry={reload} />
+        <LoadError what="Your overview" onRetry={retry} />
       ) : (
         <>
           <TrafficSection
@@ -72,7 +72,7 @@ function Summary({ dashboard }) {
         name="Followers"
         days={followers.data?.map((day) => ({ date: day.date, value: day.count }))}
         error={followers.error}
-        onRetry={followers.reload}
+        onRetry={followers.retry}
         emptyText={dailyTiming(connection, 'Followers')}
       />
     </div>

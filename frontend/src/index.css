@@ -353,8 +353,8 @@ a:hover {
   transform: translateY(1px);
 }
 
-.button:disabled {
-  cursor: progress;
+.button[aria-disabled='true'] {
+  cursor: default;
   opacity: 0.6;
 }
 
@@ -493,7 +493,7 @@ a:hover {
 }
 
 .segmented__option:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid currentcolor;
   outline-offset: -4px;
 }
 
@@ -780,5 +780,30 @@ a:hover {
 
   .card {
     padding: 1.25rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .segmented__option:has(:checked) {
+    color: HighlightText;
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .wall__day,
+  .wall__sample,
+  .choice__sample,
+  .day-repos__bar {
+    forced-color-adjust: none;
+  }
+
+  .wall__day:hover,
+  .wall__day[aria-pressed='true'] {
+    outline-color: CanvasText;
+  }
+
+  .change[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

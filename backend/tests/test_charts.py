@@ -178,6 +178,17 @@ def test_dashboard_totals(
     }
 
 
+def test_last_14_days_are_the_days_github_still_has(
+    client: TestClient, db: Session, popular: Repo
+) -> None:
+    add_traffic(db, popular, 13, views=5, clones=1)
+    add_traffic(db, popular, 14, views=100, clones=100)
+    db.commit()
+
+    body = client.get("/dashboard/summary").json()
+    assert (body["views"], body["clones"]) == (5, 1)
+
+
 def test_dashboard_without_github(client: TestClient, logged_in: str) -> None:
     response = client.get("/dashboard/summary")
 

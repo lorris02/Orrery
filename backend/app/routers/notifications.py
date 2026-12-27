@@ -23,7 +23,8 @@ def list_notifications(
 
 @router.post("/read-all")
 def mark_all_read(user: CurrentUser, db: DbSession) -> MarkedRead:
-    return MarkedRead(read_at=notifications.mark_all_read(db, user))
+    read_at, count = notifications.mark_all_read(db, user)
+    return MarkedRead(read_at=read_at, count=count)
 
 
 @router.post("/unread-all", status_code=status.HTTP_204_NO_CONTENT)

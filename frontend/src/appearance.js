@@ -14,10 +14,13 @@ export const ACCENTS = [
 ]
 
 const STORAGE_KEY = 'appearance'
+const UNSAVED_KEY = 'appearance-unsaved'
 const DEFAULTS = { theme: 'system', accent: 'apricot' }
 const systemLight = window.matchMedia('(prefers-color-scheme: light)')
 const listeners = new Set()
 let choice = read()
+// What was picked here but isn't in the account yet, for example before logging in.
+let unsaved = readUnsaved()
 
 function isKnown(options, value) {
   return options.some(([option]) => option === value)
@@ -35,6 +38,27 @@ function read() {
   }
 }
 
+function readUnsaved() {
+  try {
+    return JSON.parse(localStorage.getItem(UNSAVED_KEY)) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Without storage the choice lasts until the page is closed.
+  }
+}
+
+function keepUnsaved(part) {
+  unsaved = part
+  store(UNSAVED_KEY, unsaved)
+}
+
 function show() {
   const system = systemLight.matches ? 'light' : 'dark'
   const { dataset } = document.documentElement
@@ -46,13 +70,17 @@ function show() {
 export function setAppearance({ theme = choice.theme, accent = choice.accent }) {
   if (theme === choice.theme && accent === choice.accent) return
   choice = { theme, accent }
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(choice))
-  } catch {
-    // Without storage the choice lasts until the page is closed.
-  }
+  store(STORAGE_KEY, choice)
   show()
 }
+
+export function pickAppearance(part) {
+  keepUnsaved({ ...unsaved, ...part })
+  setAppearance(part)
+}
+
+export const getUnsaved = () => unsaved
+export const markSaved = () => keepUnsaved({})
 
 function subscribe(listener) {
   listeners.add(listener)

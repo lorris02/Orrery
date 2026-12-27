@@ -3,10 +3,10 @@ import { useLocation } from 'react-router'
 import { getNotifications, markAllNotifications, markNotification, undoMarkAll } from './api.js'
 import { showToast, showUndo } from './toast.js'
 import { useApi } from './useApi.js'
+import { useReloadOnReturn } from './useReloadOnReturn.js'
 
 const PAGE_SIZE = 20
 const MAX_SHOWN = 500
-const REFRESH_MS = 15 * 60 * 1000
 
 export function useNotifications() {
   const [limit, setLimit] = useState(PAGE_SIZE)
@@ -14,18 +14,8 @@ export function useNotifications() {
   const { data, error, reload } = useApi(load)
   const { pathname } = useLocation()
 
-  useEffect(() => {
-    reload()
-    const reloadIfVisible = () => {
-      if (!document.hidden) reload()
-    }
-    const timer = setInterval(reloadIfVisible, REFRESH_MS)
-    document.addEventListener('visibilitychange', reloadIfVisible)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', reloadIfVisible)
-    }
-  }, [pathname, reload])
+  useReloadOnReturn(reload)
+  useEffect(() => reload(), [pathname, reload])
 
   async function markRead(id, read = true) {
     try {
@@ -38,6 +28,11 @@ export function useNotifications() {
       showToast(`Not marked as ${state}. Please try again.`, () => markRead(id, read))
     }
   }
+
+  const searchOlder = useCallback(
+    () => setLimit((current) => Math.min(MAX_SHOWN, current * 2)),
+    [],
+  )
 
   async function undoAll(marked) {
     try {
@@ -55,6 +50,8 @@ export function useNotifications() {
       if (!response.ok) throw new Error('Not saved')
       const marked = await response.json()
       reload()
+      // A second click finds nothing left, and must not replace the undo of the first one.
+      if (marked.count === 0) return
       showUndo('Marked all as read', () => undoAll(marked))
     } catch {
       showToast('Not marked as read. Please try again.', markAllRead)
@@ -68,6 +65,8 @@ export function useNotifications() {
     markRead,
     markAllRead,
     canShowMore: Boolean(data?.has_more) && limit < MAX_SHOWN,
+    loadingMore: Boolean(data?.has_more) && data.notifications.length < limit && !error,
     showMore: () => setLimit((current) => current + PAGE_SIZE),
+    searchOlder,
   }
 }

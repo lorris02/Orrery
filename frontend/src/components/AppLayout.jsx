@@ -3,9 +3,11 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { getCurrentUser, getGithubConnection, getRepos } from '../api.js'
 import { setSession } from '../session.js'
 import { useApi } from '../useApi.js'
+import { useIsSlow } from '../useIsSlow.js'
 import { useMilestones } from '../useMilestones.js'
 import { useNotifications } from '../useNotifications.js'
 import { useRefresh } from '../useRefresh.js'
+import { useReloadOnReturn } from '../useReloadOnReturn.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
 import { useSessionEnd } from '../useSessionEnd.js'
 import { useStickyHeader } from '../useStickyHeader.js'
@@ -25,6 +27,8 @@ function AppLayout() {
   const refresh = useRefresh({ connection, repos, notifications })
   const changeAppearance = useSavedAppearance(user.data)
   const header = useStickyHeader()
+  const slow = useIsSlow(!user.data && !user.error)
+  useReloadOnReturn(connection.reload)
   useMilestones(repos.data?.repos)
   const { pathname } = useLocation()
   const page = pathname.startsWith('/settings') ? '/settings' : pathname
@@ -57,6 +61,9 @@ function AppLayout() {
       </header>
       <div className="app__content">
         <main className="app__main" id="main" tabIndex={-1}>
+          <div role="status">
+            {slow && <p className="notice">Still loading. This can take up to a minute.</p>}
+          </div>
           <ErrorBoundary key={page}>
             <Outlet context={{ notifications, connection, user, repos, refresh, changeAppearance }} />
           </ErrorBoundary>

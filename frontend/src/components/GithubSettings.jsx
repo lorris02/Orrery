@@ -58,7 +58,7 @@ function Connected({ connection }) {
 
 function GithubSettings() {
   const { connection } = useOutletContext()
-  const { data, error, reload } = connection
+  const { data, error, retry } = connection
   const [searchParams] = useSearchParams()
   const result = RESULT_TEXT[searchParams.get('github')]
 
@@ -66,7 +66,7 @@ function GithubSettings() {
     <section className="section card">
       <h2 className="section__title">Connected GitHub</h2>
       <div role="status">{result && <p className="notice">{result}</p>}</div>
-      {error && !data && <LoadError what="Your GitHub account" onRetry={reload} />}
+      {error && !data && <LoadError what="Your GitHub account" onRetry={retry} />}
       {!data && !error && <Loading what="your GitHub account" size="list" />}
       {data?.username && <Connected connection={data} />}
       {data && !data.username && (

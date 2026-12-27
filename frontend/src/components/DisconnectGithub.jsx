@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { disconnectGithub } from '../api.js'
+import { useConfirming } from '../useConfirming.js'
 import AccountForm from './AccountForm.jsx'
 
 function DisconnectGithub() {
   const { connection, notifications, repos } = useOutletContext()
-  const [confirming, setConfirming] = useState(false)
+  const { section, confirming, ask, cancel } = useConfirming()
   const navigate = useNavigate()
   const username = connection.data?.username
 
@@ -19,7 +19,7 @@ function DisconnectGithub() {
   if (!username) return null
 
   return (
-    <section className="section card">
+    <section className="section card" ref={section}>
       <h2 className="section__title">Disconnect GitHub</h2>
       <p>
         This deletes the imported repos and the whole saved history of <strong>{username}</strong>{' '}
@@ -31,10 +31,10 @@ function DisconnectGithub() {
           danger
           onSubmit={disconnectGithub}
           onSuccess={finish}
-          onCancel={() => setConfirming(false)}
+          onCancel={cancel}
         />
       ) : (
-        <button className="button button--danger" type="button" onClick={() => setConfirming(true)}>
+        <button className="button button--danger" type="button" onClick={ask}>
           Disconnect GitHub
         </button>
       )}

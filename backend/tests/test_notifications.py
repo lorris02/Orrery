@@ -140,6 +140,15 @@ def test_mark_all_as_read_covers_more_than_one_page(
     assert {item["read_at"] for item in body["notifications"]} == {response.json()["read_at"]}
 
 
+def test_marking_twice_says_nothing_was_left(
+    client: TestClient, db: Session, account: GithubAccount
+) -> None:
+    add_follows(db, account.user_id, 3)
+
+    assert client.post("/notifications/read-all").json()["count"] == 3
+    assert client.post("/notifications/read-all").json()["count"] == 0
+
+
 def test_undo_only_brings_back_what_was_marked(
     client: TestClient, db: Session, account: GithubAccount
 ) -> None:

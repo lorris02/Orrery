@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
-import { setAppearance } from '../appearance.js'
+import { pickAppearance } from '../appearance.js'
 import { FOOTER_GROUPS } from '../site.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import ExternalLink from './ExternalLink.jsx'
@@ -62,7 +62,7 @@ function Group({ title, links, folded }) {
   )
 }
 
-function Footer({ onAppearance = setAppearance, compact = false }) {
+function Footer({ onAppearance = pickAppearance, compact = false }) {
   const onPhone = useMediaQuery('(width < 40rem)')
 
   return (

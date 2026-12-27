@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
@@ -11,6 +11,7 @@ import { useApi } from '../useApi.js'
 import { useFirstFetch } from '../useFirstFetch.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
+import { useReloadOnReturn } from '../useReloadOnReturn.js'
 
 function ConnectGithub() {
   return (
@@ -45,7 +46,7 @@ function Reconnect() {
   )
 }
 
-function Notices({ stopped, fetching, needsInstall }) {
+function Notices({ stopped, missing, fetching, needsInstall }) {
   return (
     <>
       <div role="status">
@@ -54,6 +55,7 @@ function Notices({ stopped, fetching, needsInstall }) {
             We’re pulling your GitHub data. This usually takes a few minutes.
           </p>
         )}
+        {missing && <p className="notice">This change isn’t in your list anymore.</p>}
       </div>
       {stopped && <Reconnect />}
       {needsInstall && <InstallApp />}
@@ -99,15 +101,25 @@ function Overview() {
   const [expanded, setExpanded] = useState(false)
   const selected = Number(searchParams.get('change')) || null
   const item = notifications.data?.notifications.find((change) => change.id === selected)
-  const waiting = selected && !notifications.data && !notifications.error
+  const { canShowMore, loadingMore, searchOlder } = notifications
+  const searching = Boolean(selected && notifications.data && !item && canShowMore)
+  const waiting = selected && !notifications.error && (!notifications.data || searching)
+  const missing = selected && notifications.data && !item && !canShowMore
   const { data } = dashboard
   usePageTitle('Overview')
+  useReloadOnReturn(dashboard.reload)
+
+  useEffect(() => {
+    // An old link can point past the changes loaded so far.
+    if (searching && !loadingMore) searchOlder()
+  }, [searching, loadingMore, searchOlder])
 
   if (data && !data.connected) return <ConnectGithub />
 
   const notices = (
     <Notices
       stopped={data?.needs_reconnect}
+      missing={missing}
       fetching={fetching}
       needsInstall={
         connection.data?.app_installed === false && !data?.needs_reconnect && !refresh.running
@@ -149,7 +161,7 @@ function Overview() {
         <Header data={data} notifications={notifications} />
         <ChangeList notifications={notifications} selected={selected} withSummary />
       </section>
-      <section className="inbox__detail" aria-label="Details">
+      <section className="inbox__detail" aria-label="Details" key={item?.id}>
         {notices}
         {waiting ? (
           <Loading what="this change" size="chart" />

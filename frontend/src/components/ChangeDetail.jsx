@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { getFollowerHistory, getRepoTraffic } from '../api.js'
@@ -17,7 +17,7 @@ const profileUrl = (login) => `https://github.com/${encodeURIComponent(login)}`
 const valueOn = (days, time) => days?.find((day) => Date.parse(day.date) === time)?.value
 
 function FollowerHistory({ marked }) {
-  const { data, error, reload } = useApi(getFollowerHistory)
+  const { data, error, retry } = useApi(getFollowerHistory)
   const days = data?.map((day) => ({ date: day.date, value: day.count }))
   const total = valueOn(days, marked)
 
@@ -30,7 +30,7 @@ function FollowerHistory({ marked }) {
       days={days}
       marked={marked}
       error={error}
-      onRetry={reload}
+      onRetry={retry}
       emptyText="The first follower check runs within the hour."
     />
   )
@@ -39,7 +39,7 @@ function FollowerHistory({ marked }) {
 function RepoViews({ id, name, marked }) {
   const connection = useOutletContext().connection.data
   const load = useCallback(() => getRepoTraffic(id, daysAgo(CHART_DAYS - 1)), [id])
-  const { data, error, reload } = useApi(load)
+  const { data, error, retry } = useApi(load)
   const days = data?.days.map((day) => ({ date: day.date, value: day.views }))
   const total = valueOn(days, marked)
 
@@ -52,7 +52,7 @@ function RepoViews({ id, name, marked }) {
       days={days}
       marked={marked}
       error={error}
-      onRetry={reload}
+      onRetry={retry}
       emptyText={trafficTiming(connection)}
     />
   )
@@ -113,12 +113,19 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
   const { type, data, avatars } = item
   const marked = startOfUtcDay(Date.parse(item.created_at))
   const Title = onPhone ? 'h1' : 'h2'
+  const title = useRef(null)
   const aboutPeople = type === 'follow' || type === 'unfollow'
 
   useEffect(() => {
     // On a phone this replaces the list, which can be scrolled far down.
     if (onPhone) startAtTop()
   }, [onPhone])
+
+  function markRead() {
+    // The button goes away, so the focus needs a new place.
+    title.current.focus()
+    onRead(item.id)
+  }
 
   return (
     <article className="detail">
@@ -129,7 +136,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
       )}
       <ChangeMark type={type} logins={data.logins} avatars={avatars} size="large" />
       <header aria-live="polite">
-        <Title className="detail__title">
+        <Title className="detail__title" ref={title} tabIndex={-1}>
           <ChangeText type={type} data={data} />
         </Title>
         <p className="note">
@@ -140,7 +147,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
       </header>
       <div className="actions">
         {!item.read_at && (
-          <button className="button" type="button" onClick={() => onRead(item.id)}>
+          <button className="button" type="button" onClick={markRead}>
             Mark as read
           </button>
         )}
