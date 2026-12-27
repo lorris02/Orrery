@@ -179,7 +179,7 @@ def test_users_only_see_their_own_repos(
     assert client.get(f"/repos/{repo_id}").status_code == 404
 
 
-def test_repo_moved_to_another_user_follows_its_owner(
+def test_repo_moved_to_another_user_starts_fresh_there(
     client: TestClient, db: Session, github: FakeGithub, outbox: Outbox, logged_in: str
 ) -> None:
     connect(client)
@@ -189,8 +189,12 @@ def test_repo_moved_to_another_user_follows_its_owner(
     github.user_id = 6_000_000_000
     connect(client)
 
-    assert len(client.get("/repos").json()["repos"]) == 2
-    assert db.scalar(select(func.count()).select_from(Repo)) == 2
+    theirs = client.get("/repos").json()["repos"]
+    log_in(client, logged_in)
+    mine = client.get("/repos").json()["repos"]
+
+    assert [repo["name"] for repo in mine] == [repo["name"] for repo in theirs]
+    assert {repo["id"] for repo in mine}.isdisjoint(repo["id"] for repo in theirs)
 
 
 def test_logged_out_visitors_are_refused(client: TestClient) -> None:

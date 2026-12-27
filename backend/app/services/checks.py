@@ -90,7 +90,7 @@ def check_account(db: Session, account_id: int, started_by_user: bool = False) -
         send_alerts(db, account)
         db.commit()
         # The READMEs come last, so the numbers show up quickly.
-        repos = _saved_repos(db, found) if started_by_user else new_repos
+        repos = _saved_repos(db, account, found) if started_by_user else new_repos
         save_readmes(db, client, token, profile.username, repos)
     return newly_installed
 
@@ -260,18 +260,17 @@ def save_repos(
     db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
 ) -> list[Repo]:
     now = datetime.now(UTC)
-    saved = {repo.github_repo_id: repo for repo in _saved_repos(db, found)}
+    saved = {repo.github_repo_id: repo for repo in _saved_repos(db, account, found)}
     new_repos: list[Repo] = []
     for item in found:
         repo = saved.get(item.github_repo_id)
         if repo is None:
-            repo = Repo(github_repo_id=item.github_repo_id)
+            repo = Repo(github_account_id=account.id, github_repo_id=item.github_repo_id)
             db.add(repo)
             new_repos.append(repo)
         else:
             for kind, amount in _count_changes(repo, item):
                 db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
-        repo.github_account_id = account.id
         repo.name = item.name
         repo.description = item.description
         repo.language = item.language
@@ -279,13 +278,28 @@ def save_repos(
         repo.forks = item.forks
         repo.pushed_at = item.pushed_at
         repo.synced_at = now
+        repo.is_listed = True
+    db.execute(
+        update(Repo)
+        .where(
+            Repo.github_account_id == account.id,
+            Repo.github_repo_id.not_in([item.github_repo_id for item in found]),
+        )
+        .values(is_listed=False)
+    )
     return new_repos
 
 
-def _saved_repos(db: Session, found: Sequence[github.PublicRepo]) -> Sequence[Repo]:
+def _saved_repos(
+    db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
+) -> Sequence[Repo]:
     github_ids = [item.github_repo_id for item in found]
     # The READMEs are large, and the database host limits how much is read in a month.
-    query = select(Repo).where(Repo.github_repo_id.in_(github_ids)).options(defer(Repo.readme_html))
+    query = (
+        select(Repo)
+        .where(Repo.github_account_id == account.id, Repo.github_repo_id.in_(github_ids))
+        .options(defer(Repo.readme_html))
+    )
     return db.scalars(query.execution_options(populate_existing=True)).all()
 
 

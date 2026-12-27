@@ -1,14 +1,16 @@
 from datetime import UTC, date, datetime
 
 import pytest
+from _pytest.monkeypatch import MonkeyPatch
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import GithubAccount, Repo, TrafficDaily, TrafficReferrer
+from app.services.checks import check_account
 from app.services.github import GithubError, GithubRateLimitError
 from app.services.traffic import save_account_traffic
-from tests.fake_github import FakeGithub, connect
+from tests.fake_github import FakeGithub, connect, repo_json
 
 MONDAY, TUESDAY = date(2026, 12, 14), date(2026, 12, 15)
 
@@ -103,7 +105,7 @@ def test_day_missing_from_one_list_keeps_its_saved_numbers(
     assert daily(db, "popular")[0] == (MONDAY, 10, 4, 5, 1)
 
 
-@pytest.mark.parametrize("status", [403, 404])
+@pytest.mark.parametrize("status", [301, 403, 404, 451])
 def test_repo_without_access_is_skipped(
     db: Session, github: FakeGithub, account: GithubAccount, status: int
 ) -> None:
@@ -117,9 +119,88 @@ def test_repo_without_access_is_skipped(
 def test_github_error_is_raised_for_a_retry(
     db: Session, github: FakeGithub, account: GithubAccount
 ) -> None:
-    github.traffic_status["popular"] = 500
+    github.traffic_status["small"] = 500
     with pytest.raises(GithubError):
         save_account_traffic(db, account.id)
+
+    assert len(daily(db, "popular")) == 2
+    assert account.traffic_read_at is not None
+
+
+def test_retry_only_reads_what_failed(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    today = datetime.now(UTC).date()
+    github.traffic_status["small"] = 500
+    with pytest.raises(GithubError):
+        save_account_traffic(db, account.id, today)
+    github.traffic_status.clear()
+    github.requests.clear()
+    save_account_traffic(db, account.id, today)
+
+    assert {request.url.path.split("/")[3] for request in github.requests} == {"small"}
+    assert len(daily(db, "small")) == 1
+
+
+def test_github_outage_stops_the_job_early(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    github.repos = [repo_json(number, f"repo-{number}") for number in range(1, 21)]
+    check_account(db, account.id)
+    github.traffic_status = {f"repo-{number}": 500 for number in range(1, 21)}
+    github.requests.clear()
+    with pytest.raises(GithubError):
+        save_account_traffic(db, account.id)
+
+    assert len(github.requests) == 5
+
+
+@pytest.mark.parametrize("status", [200, 500])
+def test_time_limit_goes_on_only_after_progress(
+    db: Session, github: FakeGithub, account: GithubAccount, status: int, monkeypatch: MonkeyPatch
+) -> None:
+    clock = iter([0, 10])
+    monkeypatch.setattr("app.services.traffic.monotonic", lambda: next(clock))
+    github.traffic_status = {"small": status, "popular": status}
+    if status == 200:
+        assert save_account_traffic(db, account.id, stop_at=5) is False
+    else:
+        with pytest.raises(GithubError):
+            save_account_traffic(db, account.id, stop_at=5)
+
+
+def test_repo_that_is_no_longer_public_is_not_read(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    save_account_traffic(db, account.id)
+    popular = github.repos.pop()
+    check_account(db, account.id)
+    github.requests.clear()
+    save_account_traffic(db, account.id)
+
+    assert not any("/popular/traffic/" in request.url.path for request in github.requests)
+    assert len(daily(db, "popular")) == 2
+
+    github.repos.append(popular)
+    check_account(db, account.id)
+    github.requests.clear()
+    save_account_traffic(db, account.id)
+
+    assert any("/popular/traffic/" in request.url.path for request in github.requests)
+
+
+def test_repo_made_again_with_the_same_name_is_counted_once(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    save_account_traffic(db, account.id)
+    github.repos[1] = repo_json(9_000_000_001, "popular", stargazers_count=40)
+    github.traffic["popular/views"] = {"views": days((date(2026, 12, 16), 7, 4))}
+    check_account(db, account.id)
+    save_account_traffic(db, account.id)
+
+    assert [row[:2] for row in daily(db, "popular") if row[0].day == 16] == [
+        (date(2026, 12, 16), 7)
+    ]
 
 
 @pytest.mark.parametrize("status", [200, 403])
