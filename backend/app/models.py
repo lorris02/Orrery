@@ -11,9 +11,11 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
     false,
     func,
     text,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -94,12 +96,14 @@ class GithubAccount(Base):
 
 class Repo(Base):
     __tablename__ = "repos"
+    # Per account, because a repo can move to another user, who starts with an empty history.
+    __table_args__ = (UniqueConstraint("github_account_id", "github_repo_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     github_account_id: Mapped[int] = mapped_column(
         ForeignKey("github_accounts.id", ondelete="CASCADE"), index=True
     )
-    github_repo_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    github_repo_id: Mapped[int] = mapped_column(BigInteger)
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str | None] = mapped_column(String(100))
@@ -110,6 +114,8 @@ class Repo(Base):
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     traffic_saved_on: Mapped[dt.date | None] = mapped_column(Date)
+    # False once the repo is private, deleted or moved away. Its history stays.
+    is_listed: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     account: Mapped[GithubAccount] = relationship()
 

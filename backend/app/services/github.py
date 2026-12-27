@@ -29,6 +29,13 @@ PAGE_SIZE = 100
 CHECK_RESERVE = 500
 
 
+NO_ACCESS = (
+    httpx2.codes.FORBIDDEN,
+    httpx2.codes.NOT_FOUND,
+    httpx2.codes.UNAVAILABLE_FOR_LEGAL_REASONS,
+)
+
+
 class GithubError(Exception):
     pass
 
@@ -398,7 +405,7 @@ def _get_traffic_part(client: httpx2.Client, token: str, path: str) -> Any:
         # GitHub also uses 403 for its rate limits, so those are ruled out first.
         if remaining < CHECK_RESERVE or "retry-after" in response.headers:
             raise GithubRateLimitError(_allowed_again_at(response))
-        if response.status_code in (httpx2.codes.FORBIDDEN, httpx2.codes.NOT_FOUND):
+        if response.status_code in NO_ACCESS or response.is_redirect:
             raise GithubAccessError
         response.raise_for_status()
         return response.json()

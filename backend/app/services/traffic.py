@@ -11,6 +11,8 @@ from app.services import github
 
 logger = logging.getLogger(__name__)
 
+# With this many errors one after another, GitHub itself is down.
+OUTAGE_AFTER = 5
 COUNTS = ("views", "unique_views", "clones", "unique_clones")
 
 
@@ -22,21 +24,38 @@ def save_account_traffic(
     if account is None:
         return True
     token = github.get_access_token(db, account)
-    query = select(Repo.id, Repo.name).where(Repo.github_account_id == account_id).order_by(Repo.id)
+    # In random order, so repos that keep failing can't hold up the same others every time.
+    query = (
+        select(Repo.id, Repo.name)
+        .where(Repo.github_account_id == account_id, Repo.is_listed)
+        .order_by(func.random())
+    )
     if only_missing_on:
         query = query.where(
             or_(Repo.traffic_saved_on.is_(None), Repo.traffic_saved_on < only_missing_on)
         )
     repos = db.execute(query).all()
+    done = failed = failed_in_a_row = 0
 
     with github.new_client() as client:
         for repo_id, name in repos:
             if stop_at and monotonic() >= stop_at:
+                if failed and not done:
+                    raise github.GithubError
                 return False
             try:
                 traffic = github.get_traffic(client, token, account.username, name)
             except github.GithubAccessError:
                 logger.warning("No access to traffic for repo %s", repo_id)
+            except (github.GithubRateLimitError, github.GithubAccessLostError):
+                raise
+            except github.GithubError:
+                logger.warning("Traffic of repo %s could not be read", repo_id)
+                failed += 1
+                failed_in_a_row += 1
+                if failed_in_a_row == OUTAGE_AFTER:
+                    raise
+                continue
             else:
                 _save_traffic(db, repo_id, traffic)
             db.execute(
@@ -45,12 +64,17 @@ def save_account_traffic(
                 .values(traffic_saved_on=datetime.now(UTC).date())
             )
             db.commit()
+            done += 1
+            failed_in_a_row = 0
     db.execute(
         update(GithubAccount)
         .where(GithubAccount.id == account_id)
         .values(traffic_read_at=datetime.now(UTC))
     )
     db.commit()
+    if failed:
+        # The next try only reads the repos that are still missing.
+        raise github.GithubError
     return True
 
 
