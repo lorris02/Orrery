@@ -1,10 +1,10 @@
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from time import monotonic
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import Integer, delete, func, or_, select, type_coerce, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.models import GithubAccount, Repo, TrafficDaily, TrafficReferrer
 from app.services import github
@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 # With this many errors one after another, GitHub itself is down.
 OUTAGE_AFTER = 5
+REFERRER_DAYS_KEPT = 90
+GITHUB_DAYS = 14
 COUNTS = ("views", "unique_views", "clones", "unique_clones")
 
 
@@ -119,4 +121,27 @@ def _save_traffic(db: Session, repo_id: int, traffic: github.Traffic) -> None:
             uniques=item.uniques,
         )
         for item in traffic.referrers
+    )
+    _thin_out_referrers(db, repo_id, today)
+
+
+def _thin_out_referrers(db: Session, repo_id: int, today: date) -> None:
+    """Of old days, keep the newest in every 14, because each one covers the 14 before it."""
+    newer = aliased(TrafficReferrer)
+    start = date(2000, 1, 3)
+    # Whole numbers, so all days of a block get the same one.
+    block = type_coerce(TrafficReferrer.date - start, Integer) // GITHUB_DAYS
+    newer_block = type_coerce(newer.date - start, Integer) // GITHUB_DAYS
+    db.execute(
+        delete(TrafficReferrer).where(
+            TrafficReferrer.repo_id == repo_id,
+            TrafficReferrer.date < today - timedelta(days=REFERRER_DAYS_KEPT),
+            select(newer.date)
+            .where(
+                newer.repo_id == repo_id,
+                newer.date > TrafficReferrer.date,
+                newer_block == block,
+            )
+            .exists(),
+        )
     )

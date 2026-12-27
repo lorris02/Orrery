@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
@@ -228,3 +228,66 @@ def test_disconnecting_deletes_traffic(
 
     for model in (TrafficDaily, TrafficReferrer):
         assert db.scalar(select(func.count()).select_from(model)) == 0
+
+
+def test_old_referrers_are_kept_for_one_day_in_14(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    today = datetime.now(UTC).date()
+    popular = db.scalars(select(Repo).where(Repo.name == "popular")).one()
+    # GitHub can't read this one, so its rows must stay as they are.
+    other = Repo(
+        github_account_id=account.id,
+        github_repo_id=99,
+        name="gone",
+        stars=0,
+        forks=0,
+        is_listed=False,
+        synced_at=datetime.now(UTC),
+    )
+    db.add(other)
+    db.flush()
+    db.add_all(
+        TrafficReferrer(
+            repo_id=repo.id, date=today - timedelta(days=ago), referrer=name, count=1, uniques=1
+        )
+        for repo in (popular, other)
+        for ago in range(1, 301)
+        for name in ("a.example", "b.example")
+    )
+    db.commit()
+
+    def kept(repo: Repo) -> list[int]:
+        rows = db.execute(
+            select(TrafficReferrer.date, func.count())
+            .where(TrafficReferrer.repo_id == repo.id, TrafficReferrer.date < today)
+            .group_by(TrafficReferrer.date)
+        )
+        days = {day: amount for day, amount in rows}
+        assert set(days.values()) == {2}
+        return sorted((today - day).days for day in days)
+
+    save_account_traffic(db, account.id)
+    first = kept(popular)
+    save_account_traffic(db, account.id)
+
+    assert kept(popular) == first
+    assert first[:90] == list(range(1, 91))
+    old = first[90:]
+    assert len(old) in (15, 16)
+    assert {later - earlier for earlier, later in zip(old, old[1:], strict=False)} == {14}
+    assert len(kept(other)) == 300
+
+
+def test_only_old_referrers_of_a_block_are_kept(
+    db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    popular = db.scalars(select(Repo).where(Repo.name == "popular")).one()
+    lonely = date(2026, 1, 5)
+    db.add(
+        TrafficReferrer(repo_id=popular.id, date=lonely, referrer="a.example", count=1, uniques=1)
+    )
+    db.commit()
+    save_account_traffic(db, account.id)
+
+    assert lonely in [row[0] for row in referrers(db)]
