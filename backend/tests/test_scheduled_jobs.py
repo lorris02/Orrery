@@ -1,5 +1,7 @@
 from base64 import b64encode
+from collections.abc import Iterator
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from cryptography.fernet import Fernet
@@ -10,6 +12,7 @@ from pydantic import SecretStr
 from app import jobs
 from app.config import Settings, settings
 from app.main import app
+from app.redis_client import redis_client
 
 SECRET = "fake-cron-secret-that-is-long-enough"
 HEADERS = {"X-Cron-Secret": SECRET}
@@ -18,6 +21,15 @@ HEADERS = {"X-Cron-Secret": SECRET}
 @pytest.fixture(autouse=True)
 def cron_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "cron_secret", SecretStr(SECRET))
+
+
+@pytest.fixture(autouse=True)
+def own_backup_key(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    # Redis is shared with the running app, so the test keeps to its own key.
+    key = f"test:{uuid4().hex}"
+    monkeypatch.setattr(jobs, "LAST_BACKUP_KEY", key)
+    yield
+    redis_client.delete(key)
 
 
 def test_right_secret_starts_the_work(client: TestClient, queued: list[float | None]) -> None:
@@ -64,6 +76,23 @@ def test_health_shows_whether_jobs_ran(
     monkeypatch.setattr(jobs, "ran_recently", lambda: ran)
 
     assert client.get("/health/jobs").status_code == status
+
+
+def test_health_shows_whether_a_backup_was_saved(client: TestClient) -> None:
+    assert client.get("/health/backup").status_code == 503
+
+    assert client.post("/jobs/backup-saved", headers=HEADERS).status_code == 204
+
+    assert client.get("/health/backup").status_code == 200
+    assert 48 * 3600 < redis_client.ttl(jobs.LAST_BACKUP_KEY) <= 50 * 3600
+
+
+@pytest.mark.parametrize("given", ["", "wrong"])
+def test_only_the_backup_can_say_it_was_saved(client: TestClient, given: str) -> None:
+    response = client.post("/jobs/backup-saved", headers={"X-Cron-Secret": given})
+
+    assert response.status_code == 401
+    assert client.get("/health/backup").status_code == 503
 
 
 @pytest.mark.parametrize("enabled", [True, False])

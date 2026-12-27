@@ -41,6 +41,8 @@ The four marked "not built yet" are planned for v1.1.
 | PATCH | /settings/appearance | Change the theme or accent | FR24 |
 | POST | /jobs/run | Start all work that is due, needs the `X-Cron-Secret` header | NFR4 |
 | GET | /health/jobs | 503 if no jobs ran in the last 3 hours | — |
+| POST | /jobs/backup-saved | The nightly backup says it is done, needs the `X-Cron-Secret` header | NFR4 |
+| GET | /health/backup | 503 if no backup was saved in the last 2 days | — |
 | POST | /account/email | Email a code to the new address, needs the password | FR20 |
 | POST | /account/email/confirm | Change the email with the code | FR20 |
 | POST | /account/password | Change the password, needs the current one | FR23 |

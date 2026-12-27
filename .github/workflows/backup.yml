@@ -27,3 +27,10 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      - name: Tell the API that a backup was saved
+        env:
+          API_URL: ${{ vars.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS -o /dev/null --max-time 90 --retry 3 --retry-all-errors "$API_URL/health"
+          curl -fsS --max-time 60 -X POST -H "X-Cron-Secret: $CRON_SECRET" "$API_URL/jobs/backup-saved"

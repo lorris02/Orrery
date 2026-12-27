@@ -11,6 +11,9 @@ logger = logging.getLogger(__name__)
 
 LAST_RUN_KEY = "jobs:last_run"
 LAST_RUN_SECONDS = 3 * 60 * 60
+LAST_BACKUP_KEY = "jobs:last_backup"
+# Two days and a bit, because GitHub starts the nightly backup at different times.
+LAST_BACKUP_SECONDS = 50 * 60 * 60
 
 
 class RetryingTask(Task):
@@ -42,6 +45,14 @@ def queue_due_work(wait: float = 0) -> None:
 
 def ran_recently() -> bool:
     return bool(redis_client.exists(LAST_RUN_KEY))
+
+
+def note_backup() -> None:
+    redis_client.set(LAST_BACKUP_KEY, "1", ex=LAST_BACKUP_SECONDS)
+
+
+def backed_up_recently() -> bool:
+    return bool(redis_client.exists(LAST_BACKUP_KEY))
 
 
 def send_codes() -> None:
