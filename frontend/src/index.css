@@ -39,6 +39,10 @@ a:hover {
   outline-offset: 2px;
 }
 
+:is(h1, h2)[tabindex='-1']:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -800,6 +804,10 @@ a:hover {
   .wall__day:hover,
   .wall__day[aria-pressed='true'] {
     outline-color: CanvasText;
+  }
+
+  .toast {
+    border: 1px solid CanvasText;
   }
 
   .change[aria-current='true'] {

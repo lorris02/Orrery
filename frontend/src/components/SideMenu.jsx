@@ -22,12 +22,16 @@ function SideMenu({ unread }) {
     }
   }, [open])
 
+  function close() {
+    setOpen(false)
+    button.current.focus()
+  }
+
   function handleKey(event) {
     if (event.key !== 'Escape' || !open) return
     // The page behind also listens for Escape, for example to close the selected day.
     event.stopPropagation()
-    setOpen(false)
-    button.current.focus()
+    close()
   }
 
   return (
@@ -50,7 +54,7 @@ function SideMenu({ unread }) {
             className="nav-link"
             key={page.path}
             to={page.path}
-            onClick={() => setOpen(false)}
+            onClick={close}
           >
             <page.Icon size={18} />
             {page.label}

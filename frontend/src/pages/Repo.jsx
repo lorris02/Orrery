@@ -98,38 +98,9 @@ function RepoHistory({ id }) {
   )
 }
 
-function Repo() {
-  const { id } = useParams()
-  const load = useCallback(() => getRepo(id), [id])
-  const { data: repo, error, retry } = useApi(load)
-  usePageTitle(repo?.name ?? 'Repo')
-
-  if (!repo) {
-    return (
-      <div className="page">
-        <h1 className="page__title">Repo</h1>
-        {error === 'missing' && (
-          <>
-            <p>This repo isn’t in your list.</p>
-            <Link className="button" to="/repos">
-              See all repos
-            </Link>
-          </>
-        )}
-        {error === 'failed' && <LoadError what="This repo" onRetry={retry} />}
-        {!error && <Loading what="this repo" size="chart" />}
-      </div>
-    )
-  }
-
+function Content({ id, repo }) {
   return (
-    <article className="page">
-      <header className="page__header">
-        <h1 className="page__title">{repo.name}</h1>
-        <ExternalLink className="button button--secondary" href={repo.url}>
-          View on GitHub
-        </ExternalLink>
-      </header>
+    <>
       {repo.description && <p>{repo.description}</p>}
       <ul className="facts">
         <li className="facts__item facts__item--star">
@@ -155,6 +126,41 @@ function Repo() {
           <p className="section__empty">This repo has no README.</p>
         )}
       </section>
+    </>
+  )
+}
+
+function Repo() {
+  const { id } = useParams()
+  const load = useCallback(() => getRepo(id), [id])
+  const { data: repo, error, retry } = useApi(load)
+  const { repos } = useOutletContext()
+  const known = repos.data?.repos.find((item) => String(item.id) === id)
+  const name = repo?.name ?? known?.name ?? 'Repo'
+  usePageTitle(name)
+
+  // The title stays the same element while the repo loads, because it can have the focus.
+  return (
+    <article className="page">
+      <header className="page__header">
+        <h1 className="page__title">{name}</h1>
+        {repo && (
+          <ExternalLink className="button button--secondary" href={repo.url}>
+            View on GitHub
+          </ExternalLink>
+        )}
+      </header>
+      {repo && <Content id={id} repo={repo} />}
+      {error === 'missing' && (
+        <>
+          <p>This repo isn’t in your list.</p>
+          <Link className="button" to="/repos">
+            See all repos
+          </Link>
+        </>
+      )}
+      {error === 'failed' && !repo && <LoadError what="This repo" onRetry={retry} />}
+      {!error && !repo && <Loading what="this repo" size="chart" />}
     </article>
   )
 }

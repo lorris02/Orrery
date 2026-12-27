@@ -12,7 +12,18 @@ export function startAtTop() {
   if (features) features.scrollIntoView()
   else window.scrollTo(0, 0)
   // Without this the focus is lost with the old page, and a screen reader says nothing.
-  document.getElementById('main')?.focus({ preventScroll: true })
+  focusOn(features ? features.querySelector('h2') : document.querySelector('#main h1'))
+}
+
+export function focusLinkTo(path) {
+  const links = [...document.querySelectorAll('#main a')]
+  focusOn(links.find((link) => link.getAttribute('href') === path))
+}
+
+function focusOn(element) {
+  const place = element ?? document.getElementById('main')
+  if (place?.matches('h1, h2')) place.tabIndex = -1
+  place?.focus({ preventScroll: true })
 }
 
 export function useFadedLocation() {
@@ -28,6 +39,8 @@ export function useFadedLocation() {
     const show = () => {
       flushSync(() => setShown(location))
       if (newPage) startAtTop()
+      // After Back, the keyboard continues at the link that was opened.
+      else if (!isNew) focusLinkTo(shown.pathname)
     }
     if (!document.startViewTransition || isStill()) {
       queueMicrotask(show)

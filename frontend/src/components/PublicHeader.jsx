@@ -10,7 +10,7 @@ function PublicHeader({ children }) {
   return (
     <header className="public-header sticky-header" ref={header}>
       <Link className="public-header__brand" to="/">
-        <Mark /> Orrery
+        <Mark /> <span className="public-header__name">Orrery</span>
       </Link>
       <nav className="public-header__nav" aria-label="Main">
         {children}

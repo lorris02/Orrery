@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import { changePassword, confirmEmailChange, requestEmailChange } from '../api.js'
 import AccountForm from './AccountForm.jsx'
@@ -31,20 +32,27 @@ function EmailSettings({ user }) {
   const [code, setCode] = useState('')
   const [codeSent, setCodeSent] = useState(false)
   const [notice, setNotice] = useState('')
+  const section = useRef(null)
 
   const isCurrent = email.trim().toLowerCase() === user.data?.email.toLowerCase()
+
+  function showForm(withCode) {
+    flushSync(() => setCodeSent(withCode))
+    // The button that was pressed is gone, so the focus needs a new place.
+    section.current.querySelector('.field__input').focus()
+  }
 
   function reset(text) {
     setEmail('')
     setPassword('')
     setCode('')
-    setCodeSent(false)
     setNotice(text)
+    showForm(false)
   }
 
   function askForCode() {
     setPassword('')
-    setCodeSent(true)
+    showForm(true)
     setNotice(`We sent a 6-digit code to ${email}. Your email changes once you enter it.`)
   }
 
@@ -54,7 +62,7 @@ function EmailSettings({ user }) {
   }
 
   return (
-    <section className="section card">
+    <section className="section card" ref={section}>
       <h2 className="section__title">Email</h2>
       {user.data && (
         <p>
@@ -103,7 +111,7 @@ function EmailSettings({ user }) {
         </AccountForm>
       )}
       {!codeSent && (
-        <button className="link-button" type="button" onClick={() => setCodeSent(true)}>
+        <button className="link-button" type="button" onClick={() => showForm(true)}>
           I already have a code
         </button>
       )}

@@ -16,7 +16,7 @@ import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 
 const CLOSE_AFTER_PX = 80
-const ON_PHONE = '(width < 48rem)'
+const AS_SHEET = '(width < 48rem) and (height >= 30rem)'
 
 function useSheetDrag(onClose) {
   const [drag, setDrag] = useState(null)
@@ -26,7 +26,7 @@ function useSheetDrag(onClose) {
     distance,
     handlers: {
       onPointerDown(event) {
-        if (event.target.closest('button') || !window.matchMedia(ON_PHONE).matches) return
+        if (event.target.closest('button') || !window.matchMedia(AS_SHEET).matches) return
         event.currentTarget.setPointerCapture(event.pointerId)
         setDrag({ start: event.clientY, now: event.clientY })
       },
@@ -83,7 +83,7 @@ function DayDetail({ days, time, kind, onSelect, onClose }) {
   const place = isOnGithub(time) ? 'github' : 'kept'
 
   useEffect(() => {
-    if (!window.matchMedia(ON_PHONE).matches) {
+    if (!window.matchMedia(AS_SHEET).matches) {
       sheet.current.scrollIntoView({ block: 'nearest' })
       return
     }

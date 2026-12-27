@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { BookMarked, Keyboard, LogOut, Search, Settings } from 'lucide-react'
 import { Link } from 'react-router'
+import { formatCount } from '../format.js'
 import { PAGES, SETTINGS } from '../places.js'
 import { showToast } from '../toast.js'
 import { useLogOut } from '../useLogOut.js'
@@ -93,7 +94,8 @@ function Palette({ repos, onClose, onShortcuts }) {
     ...find([leave, help], query),
   ]
   const groups = [...new Set(items.map((item) => item.group))]
-  const optionId = (index) => `${id}-${index}`
+  // Named after the place, so a screen reader hears when typing changes the first result.
+  const optionId = ({ path, label }) => `${id}-${(path ?? label).replace(/\W+/g, '-')}`
 
   useEffect(() => {
     list.current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
@@ -120,7 +122,7 @@ function Palette({ repos, onClose, onShortcuts }) {
           aria-label="Search repos, pages, and settings"
           aria-expanded={items.length > 0}
           aria-controls={`${id}-list`}
-          aria-activedescendant={items.length > 0 ? optionId(active) : undefined}
+          aria-activedescendant={items.length > 0 ? optionId(items[active]) : undefined}
           aria-autocomplete="list"
           autoComplete="off"
           spellCheck={false}
@@ -148,7 +150,7 @@ function Palette({ repos, onClose, onShortcuts }) {
                   <Option
                     key={item.path ?? item.label}
                     item={item}
-                    id={optionId(index)}
+                    id={optionId(item)}
                     active={index === active}
                     onClose={onClose}
                   />
@@ -158,7 +160,7 @@ function Palette({ repos, onClose, onShortcuts }) {
         ))}
       </div>
       <p className={items.length > 0 ? 'visually-hidden' : 'palette__empty'} role="status">
-        {items.length > 0 ? '' : `Nothing matches “${query.trim()}”.`}
+        {items.length > 0 ? formatCount(items.length, 'result') : `Nothing matches “${query.trim()}”.`}
       </p>
     </Dialog>
   )

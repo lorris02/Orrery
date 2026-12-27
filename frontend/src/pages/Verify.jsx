@@ -30,6 +30,8 @@ function Verify() {
   async function handleResend() {
     if (resending) return
     setResending(true)
+    // The same answer twice would otherwise look like nothing happened.
+    setNotice('')
     try {
       const response = await resendCode(email)
       setNotice(RESEND_TEXT[response.status] ?? GENERAL_ERROR)

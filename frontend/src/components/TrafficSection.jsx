@@ -38,6 +38,9 @@ function TrafficSection({ days, controls, marked, onSelect, ...rest }) {
           <DayDetail days={days} time={marked} kind={kind} onSelect={onSelect} onClose={close} />
         )}
       </ChartSection>
+      <p className="visually-hidden" role="status">
+        {canShow && 'The selected day is shown below the chart.'}
+      </p>
     </div>
   )
 }

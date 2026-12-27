@@ -3,6 +3,17 @@ import { usePageTitle } from '../usePageTitle.js'
 
 const RELEASES = [
   {
+    version: '0.11.1',
+    date: 'December 27, 2026',
+    changes: [
+      'J, K, and E also work on small windows while a change is open.',
+      'After going back, the keyboard continues where you left off.',
+      'Screen readers say which change, day, or page you opened, and how many results a search has.',
+      'Large browser text, 400% zoom, and high contrast mode work better.',
+      'Codes arrive sooner after an email outage, and Alerts tells you if your address was refused.',
+    ],
+  },
+  {
     version: '0.11.0',
     date: 'December 27, 2026',
     changes: [

@@ -1,16 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { ChartColumn } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { formatDay, formatTime } from '../format.js'
-import { hasModifier, isInOverlay, isTyping } from '../keys.js'
 import { changesTiming } from '../timing.js'
+import { useChangeKeys } from '../useChangeKeys.js'
 import BusyButton from './BusyButton.jsx'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
-
-const STEPS = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }
 
 function groupByDay(items) {
   const days = new Map()
@@ -19,32 +17,6 @@ function groupByDay(items) {
     days.set(day, [...(days.get(day) ?? []), item])
   })
   return [...days]
-}
-
-function useListKeys(list, onMarkRead) {
-  useEffect(() => {
-    function handleKey(event) {
-      const { target } = event
-      // Caps Lock turns the letters into capitals.
-      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-      if (hasModifier(event) || isTyping(event) || isInOverlay(event)) return
-      if (key === 'e') {
-        onMarkRead()
-        return
-      }
-      const inList = list.current.contains(target)
-      if (!(key in STEPS) || (key.startsWith('Arrow') && !inList)) return
-      event.preventDefault()
-      const rows = [...list.current.querySelectorAll('.change')]
-      const focused = rows.indexOf(document.activeElement)
-      const now = focused < 0 ? rows.findIndex((row) => row.hasAttribute('aria-current')) : focused
-      const next = rows[Math.min(rows.length - 1, Math.max(0, now + STEPS[key]))]
-      next?.click()
-      next?.focus()
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [list, onMarkRead])
 }
 
 function Row({ item, selected }) {
@@ -81,8 +53,22 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
   const items = data?.notifications ?? []
   const shown = onExpand ? items.slice(0, FIRST_SHOWN) : items
   const hasMore = canShowMore || shown.length < items.length
-  useListKeys(list, () => {
-    if (current && !current.read_at) markRead(current.id)
+
+  function step(by) {
+    const rows = [...list.current.querySelectorAll('.change')]
+    const focused = rows.indexOf(document.activeElement)
+    const now = focused < 0 ? rows.findIndex((row) => row.hasAttribute('aria-current')) : focused
+    const next = rows[Math.min(rows.length - 1, Math.max(0, now + by))]
+    next?.click()
+    next?.focus()
+  }
+
+  useChangeKeys({
+    onStep: step,
+    onMarkRead: () => {
+      if (current && !current.read_at) markRead(current.id)
+    },
+    arrowsIn: list,
   })
 
   function showOlder() {
