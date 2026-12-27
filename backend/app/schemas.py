@@ -12,7 +12,15 @@ from pydantic import (
     SecretStr,
 )
 
-LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
+
+def _refuse_encoded(email: str) -> str:
+    # Email software decodes this, so the message would go to another address or crash.
+    if "=?" in email:
+        raise ValueError("This email address can't be used")
+    return email
+
+
+LowercaseEmail = Annotated[EmailStr, AfterValidator(_refuse_encoded), AfterValidator(str.lower)]
 NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
 AlertType = Literal["follow", "unfollow", "star", "unstar", "fork"]
 AlertMode = Literal["instant", "daily"]
