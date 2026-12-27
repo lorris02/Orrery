@@ -241,4 +241,4 @@ def test_check_does_not_read_readmes_from_the_database(db: Session, account: Git
         event.remove(db.get_bind(), "before_cursor_execute", note)
 
     assert any("FROM repos" in query for query in queries)
-    assert not any("readme_html" in query for query in queries)
+    assert not any("readme_html" in query.partition("FROM")[0] for query in queries)

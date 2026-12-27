@@ -157,7 +157,8 @@ class RepoListItem(RepoOut):
 
 class RepoDetailOut(RepoOut):
     url: str
-    readme_html: str | None
+    # Saved as an empty text when the repo has none.
+    readme_html: Annotated[str | None, AfterValidator(lambda text: text or None)]
 
 
 class RepoListOut(BaseModel):

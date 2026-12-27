@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, NamedTuple
@@ -19,11 +20,14 @@ from app.models import (
 from app.services import github
 from app.services.alerts import send_alerts
 
+logger = logging.getLogger(__name__)
+
 FollowerTracking = Literal["hourly", "daily", "count"]
 HOURLY_UP_TO = 5_000
 DAILY_UP_TO = 50_000
 DAILY_GAP = timedelta(hours=23)
 ASK_ABOUT_AT_MOST = 20
+READMES_A_CHECK = 50
 
 
 class KnownFollower(NamedTuple):
@@ -51,14 +55,17 @@ def last_follower_count(db: Session, account_id: int) -> int | None:
     )
 
 
-def check_account(db: Session, account_id: int, started_by_user: bool = False) -> bool:
-    """Returns True when a new install of the GitHub App made the traffic due at once."""
+def check_account(
+    db: Session, account_id: int, started_by_user: bool = False, after_install: bool = False
+) -> bool:
+    """Returns True when an install of the GitHub App made the traffic due at once."""
     account = db.get(GithubAccount, account_id)
     if account is None:
         return False
     token = github.get_access_token(db, account)
     # A user who is waiting may use the allowance that hourly checks leave untouched.
     reserve = 0 if started_by_user else github.CHECK_RESERVE
+    started = datetime.now(UTC)
 
     with github.new_client() as client:
         # Everything is read before anything is saved, so a failed request can't look like
@@ -66,37 +73,46 @@ def check_account(db: Session, account_id: int, started_by_user: bool = False) -
         profile = github.get_profile(client, token)
         tracking = follower_tracking(profile.followers)
         followers = None
-        left: set[str] = set()
+        asked: dict[str, bool] = {}
         if _names_are_due(account, tracking):
             followers = github.list_followers(client, token, profile.username, reserve)
             missing = _find_missing(_known_followers(db, account), followers)
-            left = _confirm_left(client, token, profile.username, missing)
+            asked = _ask_who_follows(client, token, profile.username, missing, followers)
         found = github.list_public_repos(client, token, profile.username, reserve)
         installation = github.find_installation(client, token, account.github_user_id)
 
         # The lock keeps an import running at the same time from recording the same change twice.
         db.refresh(account, with_for_update=True)
-        github.save_profile(account, profile)
+        if account.checked_at and account.checked_at > started:
+            # A check that began later has already saved newer numbers.
+            db.rollback()
+            return False
+        github.save_profile(account, profile, started)
+        account.access_lost_at = None
         if followers is not None:
-            _save_followers(db, account, followers, left)
+            _save_followers(db, account, followers, asked)
         elif tracking == "count":
             _save_total(db, account, profile.followers)
         _save_count(db, account, profile.followers)
-        new_repos = save_repos(db, account, found)
+        save_repos(db, account, found)
         newly_installed = installation not in (None, account.installation_id)
         account.installation_id = installation
-        if newly_installed:
+        traffic_is_due = newly_installed or (after_install and installation is not None)
+        if traffic_is_due:
             _start_traffic(db, account)
+        if newly_installed:
+            account.traffic_read_at = None
         send_alerts(db, account)
         db.commit()
         # The READMEs come last, so the numbers show up quickly.
-        repos = _saved_repos(db, account, found) if started_by_user else new_repos
+        repos = (
+            _saved_repos(db, account, found) if started_by_user else _without_readme(db, account)
+        )
         save_readmes(db, client, token, profile.username, repos)
-    return newly_installed
+    return traffic_is_due
 
 
 def _start_traffic(db: Session, account: GithubAccount) -> None:
-    account.traffic_read_at = None
     # Without the app these repos were skipped, which also counts as read for that day.
     db.execute(
         update(Repo).where(Repo.github_account_id == account.id).values(traffic_saved_on=None)
@@ -137,17 +153,27 @@ def _find_missing(known: Known, followers: Mapping[int, str]) -> list[str]:
     ]
 
 
-def _confirm_left(
-    client: httpx2.Client, token: str, username: str, missing: Sequence[str]
-) -> set[str]:
+def _ask_who_follows(
+    client: httpx2.Client,
+    token: str,
+    username: str,
+    missing: Sequence[str],
+    followers: Mapping[int, str],
+) -> dict[str, bool]:
     # The list comes in pages, and someone can slip between two of them while it is read.
     if len(missing) > ASK_ABOUT_AT_MOST:
-        return set()
-    return {login for login in missing if not github.still_follows(client, token, login, username)}
+        return {}
+    taken = set(followers.values())
+    return {
+        login: github.still_follows(client, token, login, username)
+        for login in missing
+        # GitHub would answer for the person who has the name now.
+        if login not in taken
+    }
 
 
 def _save_followers(
-    db: Session, account: GithubAccount, followers: Mapping[int, str], left: set[str]
+    db: Session, account: GithubAccount, followers: Mapping[int, str], asked: Mapping[str, bool]
 ) -> None:
     now = datetime.now(UTC)
     first_read = account.followers_read_at is None
@@ -181,12 +207,29 @@ def _save_followers(
             }
         )
 
-    # When too many are missing to ask about each, the next check decides.
+    taken = set(followers.values())
+
+    def is_gone(row: KnownFollower) -> bool:
+        if row.follower_login in taken:
+            return True
+        # When too many are missing to ask about each, the next check decides.
+        still_follows = asked.get(row.follower_login)
+        return row.missing_since is not None if still_follows is None else not still_follows
+
     removed = {
         row.follower_login: row.follower_github_id
         for row in known
-        if row.follower_login in missing and (row.follower_login in left or row.missing_since)
+        if row.follower_login in missing and is_gone(row)
     }
+    if confirmed := [login for login, follows in asked.items() if follows]:
+        db.execute(
+            update(CurrentFollower)
+            .where(
+                CurrentFollower.github_account_id == account.id,
+                CurrentFollower.follower_login.in_(confirmed),
+            )
+            .values(missing_since=None)
+        )
     if len(missing) > ASK_ABOUT_AT_MOST:
         unsure = missing - set(removed)
         db.execute(
@@ -256,18 +299,14 @@ def _save_count(db: Session, account: GithubAccount, followers: int) -> None:
     )
 
 
-def save_repos(
-    db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]
-) -> list[Repo]:
+def save_repos(db: Session, account: GithubAccount, found: Sequence[github.PublicRepo]) -> None:
     now = datetime.now(UTC)
     saved = {repo.github_repo_id: repo for repo in _saved_repos(db, account, found)}
-    new_repos: list[Repo] = []
     for item in found:
         repo = saved.get(item.github_repo_id)
         if repo is None:
             repo = Repo(github_account_id=account.id, github_repo_id=item.github_repo_id)
             db.add(repo)
-            new_repos.append(repo)
         else:
             for kind, amount in _count_changes(repo, item):
                 db.add(RepoEvent(repo_id=repo.id, type=kind, amount=amount, happened_at=now))
@@ -287,7 +326,6 @@ def save_repos(
         )
         .values(is_listed=False)
     )
-    return new_repos
 
 
 def _saved_repos(
@@ -303,6 +341,16 @@ def _saved_repos(
     return db.scalars(query.execution_options(populate_existing=True)).all()
 
 
+def _without_readme(db: Session, account: GithubAccount) -> Sequence[Repo]:
+    return db.scalars(
+        select(Repo)
+        .where(Repo.github_account_id == account.id, Repo.is_listed, Repo.readme_html.is_(None))
+        .options(defer(Repo.readme_html))
+        .order_by(Repo.id)
+        .limit(READMES_A_CHECK)
+    ).all()
+
+
 def _count_changes(repo: Repo, item: github.PublicRepo) -> list[tuple[str, int]]:
     counts = [
         ("star", item.stars - repo.stars),
@@ -316,5 +364,12 @@ def save_readmes(
     db: Session, client: httpx2.Client, token: str, username: str, repos: Sequence[Repo]
 ) -> None:
     for repo in repos:
-        repo.readme_html = github.get_readme(client, token, username, repo.name)
+        try:
+            # Empty means it has none. NULL means it wasn't read yet, so the next check does it.
+            repo.readme_html = github.get_readme(client, token, username, repo.name) or ""
+        except (github.GithubRateLimitError, github.GithubAccessLostError):
+            logger.warning("READMEs of account %s wait for the next check", repo.github_account_id)
+            return
+        except github.GithubError:
+            logger.warning("README of repo %s could not be read", repo.id)
         db.commit()

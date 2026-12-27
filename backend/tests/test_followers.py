@@ -181,7 +181,7 @@ def test_removed_access_stops_tracking_and_tells_the_user_once(
 ) -> None:
     outbox.clear()
     github.revoked = True
-    for _ in range(3):
+    for _ in range(work.LOST_AFTER_TRIES - 1):
         run_check(db)
     assert client.get("/github").json()["needs_reconnect"] is False
     run_check(db)
@@ -200,7 +200,7 @@ def test_no_notice_by_email_when_email_is_off(
     client.patch("/settings/notifications", json={"email_enabled": False})
     outbox.clear()
     github.revoked = True
-    for _ in range(4):
+    for _ in range(work.LOST_AFTER_TRIES):
         run_check(db)
 
     assert outbox == []
@@ -211,7 +211,7 @@ def test_reconnecting_starts_tracking_again(
     client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
 ) -> None:
     github.revoked = True
-    for _ in range(4):
+    for _ in range(work.LOST_AFTER_TRIES):
         run_check(db)
     github.revoked = False
     github.followers.append("cat")
@@ -228,7 +228,7 @@ def test_expired_renewal_token_counts_as_lost_access(
     github.refresh_works = False
     account.token_expires_at = datetime.now(UTC) - timedelta(hours=1)
     db.commit()
-    for _ in range(4):
+    for _ in range(work.LOST_AFTER_TRIES):
         run_check(db)
 
     assert client.get("/github").json()["needs_reconnect"] is True
