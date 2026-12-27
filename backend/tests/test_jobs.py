@@ -1,4 +1,6 @@
 import pytest
+from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
 
 from app import jobs, worker
 from app.celery_app import celery_app
@@ -82,3 +84,69 @@ def test_every_scheduled_job_exists() -> None:
 
 def test_worker_module_is_importable() -> None:
     assert callable(worker.start) and callable(worker.stop)
+
+
+def test_only_one_run_is_planned(queued: list[float | None]) -> None:
+    jobs.queue_due_work(600)
+    jobs.queue_due_work(600)
+    jobs.queue_due_work(700)
+
+    assert queued == [600]
+
+
+def test_an_earlier_run_is_still_planned(queued: list[float | None]) -> None:
+    jobs.queue_due_work(600)
+    jobs.queue_due_work(60)
+    jobs.queue_due_work()
+    jobs.queue_due_work()
+
+    assert queued == [600, 60, None]
+
+
+def test_a_started_run_makes_room_for_the_next(
+    monkeypatch: pytest.MonkeyPatch, queued: list[float | None]
+) -> None:
+    plan(monkeypatch, work_in=0, emails_in=None)
+    jobs.queue_due_work()
+    jobs.run_due_work.apply()
+
+    assert queued == [None, None]
+
+
+def test_a_late_run_leaves_a_later_plan_alone(
+    monkeypatch: pytest.MonkeyPatch, queued: list[float | None]
+) -> None:
+    plan(monkeypatch, work_in=600, emails_in=None)
+    jobs.queue_due_work(600)
+    jobs.run_due_work.apply()
+
+    assert queued == [600]
+
+
+def test_a_lost_run_does_not_stop_the_jobs(queued: list[float | None]) -> None:
+    jobs.queue_due_work(60)
+
+    assert 60 <= redis_client.ttl(jobs.PLANNED_KEY) <= 61
+
+
+def test_a_run_that_cannot_be_queued_is_not_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(countdown: float | None = None) -> None:
+        raise OperationalError
+
+    monkeypatch.setattr(jobs.run_due_work, "apply_async", fail)
+    with pytest.raises(OperationalError):
+        jobs.queue_due_work()
+
+    assert not redis_client.exists(jobs.PLANNED_KEY)
+
+
+def test_a_run_is_queued_when_the_plan_cannot_be_read(
+    monkeypatch: pytest.MonkeyPatch, queued: list[float | None]
+) -> None:
+    def fail(*args: object) -> None:
+        raise RedisError
+
+    monkeypatch.setattr(redis_client, "get", fail)
+    jobs.queue_due_work()
+
+    assert queued == [None]
