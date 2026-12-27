@@ -51,7 +51,7 @@ Not built yet, planned for v1.1: FR2 (Google login), FR4 (login codes), FR5 (two
 - NFR12 (Security): Logging out shall end the session on the server. Changing the password or email shall end all others.
 - NFR13 (Security): Requests that change data shall be refused when they come from another site.
 - NFR2 (Security): GitHub access tokens shall be stored encrypted.
-- NFR9 (Security): Login shall be blocked for 15 minutes after 5 failed attempts.
+- NFR9 (Security): Login shall be blocked for 15 minutes after 5 failed attempts from one visitor, or 50 for one account from all visitors together.
 - NFR3 (Performance): Dashboard and repo pages shall load in under 1 second.
 - NFR4 (Reliability): If a GitHub check fails, the system shall retry it up to 3 times before marking it failed.
 - NFR5 (Reliability): If GitHub data can't load, the user shall see a clear error message and when the data was last updated.

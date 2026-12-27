@@ -1,18 +1,21 @@
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import AuthToken, User
-from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
+from app.ratelimit import Guesses, allow_attempt, clear_attempts
 from app.security import generate_code, hash_password, hash_token, verify_password
 from app.services import emails, sessions
 from app.services.breaches import LeakedPasswordError, refuse_leaked
 from app.services.errors import ServerBusyError, TooManyAttemptsError, WrongPasswordError
 
 CODE_LIFETIME = timedelta(hours=1)
+# In 15 minutes, by all visitors together. A code has 6 digits, so it allows fewer.
+LOGINS_PER_ACCOUNT = 50
+CODES_PER_ACCOUNT = 20
 
 
 class EmailTakenError(Exception):
@@ -33,6 +36,10 @@ class InvalidLoginError(Exception):
 
 class EmailNotVerifiedError(Exception):
     pass
+
+
+def _login_guesses(email: str, visitor: str | None) -> Guesses:
+    return Guesses(f"login_fail:{email}", visitor, LOGINS_PER_ACCOUNT)
 
 
 def _require_codes(db: Session) -> None:
@@ -134,15 +141,15 @@ def resend_verify_code(db: Session, email: str) -> None:
         _send_verify_code(db, user)
 
 
-def verify_email(db: Session, email: str, code: str) -> User:
-    attempts_key = f"verify_fail:{email}"
-    if not allow_attempt(attempts_key):
+def verify_email(db: Session, email: str, code: str, visitor: str | None) -> User:
+    guesses = Guesses(f"verify_fail:{email}", visitor, CODES_PER_ACCOUNT)
+    if not guesses.allow():
         raise TooManyAttemptsError
 
     user = _use_code(db, email, "verify", code)
     user.email_verified = True
     db.commit()
-    clear_attempts(attempts_key)
+    guesses.clear()
     return user
 
 
@@ -156,15 +163,15 @@ def request_password_reset(db: Session, email: str) -> None:
         _send_code(db, user, "reset", "Reset your password", "password reset")
 
 
-def reset_password(db: Session, email: str, code: str, password: str) -> None:
-    attempts_key = f"reset_fail:{email}"
-    if not allow_attempt(attempts_key):
+def reset_password(db: Session, email: str, code: str, password: str, visitor: str | None) -> None:
+    guesses = Guesses(f"reset_fail:{email}", visitor, CODES_PER_ACCOUNT)
+    if not guesses.allow():
         raise TooManyAttemptsError
 
     try:
         refuse_leaked(password)
     except LeakedPasswordError:
-        give_back_attempt(attempts_key)
+        guesses.give_back()
         raise
     user = _use_code(db, email, "reset", code)
     user.password_hash = hash_password(password)
@@ -172,61 +179,77 @@ def reset_password(db: Session, email: str, code: str, password: str) -> None:
     # The code came from the user's inbox, which is the same proof email confirmation asks for.
     user.email_verified = True
     db.commit()
-    clear_attempts(attempts_key)
-    clear_attempts(f"login_fail:{email}")
+    guesses.clear()
+    _login_guesses(email, visitor).clear()
 
 
-def log_in(db: Session, email: str, password: str) -> User:
-    attempts_key = f"login_fail:{email}"
-    if not allow_attempt(attempts_key):
+def log_in(db: Session, email: str, password: str, visitor: str | None) -> User:
+    """The user row stays locked until the caller has started the session."""
+    guesses = _login_guesses(email, visitor)
+    if not guesses.allow():
         raise TooManyAttemptsError
 
     user = db.scalar(select(User).where(User.email == email))
+    checked = user.password_hash if user else None
     # Gives the database connection back while this login waits for its turn.
     db.commit()
     try:
-        matches, new_hash = verify_password(password, user.password_hash if user else None)
+        matches, new_hash = verify_password(password, checked)
     except ServerBusyError:
-        give_back_attempt(attempts_key)
+        guesses.give_back()
         raise
-    if not matches or user is None:
+    if not matches or user is None or not _is_unchanged(db, user, email, checked):
         raise InvalidLoginError
     if new_hash:
         user.password_hash = new_hash
-        db.commit()
-    clear_attempts(attempts_key)
+    guesses.clear()
     if not user.email_verified:
         raise EmailNotVerifiedError
     return user
 
 
-def check_password(user: User, password: str) -> None:
+def _is_unchanged(db: Session, user: User, email: str, password_hash: str | None) -> bool:
+    """Checking a password takes a while, and a reset or change can finish in the meantime."""
+    try:
+        db.refresh(user, with_for_update=True)
+    except InvalidRequestError:
+        return False
+    return user.email == email and user.password_hash == password_hash
+
+
+def check_password(user: User, password: str, visitor: str | None) -> None:
     # Shares the login counter, so this can't be used to guess more passwords than login allows.
-    attempts_key = f"login_fail:{user.email}"
-    if not allow_attempt(attempts_key):
+    guesses = _login_guesses(user.email, visitor)
+    if not guesses.allow():
         raise TooManyAttemptsError
     try:
         matches, _ = verify_password(password, user.password_hash)
     except ServerBusyError:
-        give_back_attempt(attempts_key)
+        guesses.give_back()
         raise
     if not matches:
         raise WrongPasswordError
-    clear_attempts(attempts_key)
+    guesses.clear()
 
 
-def change_password(db: Session, user: User, current: str, new: str) -> None:
-    check_password(user, current)
+def change_password(db: Session, user: User, current: str, new: str, visitor: str | None) -> None:
+    email, checked = user.email, user.password_hash
+    check_password(user, current, visitor)
     refuse_leaked(new)
-    user.password_hash = hash_password(new)
+    new_hash = hash_password(new)
+    if not _is_unchanged(db, user, email, checked):
+        raise WrongPasswordError
+    user.password_hash = new_hash
     sessions.end_all(db, user)
     db.commit()
 
 
-def request_email_change(db: Session, user: User, email: str, password: str) -> None:
+def request_email_change(
+    db: Session, user: User, email: str, password: str, visitor: str | None
+) -> None:
     if not allow_attempt(f"email_request:{user.email}"):
         raise TooManyAttemptsError
-    check_password(user, password)
+    check_password(user, password, visitor)
     _require_codes(db)
     if db.scalar(select(User.id).where(User.email == email)):
         raise EmailTakenError

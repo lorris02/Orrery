@@ -155,7 +155,8 @@ def _apply_daily_limit(db: Session) -> None:
         return
     late = update(Email).where(Email.state == "waiting", Email.next_try_at <= now)
     if sent < settings.email_daily_limit:
-        late = late.where(Email.kind != "code")
+        # A warning to a fixed address is as urgent as a code.
+        late = late.where(Email.kind != "code", Email.to_address.is_(None))
     db.execute(late.values(next_try_at=_tomorrow(now)))
 
 

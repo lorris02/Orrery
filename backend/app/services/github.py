@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 import httpx2
+from cryptography.fernet import InvalidToken
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -195,7 +196,10 @@ def get_offer(user: User, take: bool = False) -> Offer | None:
     kept = redis_client.getdel(key) if take else redis_client.get(key)
     if not kept:
         return None
-    offer = json.loads(decrypt(str(kept)))
+    try:
+        offer = json.loads(decrypt(str(kept)))
+    except InvalidToken:
+        return None
     tokens = Tokens(offer["access_token"], offer["refresh_token"], _time(offer["expires_at"]))
     return Offer(offer["github_user_id"], tokens)
 
@@ -270,21 +274,29 @@ def _revoke_access(token: str) -> None:
 
 def get_access_token(db: Session, account: GithubAccount) -> str:
     if not _needs_renewal(account):
-        return decrypt(account.access_token)
+        return _read_token(account.access_token)
 
     # A renewal token works once, so the lock stops two jobs from using the same one.
     db.refresh(account, with_for_update=True)
     if _needs_renewal(account):
         if account.refresh_token is None:
             raise GithubAccessLostError
-        body = {"grant_type": "refresh_token", "refresh_token": decrypt(account.refresh_token)}
+        body = {"grant_type": "refresh_token", "refresh_token": _read_token(account.refresh_token)}
         try:
             with new_client() as client:
                 _store_tokens(account, _request_tokens(client, body))
         except (httpx2.HTTPError, KeyError, TypeError, ValueError):
             raise GithubError from None
     db.commit()
-    return decrypt(account.access_token)
+    return _read_token(account.access_token)
+
+
+def _read_token(saved: str) -> str:
+    try:
+        return decrypt(saved)
+    except InvalidToken:
+        # Saved with another encryption key, so only a new connection helps.
+        raise GithubAccessLostError from None
 
 
 def get_profile(client: httpx2.Client, token: str) -> Profile:
