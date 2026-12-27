@@ -43,6 +43,10 @@
   padding: 1.5rem 1rem;
 }
 
+.auth__main:focus {
+  outline: none;
+}
+
 .auth-form {
   max-width: 24rem;
 }

@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { logIn } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
 import Field from '../components/Field.jsx'
 import { setSession } from '../session.js'
+import { useSkipWhenLoggedIn } from '../useSkipWhenLoggedIn.js'
 
 const ERROR_TEXT = {
   401: 'Wrong email or password.',
-  403: 'Confirm your email before logging in.',
   422: 'Enter a valid email and password.',
   429: 'Too many attempts. Try again in 15 minutes.',
 }
@@ -18,18 +18,30 @@ function Login() {
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
 
-  useEffect(() => setSession(false), [])
+  const next = state?.from ?? '/'
+  useSkipWhenLoggedIn(next)
 
   return (
     <AuthForm
       title="Log in"
       notice={state?.notice}
       submitLabel="Log in"
-      errorText={ERROR_TEXT}
+      errorText={{
+        ...ERROR_TEXT,
+        403: (
+          <>
+            Confirm your email first.{' '}
+            <Link to="/verify" state={{ email }}>
+              Enter your code or get a new one
+            </Link>
+            .
+          </>
+        ),
+      }}
       onSubmit={() => logIn(email, password)}
       onSuccess={() => {
         setSession(true)
-        navigate('/', { replace: true })
+        navigate(next, { replace: true })
       }}
       footer={
         <>

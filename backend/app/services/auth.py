@@ -4,6 +4,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import AuthToken, User
 from app.ratelimit import allow_attempt, clear_attempts, give_back_attempt
 from app.security import generate_code, hash_password, hash_token, verify_password
@@ -92,7 +93,9 @@ def _send_code(
         user.id,
         "code",
         subject,
-        f"Your Orrery {code_name} code is {code}\n\nIt expires in 1 hour.",
+        f"Your Orrery {code_name} code is {code}\n\n"
+        "Enter it in Orrery within 1 hour. If you didn't ask for it, ignore this email "
+        "and don't share the code.",
         to_address=new_email,
     )
     db.commit()
@@ -268,8 +271,9 @@ def confirm_email_change(db: Session, user: User, code: str) -> None:
         user.id,
         "notice",
         "Your email was changed",
-        "The email address of your Orrery account was changed.\n\n"
-        "This address gets no more emails from Orrery.",
+        "The email address of your Orrery account was changed, so this address won't get "
+        "any more emails from Orrery.\n\n"
+        f"If you didn't do this, get in touch right away: {settings.frontend_url}/contact",
         to_address=old_email,
     )
     db.commit()

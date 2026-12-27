@@ -32,6 +32,10 @@ function Summary({ dashboard }) {
     setParams(time ? { day: toDateText(time) } : {}, { replace: true, preventScrollReset: true })
   }
 
+  // Without any saved day the numbers are unknown, not zero.
+  const traffic = (amount) => (data.traffic.length > 0 ? amount : null)
+  const trafficNote = data?.traffic.length > 0 ? 'Last 14 days' : 'Nothing saved yet'
+
   return (
     <div className="detail">
       {error && !data ? (
@@ -54,8 +58,8 @@ function Summary({ dashboard }) {
                 note={weekChange(data.followers_change)}
               />
               <Figure label="Stars" value={data.stars} note={weekChange(data.stars_change)} />
-              <Figure label="Views" value={data.views} note="Last 14 days" />
-              <Figure label="Clones" value={data.clones} note="Last 14 days" />
+              <Figure label="Views" value={traffic(data.views)} note={trafficNote} />
+              <Figure label="Clones" value={traffic(data.clones)} note={trafficNote} />
             </dl>
           ) : (
             <Loading what="your numbers" size="figures" />

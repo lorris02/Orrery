@@ -58,13 +58,22 @@ def disconnect(user: CurrentUser, db: DbSession) -> None:
     repos.clear_import_status(user)
 
 
+def ask_to_log_in() -> RedirectResponse:
+    """A browser follows these links itself. The site asks for the login, then comes back here."""
+    return redirect(f"{settings.frontend_url}/settings/github")
+
+
 @router.get("/connect")
-def connect(user: CurrentUser) -> RedirectResponse:
+def connect(user: OptionalUser) -> RedirectResponse:
+    if user is None:
+        return ask_to_log_in()
     return redirect(github.start_connection(user))
 
 
 @router.get("/install")
-def install(user: CurrentUser) -> RedirectResponse:
+def install(user: OptionalUser) -> RedirectResponse:
+    if user is None:
+        return ask_to_log_in()
     if not settings.github_app_slug:
         return back_to_settings("failed")
     return redirect(github.INSTALL_URL.format(settings.github_app_slug))
@@ -113,4 +122,4 @@ def callback(
     with suppress(OperationalError):
         # If the queue is down, the next hourly start does it.
         queue_due_work(work.FIRST_CHECK_AFTER.total_seconds() + 1)
-    return back_to_settings("connected")
+    return redirect(f"{settings.frontend_url}/")

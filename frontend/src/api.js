@@ -7,6 +7,11 @@ const LONGEST_PAUSE_MS = 10 * 1000
 const AWAKE_FOR_MS = 10 * 60 * 1000
 
 let answeredAt = -Infinity
+let onSessionEnd = null
+
+export function setSessionEndHandler(handler) {
+  onSessionEnd = handler
+}
 
 async function send(path, method = 'GET', body = undefined, timeout = RETRY_FOR_MS) {
   const response = await fetch(`${API_URL}${path}`, {
@@ -17,6 +22,11 @@ async function send(path, method = 'GET', body = undefined, timeout = RETRY_FOR_
     signal: AbortSignal.timeout(timeout),
   })
   answeredAt = Date.now()
+  if (response.status === 401 && onSessionEnd) {
+    onSessionEnd()
+    // The page is about to be replaced, so no caller gets an answer to show an error for.
+    return new Promise(() => {})
+  }
   return response
 }
 

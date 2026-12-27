@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { resendCode, verifyEmail } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
+import CodeField from '../components/CodeField.jsx'
 import Field from '../components/Field.jsx'
 import { GENERAL_ERROR } from '../useApi.js'
 
@@ -65,17 +66,7 @@ function Verify() {
       }
     >
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
-      <Field
-        label="Confirmation code"
-        hint="6 digits, valid for 1 hour"
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="[0-9]{6}"
-        maxLength={6}
-        value={code}
-        onChange={setCode}
-      />
+      <CodeField label="Confirmation code" value={code} onChange={setCode} />
     </AuthForm>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { resetPassword } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
+import CodeField from '../components/CodeField.jsx'
 import Field from '../components/Field.jsx'
 
 const ERROR_TEXT = {
@@ -37,17 +38,7 @@ function ResetPassword() {
       }
     >
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
-      <Field
-        label="Reset code"
-        hint="6 digits, valid for 1 hour"
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="[0-9]{6}"
-        maxLength={6}
-        value={code}
-        onChange={setCode}
-      />
+      <CodeField label="Reset code" value={code} onChange={setCode} />
       <Field
         label="New password"
         hint="At least 12 characters"

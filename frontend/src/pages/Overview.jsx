@@ -17,8 +17,9 @@ function ConnectGithub() {
     <div className="page">
       <h1 className="page__title">Connect GitHub to start your history</h1>
       <p>
-        GitHub deletes traffic after 14 days. Once it’s connected, every day is saved here, along
-        with followers, stars, and forks. The app only asks for read-only access.
+        GitHub deletes your traffic after 14 days. Connect your account, then install Orrery on the
+        repos you want to track, and every day is saved from now on. Orrery can’t change anything on
+        GitHub.
       </p>
       <a className="button" href={`${API_URL}/github/connect`}>
         Connect GitHub

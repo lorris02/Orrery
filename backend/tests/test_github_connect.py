@@ -65,9 +65,8 @@ def test_callback_saves_account_and_settings_show_username(
 ) -> None:
     assert client.get("/github").json()["username"] is None
 
-    assert (
-        finish(client, code="fake-code", state=start(client)) == f"{SETTINGS_URL}?github=connected"
-    )
+    # The overview shows the import and, when it's missing, the button to install the app.
+    assert finish(client, code="fake-code", state=start(client)) == f"{settings.frontend_url}/"
 
     assert client.get("/github").json()["username"] == "octo-test"
 
@@ -188,9 +187,16 @@ def test_github_account_can_only_belong_to_one_user(
 
 def test_logged_out_visitors_are_refused(client: TestClient, github: FakeGithub) -> None:
     assert client.get("/github").status_code == 401
-    assert client.get("/github/connect", follow_redirects=False).status_code == 401
     assert finish(client, code="fake-code", state="x") == f"{settings.frontend_url}/login"
     assert github.requests == []
+
+
+@pytest.mark.parametrize("path", ["/github/connect", "/github/install"])
+def test_links_with_an_ended_session_go_back_to_the_site(client: TestClient, path: str) -> None:
+    response = client.get(path, follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == f"{SETTINGS_URL}/github"
 
 
 def test_another_github_account_is_refused(

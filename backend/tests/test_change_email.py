@@ -66,6 +66,7 @@ def test_old_address_is_told(
     to, _, body = outbox[-1]
     assert to == logged_in
     assert new_email not in body
+    assert f"{settings.frontend_url}/contact" in body
 
 
 def test_wrong_password_sends_nothing(

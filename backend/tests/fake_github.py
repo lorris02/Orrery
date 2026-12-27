@@ -4,6 +4,7 @@ from zlib import crc32
 import httpx2
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from tests.helpers import finish, start
 
 README = "<h1>Hello</h1>"
@@ -141,4 +142,4 @@ class FakeGithub:
 
 
 def connect(client: TestClient) -> None:
-    assert finish(client, code="fake-code", state=start(client)).endswith("github=connected")
+    assert finish(client, code="fake-code", state=start(client)) == f"{settings.frontend_url}/"

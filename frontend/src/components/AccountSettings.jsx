@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { changePassword, confirmEmailChange, requestEmailChange } from '../api.js'
 import AccountForm from './AccountForm.jsx'
+import CodeField from './CodeField.jsx'
 import Field from './Field.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
@@ -23,21 +24,12 @@ const PASSWORD_ERROR = {
   422: 'Use a new password of 12 to 128 characters.',
 }
 
-function useLogInAgain() {
-  const navigate = useNavigate()
-  return (response, next) => {
-    if (response.status === 401) navigate('/login', { replace: true })
-    else next()
-  }
-}
-
 function EmailSettings({ user }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [codeSent, setCodeSent] = useState(false)
   const [notice, setNotice] = useState('')
-  const orLogIn = useLogInAgain()
 
   function reset(text) {
     setEmail('')
@@ -47,17 +39,16 @@ function EmailSettings({ user }) {
     setNotice(text)
   }
 
-  const askForCode = (response) =>
-    orLogIn(response, () => {
-      setPassword('')
-      setCodeSent(true)
-      setNotice(`We sent a 6-digit code to ${email}. Your email changes once you enter it.`)
-    })
-  const finish = (response) =>
-    orLogIn(response, () => {
-      reset(`Your email is now ${email}. Other devices are logged out.`)
-      user.reload()
-    })
+  function askForCode() {
+    setPassword('')
+    setCodeSent(true)
+    setNotice(`We sent a 6-digit code to ${email}. Your email changes once you enter it.`)
+  }
+
+  function finish() {
+    reset(`Your email is now ${email}. Other devices are logged out.`)
+    user.reload()
+  }
 
   return (
     <section className="section card">
@@ -79,17 +70,7 @@ function EmailSettings({ user }) {
           onSuccess={finish}
           onCancel={() => reset('')}
         >
-          <Field
-            label="Code"
-            hint="6 digits, valid for 1 hour"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            value={code}
-            onChange={setCode}
-          />
+          <CodeField label="Code" value={code} onChange={setCode} />
         </AccountForm>
       ) : (
         <AccountForm
@@ -126,14 +107,12 @@ function PasswordSettings({ user }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [notice, setNotice] = useState('')
-  const orLogIn = useLogInAgain()
 
-  const finish = (response) =>
-    orLogIn(response, () => {
-      setCurrent('')
-      setNext('')
-      setNotice('Your password is changed. Other devices are logged out.')
-    })
+  function finish() {
+    setCurrent('')
+    setNext('')
+    setNotice('Your password is changed. Other devices are logged out.')
+  }
 
   return (
     <section className="section card">
