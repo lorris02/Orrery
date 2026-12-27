@@ -221,3 +221,35 @@ def test_other_users_data_is_hidden(
 )
 def test_login_is_required(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 401
+
+
+def test_old_referrers_are_not_shown_as_current(
+    client: TestClient, db: Session, popular: Repo
+) -> None:
+    db.execute(delete(TrafficDaily))
+    db.execute(delete(TrafficReferrer))
+    for days in (200, 20):
+        referrer = TrafficReferrer(
+            repo_id=popular.id, date=ago(days), referrer=f"{days}.example", count=5, uniques=5
+        )
+        db.add(referrer)
+    add_traffic(db, popular, 6, 3, 1)
+    add_traffic(db, popular, 20, 3, 1)
+    add_traffic(db, popular, 200, 3, 1)
+    db.commit()
+
+    def shown(query: str = "") -> list[str]:
+        answer = client.get(f"/repos/{popular.id}/traffic{query}").json()
+        return [item["referrer"] for item in answer["referrers"]]
+
+    assert shown() == []
+    assert shown(f"?to={ago(20)}") == ["20.example"]
+    assert shown(f"?to={ago(100)}") == ["200.example"]
+
+
+def test_change_in_7_days_has_7_days(client: TestClient, db: Session, popular: Repo) -> None:
+    for days in (6, 7):
+        db.add(RepoEvent(repo_id=popular.id, type="star", amount=days, happened_at=noon(days)))
+    db.commit()
+
+    assert client.get("/dashboard/summary").json()["stars_change"] == 6

@@ -62,13 +62,17 @@ def traffic_history(
     if last:
         days = days.where(TrafficDaily.date <= last)
         newest = newest.where(TrafficReferrer.date <= last)
+    saved = db.scalars(days.order_by(TrafficDaily.date)).all()
     # Each saved day of referrers already covers GitHub's last 14 days, so only one is shown.
+    # An older one says nothing about the newest days: GitHub had no referrers for them.
+    if saved:
+        newest = newest.where(TrafficReferrer.date > saved[-1].date - timedelta(days=TRAFFIC_DAYS))
     referrers = (
         select(TrafficReferrer)
         .where(TrafficReferrer.repo_id == repo.id, TrafficReferrer.date == newest.scalar_subquery())
         .order_by(TrafficReferrer.count.desc(), TrafficReferrer.referrer)
     )
-    return db.scalars(days.order_by(TrafficDaily.date)).all(), db.scalars(referrers).all()
+    return saved, db.scalars(referrers).all()
 
 
 def dashboard(db: Session, user: User) -> DashboardOut:
@@ -77,7 +81,7 @@ def dashboard(db: Session, user: User) -> DashboardOut:
         return DashboardOut(connected=False)
     account_id = account.id
     today = _today()
-    since = datetime.combine(today - timedelta(days=CHANGE_DAYS), time(), UTC)
+    since = datetime.combine(today - timedelta(days=CHANGE_DAYS - 1), time(), UTC)
 
     repos, stars, forks, updated_at = db.execute(
         select(

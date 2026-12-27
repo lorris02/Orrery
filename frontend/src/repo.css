@@ -182,6 +182,10 @@
   transition: opacity var(--quick);
 }
 
+.repo-list__more {
+  margin-top: 1rem;
+}
+
 @media (hover: hover) {
   .repo-row {
     transition: translate var(--quick);

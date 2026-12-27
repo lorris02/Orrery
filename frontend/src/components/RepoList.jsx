@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Search } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { formatCount } from '../format.js'
@@ -11,7 +12,8 @@ const SORTS = [
   ['name', 'Name'],
 ]
 
-const NO_FILTER = { search: '', language: '', sort: 'views' }
+const AT_ONCE = 50
+const NO_FILTER = { search: '', language: '', sort: 'views', show: String(AT_ONCE) }
 
 function readFilter(params) {
   const filter = { ...NO_FILTER, ...Object.fromEntries(params) }
@@ -20,7 +22,9 @@ function readFilter(params) {
 }
 
 const sum = (values) => values.reduce((total, value) => total + (value ?? 0), 0)
-const byName = (one, other) => one.name.localeCompare(other.name)
+// Many times faster than localeCompare in a long list.
+const { compare } = new Intl.Collator()
+const byName = (one, other) => compare(one.name, other.name)
 
 function select(repos, { search, language, sort }) {
   const words = search.toLowerCase().split(/\s+/)
@@ -36,18 +40,26 @@ function select(repos, { search, language, sort }) {
 function RepoList({ repos }) {
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState(() => readFilter(params))
+  const rows = useRef(null)
   const { search, sort } = filter
+  const limit = Number(filter.show) || AT_ONCE
   const languages = [...new Set(repos.map((repo) => repo.language).filter(Boolean))].sort()
   const language = languages.includes(filter.language) ? filter.language : NO_FILTER.language
   const found = select(repos, { search, language, sort })
   const filtered = Boolean(search || language)
 
   function change(part) {
-    const next = { ...filter, ...part }
+    const next = { ...filter, show: NO_FILTER.show, ...part }
     setFilter(next)
     // Also kept in the address, so going back from a repo shows the same list.
     const used = Object.entries(next).filter(([name, value]) => value !== NO_FILTER[name])
     setParams(used, { replace: true })
+  }
+
+  function showMore() {
+    flushSync(() => change({ show: String(limit + AT_ONCE) }))
+    // The button moves down or goes away, so the focus goes to the first new repo.
+    rows.current.querySelectorAll('.repo-row__link')[limit]?.focus({ preventScroll: true })
   }
 
   function clear(event) {
@@ -100,8 +112,8 @@ function RepoList({ repos }) {
         . Views are from the last 30 days.
       </p>
       {found.length > 0 ? (
-        <ul className="repo-list__rows card">
-          {found.map((repo) => (
+        <ul className="repo-list__rows card" ref={rows}>
+          {found.slice(0, limit).map((repo) => (
             <RepoRow key={repo.id} repo={repo} />
           ))}
         </ul>
@@ -112,6 +124,11 @@ function RepoList({ repos }) {
             Clear search and filter
           </button>
         </div>
+      )}
+      {found.length > limit && (
+        <button className="button button--secondary repo-list__more" type="button" onClick={showMore}>
+          Show more repos
+        </button>
       )}
     </div>
   )
