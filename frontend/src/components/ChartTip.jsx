@@ -1,8 +1,8 @@
 import { formatCount, formatTipDay } from '../format.js'
 
 function ChartTip({ name, active, payload, label }) {
-  const value = payload?.find((entry) => entry.value !== null && entry.value !== undefined)?.value
-  if (!active || value === undefined) return null
+  const value = payload?.[0]?.payload.value
+  if (!active || (value ?? null) === null) return null
   const word = name.toLowerCase().replace(/s$/, '')
 
   return (

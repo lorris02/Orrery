@@ -7,7 +7,7 @@ import ExampleWall from '../components/ExampleWall.jsx'
 import InstallApp from '../components/InstallApp.jsx'
 import Loading from '../components/Loading.jsx'
 import Summary from '../components/Summary.jsx'
-import { formatCount } from '../format.js'
+import { formatCount, formatNumber } from '../format.js'
 import { showToast } from '../toast.js'
 import { useApi } from '../useApi.js'
 import { useFirstFetch } from '../useFirstFetch.js'
@@ -78,6 +78,11 @@ function Notices({ stopped, missing, fetching, needsInstall }) {
   )
 }
 
+function weekChange(change) {
+  if (change === 0) return ''
+  return ` (${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))} in 7 days)`
+}
+
 function Header({ data, notifications }) {
   const title = useRef(null)
 
@@ -99,8 +104,16 @@ function Header({ data, notifications }) {
       )}
       {data && (
         <p className="note">
-          {data.followers !== null && `${formatCount(data.followers, 'follower')}, `}
-          {formatCount(data.stars, 'star')}
+          {data.followers !== null && (
+            <span className="inbox__total">
+              {formatCount(data.followers, 'follower')}
+              {weekChange(data.followers_change)}
+            </span>
+          )}
+          <span className="inbox__total">
+            {formatCount(data.stars, 'star')}
+            {weekChange(data.stars_change)}
+          </span>
         </p>
       )}
     </header>
