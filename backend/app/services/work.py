@@ -54,8 +54,8 @@ def _digest(db: Session, account_id: int, due_at: datetime, stop_at: float) -> b
 def _weekly(db: Session, account_id: int, due_at: datetime, stop_at: float) -> bool:
     # Counted from the day it was due, so a late run still covers the same week.
     monday = due_at.date() - timedelta(days=due_at.weekday())
+    # Saved together with the next date, so a restart in between can't send it twice.
     send_weekly_summary(db, account_id, monday)
-    db.commit()
     return True
 
 
@@ -253,7 +253,7 @@ def _stop_tracking(db: Session, account_id: int) -> None:
     if account is None:
         return
     account.access_lost_at = datetime.now(UTC)
-    if get_settings(db, account.user_id).email_enabled:
+    if emails.can_mail(db, get_settings(db, account.user_id)):
         emails.add(
             db,
             account.user_id,

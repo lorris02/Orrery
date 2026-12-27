@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { getAlertSettings, updateAlertSettings } from '../api.js'
 import { showToast } from '../toast.js'
 import { useApi } from '../useApi.js'
@@ -45,6 +46,8 @@ function AlertSettings() {
     try {
       const response = await updateAlertSettings({ [name]: value })
       if (!response.ok) throw new Error('Not saved')
+      const { email_refused: refused } = await response.json()
+      setChanges((current) => ({ ...current, email_refused: refused }))
       showToast('Saved')
     } catch {
       setChanges((current) => ({ ...current, [name]: previous }))
@@ -90,6 +93,13 @@ function AlertSettings() {
           <fieldset className="option-group">
             <legend className="option-group__title">Email</legend>
             {checkbox('email_enabled', 'Email me these changes and a weekly summary')}
+            {settings.email_enabled && settings.email_refused && (
+              <p className="notice">
+                Your email address was refused, so these emails are paused.{' '}
+                <Link to="/settings/account">Change your address</Link>, or turn this off and on to
+                try again.
+              </p>
+            )}
             {settings.email_enabled &&
               EMAIL_MODES.map(([mode, label]) => radio('email_mode', mode, label))}
           </fieldset>

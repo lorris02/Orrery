@@ -226,6 +226,7 @@ class NotificationSettingsOut(BaseModel):
     lost_stars: bool
     new_forks: bool
     email_enabled: bool
+    email_refused: bool
     email_mode: AlertMode
     in_app_mode: AlertMode
 

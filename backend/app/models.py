@@ -249,6 +249,8 @@ class NotificationSettings(Base):
     summary_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     email_mode: Mapped[str] = mapped_column(String(10), server_default="daily")
     email_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The address the mail server refused. Emails pause while the user still has it.
+    refused_address: Mapped[str | None] = mapped_column(String(320))
 
 
 class Email(Base):

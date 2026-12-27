@@ -1,11 +1,21 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FollowerEvent, GithubAccount, Repo, RepoEvent, TrafficDaily, User
+from app.models import (
+    Email,
+    FollowerEvent,
+    GithubAccount,
+    Repo,
+    RepoEvent,
+    ScheduledWork,
+    TrafficDaily,
+    User,
+)
+from app.services import work
 from app.services.alerts import send_digest
 from app.services.checks import check_account
 from app.services.weekly import send_weekly_summary
@@ -90,7 +100,7 @@ def test_quiet_week_still_sends_an_email(
     send_weekly_summary(db, account.id, MONDAY)
 
     assert "Followers: 0 new, 0 lost" in outbox[0][2]
-    assert "Traffic: 0 views, 0 clones" in outbox[0][2]
+    assert "Traffic: not tracked. Install Orrery on your repos: " in outbox[0][2]
 
 
 def test_no_weekly_email_when_email_is_off(
@@ -140,3 +150,40 @@ def test_weekly_email_includes_the_days_changes(
 
     [(_, _, body)] = outbox
     assert "dan followed you" in body
+
+
+def test_one_view_is_not_plural(db: Session, account: GithubAccount, outbox: Outbox) -> None:
+    account.installation_id = 77
+    repo = db.scalars(select(Repo).limit(1)).one()
+    db.add(
+        TrafficDaily(
+            repo_id=repo.id,
+            date=date(2026, 12, 15),
+            views=1,
+            unique_views=1,
+            clones=1,
+            unique_clones=1,
+        )
+    )
+    db.commit()
+    send_weekly_summary(db, account.id, MONDAY)
+
+    assert "Traffic: 1 view, 1 clone\n" in outbox[0][2]
+
+
+def test_weekly_email_is_saved_together_with_its_next_date(
+    db: Session, account: GithubAccount, job_session: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stop(*args: object) -> None:
+        raise KeyboardInterrupt
+
+    for row in db.scalars(select(ScheduledWork)):
+        due = timedelta(minutes=-1) if row.kind == "weekly" else timedelta(days=9)
+        row.due_at = datetime.now(UTC) + due
+    db.commit()
+    monkeypatch.setattr(work, "next_slot", stop)
+    with pytest.raises(KeyboardInterrupt):
+        work.run_due()
+    db.rollback()
+
+    assert db.scalars(select(Email).where(Email.kind == "weekly")).all() == []

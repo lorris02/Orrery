@@ -14,7 +14,7 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         return
     db.refresh(account, with_for_update=True)
     settings = alerts.get_settings(db, account.user_id)
-    if not settings.email_enabled:
+    if not emails.can_mail(db, settings):
         return
     # The last 7 full days: today is left out because it isn't over.
     first = today - timedelta(days=7)
@@ -58,6 +58,11 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         )
     ).one()
 
+    if account.installation_id is None and not views and not clones:
+        traffic = f"not tracked. Install Orrery on your repos: {app_settings.frontend_url}/"
+    else:
+        traffic = f"{_count(views, 'view')}, {_count(clones, 'clone')}"
+
     last = today - timedelta(days=1)
     changes, _ = alerts.take_changes_to_email(db, account, settings, datetime.now(UTC))
     latest = f"Since your last email:\n{alerts.list_changes(changes)}\n\n" if changes else ""
@@ -70,7 +75,11 @@ def send_weekly_summary(db: Session, account_id: int, today: date) -> None:
         f"Followers: {followers.get('follow', 0)} new, {followers.get('unfollow', 0)} lost\n"
         f"Stars: {repo_events.get('star', 0)} new, {repo_events.get('unstar', 0)} lost\n"
         f"Forks: {repo_events.get('fork', 0)} new\n"
-        f"Traffic: {views} views, {clones} clones\n\n"
+        f"Traffic: {traffic}\n\n"
         f"{latest}"
         f"Turn off emails: {app_settings.frontend_url}/settings/alerts\n",
     )
+
+
+def _count(amount: int, thing: str) -> str:
+    return f"{amount} {thing}" if amount == 1 else f"{amount} {thing}s"

@@ -170,7 +170,10 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
         # Its saved history belongs to the other account.
         raise GithubAccountChangedError
     save_profile(account, profile, datetime.now(UTC))
-    account.access_lost_at = None
+    if account.access_lost_at is not None:
+        account.access_lost_at = None
+        # It asks to reconnect, which just happened.
+        emails.drop_waiting_kinds(db, user.id, "notice")
     _store_tokens(account, tokens)
     try:
         db.commit()

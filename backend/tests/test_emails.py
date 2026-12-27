@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Email, NotificationSettings, User
+from app.redis_client import redis_client
 from app.services import emails
 from app.services.alerts import get_settings
 from tests.helpers import PASSWORD, Delivered, log_in, sign_up, verify
@@ -172,7 +173,47 @@ def test_hosts_own_limit_waits_for_tomorrow(
     assert email.next_try_at.astimezone(UTC).date() > datetime.now(UTC).date()
 
 
-def test_refused_address_turns_alerts_off(
+def test_used_up_quota_stops_new_codes(
+    client: TestClient, db: Session, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fail_with(monkeypatch, smtplib.SMTPDataError(451, b"Daily quota exceeded"))
+    add(db, user, "code")
+    emails.send_waiting()
+
+    assert client.post("/auth/resend-code", json={"email": user.email}).status_code == 503
+    assert 0 < redis_client.ttl(emails.QUOTA_KEY) <= 24 * 60 * 60
+
+
+def test_code_is_tried_until_it_expires(
+    db: Session, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fail_with(monkeypatch, ConnectionRefusedError())
+    code = add(db, user, "code")
+    waits = []
+    for _ in range(6):
+        make_due(db, code)
+        wait = emails.send_waiting("code")
+        assert wait is not None
+        waits.append(round(wait / 60))
+
+    assert waits == [1, 5, 5, 5, 5, 5]
+
+
+def test_new_code_replaces_the_waiting_one(
+    client: TestClient,
+    db: Session,
+    outbox: list[tuple[str, str, str]],
+    email: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fail_with(monkeypatch, ConnectionRefusedError())
+    sign_up(client, outbox, email)
+    client.post("/auth/resend-code", json={"email": email})
+
+    assert db.scalars(select(Email.state).where(Email.kind == "code")).all() == ["waiting"]
+
+
+def test_refused_address_pauses_alerts(
     db: Session, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     get_settings(db, user.id)
@@ -181,7 +222,31 @@ def test_refused_address_turns_alerts_off(
     emails.send_waiting()
 
     assert email.state == "failed"
-    assert db.scalars(select(NotificationSettings.email_enabled)).one() is False
+    saved = db.scalars(select(NotificationSettings)).one()
+    assert (saved.email_enabled, saved.refused_address) == (True, user.email)
+
+
+def test_refused_address_is_shown_until_it_changes(
+    client: TestClient, db: Session, logged_in: str
+) -> None:
+    def refused() -> bool:
+        return bool(client.get("/settings/notifications").json()["email_refused"])
+
+    user = db.scalars(select(User).where(User.email == logged_in)).one()
+    saved = get_settings(db, user.id)
+    assert refused() is False
+    saved.refused_address = logged_in
+    db.commit()
+    assert refused() is True
+
+    client.patch("/settings/notifications", json={"email_enabled": False})
+    client.patch("/settings/notifications", json={"email_enabled": True})
+    assert refused() is False
+
+    saved.refused_address = logged_in
+    user.email = f"new-{logged_in}"
+    db.commit()
+    assert refused() is False
 
 
 def test_old_code_is_not_sent(db: Session, user: User, delivered: Delivered) -> None:

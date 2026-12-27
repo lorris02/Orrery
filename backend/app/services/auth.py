@@ -85,6 +85,8 @@ def _send_code(
         )
         .values(used_at=now)
     )
+    # Only the newest code works, so an older email that is still waiting would mislead.
+    emails.drop_waiting_kinds(db, user.id, "code")
     code = generate_code()
     db.add(
         AuthToken(

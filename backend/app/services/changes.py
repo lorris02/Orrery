@@ -41,6 +41,8 @@ class History:
     people: list[list[PersonEvent]]
     totals: list[CountEvent]
     repos: list[RepoChange]
+    # When earlier emails were written, for the ones that build on them.
+    reported_at: Sequence[datetime] = ()
 
     def between(self, since: datetime, until: datetime) -> list[Change]:
         """What changed after `since` and up to `until`, one entry per type and repo."""
@@ -53,7 +55,7 @@ class History:
             known = [event for event in events if event.at <= until]
             if new := _new_follower(known, since):
                 came.append(new)
-            if lost := _lost_follower(known, since, until):
+            if lost := _lost_follower(known, since, until, self.reported_at):
                 left.append(lost)
         total = _difference((event for event in self.totals if since < event.at <= until), "follow")
         return _people_change("follow", came, max(total, 0)) + _people_change(
@@ -137,17 +139,21 @@ def _new_follower(events: Sequence[PersonEvent], since: datetime) -> PersonEvent
 
 
 def _lost_follower(
-    events: Sequence[PersonEvent], since: datetime, until: datetime
+    events: Sequence[PersonEvent],
+    since: datetime,
+    until: datetime,
+    reported_at: Sequence[datetime],
 ) -> PersonEvent | None:
     if not events or events[-1].type != "unfollow":
         return None
     last = events[-1]
     if not since < last.at + UNFOLLOW_DELAY <= until:
         return None
+    came = events[-2] if len(events) > 1 and events[-2].type == "follow" else None
+    if came and any(came.at < at <= last.at for at in reported_at):
+        return last
     # Someone who came and left on the same day was never shown as a new follower.
-    if len(events) > 1 and events[-2].type == "follow" and events[-2].at.date() == last.at.date():
-        return None
-    return last
+    return None if came and came.at.date() == last.at.date() else last
 
 
 def _difference(events: Iterable[CountEvent], plus: str) -> int:

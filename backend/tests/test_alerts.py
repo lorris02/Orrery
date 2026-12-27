@@ -22,6 +22,7 @@ DEFAULTS = {
     "lost_stars": True,
     "new_forks": True,
     "email_enabled": True,
+    "email_refused": False,
     "email_mode": "daily",
     "in_app_mode": "instant",
 }
@@ -492,3 +493,93 @@ def test_no_settings_row_is_needed(db: Session, account: GithubAccount) -> None:
     db.query(NotificationSettings).delete()
     db.commit()
     send_digest(db, account.user_id)
+
+
+def waiting(db: Session) -> list[str]:
+    return list(db.scalars(select(Email.subject).where(Email.state == "waiting")))
+
+
+def star(db: Session, repo: Repo, amount: int) -> None:
+    now = datetime.now(UTC)
+    db.add(RepoEvent(repo_id=repo.id, type="star", amount=amount, happened_at=now))
+    db.commit()
+
+
+def test_turning_emails_off_drops_the_waiting_ones(
+    client: TestClient, db: Session, account: GithubAccount, small: Repo, outbox: Outbox
+) -> None:
+    star(db, small, 50)
+    send_digest(db, account.user_id)
+    assert len(waiting(db)) == 1
+    change_settings(client, email_enabled=False)
+    assert waiting(db) == []
+
+    change_settings(client, email_enabled=True)
+    outbox.clear()
+    star(db, small, 2)
+    send_digest(db, account.user_id)
+    assert "small got 2 new stars" in outbox[0][2]
+
+
+def test_turning_a_type_off_takes_it_out_of_a_waiting_email(
+    client: TestClient, db: Session, account: GithubAccount, small: Repo, outbox: Outbox
+) -> None:
+    star(db, small, 5)
+    now = datetime.now(UTC)
+    db.add(RepoEvent(repo_id=small.id, type="fork", amount=1, happened_at=now))
+    db.commit()
+    send_digest(db, account.user_id)
+    change_settings(client, new_forks=False)
+    assert waiting(db) == []
+    outbox.clear()
+    send_digest(db, account.user_id)
+
+    assert "5 new stars" in outbox[0][2]
+    assert "fork" not in outbox[0][2]
+
+
+@pytest.mark.parametrize("mailed", [True, False])
+def test_loss_is_mailed_when_the_follow_was(
+    db: Session, account: GithubAccount, outbox: Outbox, mailed: bool
+) -> None:
+    left = datetime.now(UTC) - timedelta(hours=25)
+    follow_at = left - timedelta(hours=3)
+    for kind, at in (("follow", follow_at), ("unfollow", left)):
+        db.add(
+            FollowerEvent(
+                github_account_id=account.id,
+                type=kind,
+                actor_login="cat",
+                actor_github_id=77,
+                detected_at=at,
+            )
+        )
+    if mailed:
+        at = left - timedelta(hours=1)
+        db.add(
+            Email(
+                user_id=account.user_id,
+                kind="alert",
+                subject="cat followed you",
+                state="sent",
+                next_try_at=at,
+                created_at=at,
+                sent_at=at,
+            )
+        )
+    alerts.get_settings(db, account.user_id).email_from = left - timedelta(minutes=30)
+    db.commit()
+    send_digest(db, account.user_id)
+
+    assert ["cat unfollowed you" in body for _, _, body in outbox] == ([True] if mailed else [])
+
+
+def test_reconnecting_drops_the_reconnect_notice(
+    client: TestClient, db: Session, github: FakeGithub, account: GithubAccount
+) -> None:
+    account.access_lost_at = datetime.now(UTC)
+    emails.add(db, account.user_id, "notice", "Reconnect GitHub to keep tracking", "x")
+    db.commit()
+    connect(client)
+
+    assert waiting(db) == []

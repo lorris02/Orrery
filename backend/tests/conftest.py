@@ -18,6 +18,7 @@ from app import jobs
 from app.db import engine, get_db
 from app.main import app
 from app.models import User
+from app.redis_client import redis_client
 from app.services import emails
 from tests.fake_github import FakeGithub
 from tests.helpers import Delivered, Outbox, log_in, sign_up, verify
@@ -105,6 +106,14 @@ def delivered(monkeypatch: pytest.MonkeyPatch) -> Delivered:
     sent: Delivered = []
     monkeypatch.setattr(emails, "send_email", lambda *args: sent.append(args))
     return sent
+
+
+@pytest.fixture(autouse=True)
+def quota_key(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    key = f"test:{uuid4().hex}"
+    monkeypatch.setattr(emails, "QUOTA_KEY", key)
+    yield
+    redis_client.delete(key)
 
 
 @pytest.fixture(autouse=True)
