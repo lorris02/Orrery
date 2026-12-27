@@ -2,6 +2,7 @@ import datetime as dt
 from datetime import datetime
 from typing import Annotated, Literal
 
+from fastapi import Path
 from pydantic import (
     AfterValidator,
     AwareDatetime,
@@ -21,7 +22,23 @@ def _refuse_encoded(email: str) -> str:
 
 
 LowercaseEmail = Annotated[EmailStr, AfterValidator(_refuse_encoded), AfterValidator(str.lower)]
-NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
+
+
+def _refuse_half_characters(password: SecretStr) -> SecretStr:
+    # JSON can carry half of a character pair, which can't be hashed.
+    try:
+        password.get_secret_value().encode()
+    except UnicodeEncodeError:
+        raise ValueError("This password can't be used") from None
+    return password
+
+
+Password = Annotated[SecretStr, Field(max_length=128), AfterValidator(_refuse_half_characters)]
+NewPassword = Annotated[
+    SecretStr, Field(min_length=12, max_length=128), AfterValidator(_refuse_half_characters)
+]
+# The highest number the id columns can hold.
+RowId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 AlertType = Literal["follow", "unfollow", "star", "unstar", "fork"]
 AlertMode = Literal["instant", "daily"]
 Theme = Literal["light", "dark", "system"]
@@ -55,21 +72,21 @@ class PasswordResetConfirm(BaseModel):
 
 class LoginRequest(BaseModel):
     email: LowercaseEmail
-    password: SecretStr = Field(max_length=128)
+    password: Password
 
 
 class DeleteAccountRequest(BaseModel):
-    password: SecretStr = Field(max_length=128)
+    password: Password
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: SecretStr = Field(max_length=128)
+    current_password: Password
     new_password: NewPassword
 
 
 class ChangeEmailRequest(BaseModel):
     email: LowercaseEmail
-    password: SecretStr = Field(max_length=128)
+    password: Password
 
 
 class ConfirmEmailRequest(BaseModel):

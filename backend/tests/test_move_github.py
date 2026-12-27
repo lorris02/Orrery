@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.redis_client import redis_client
 from app.security import decrypt
+from app.services import github as github_service
 from app.services.alerts import send_digest
 from tests.fake_github import FakeGithub, connect
 from tests.helpers import Delivered, Outbox, finish, log_in, sign_up, start, verify
@@ -147,7 +148,8 @@ def test_waiting_tokens_are_unreadable_and_short_lived(
     client: TestClient, db: Session, new_user: str
 ) -> None:
     sign_in_to_github(client)
-    key = f"github_move:{db.scalars(select(User.id).where(User.email == new_user)).one()}"
+    user_id = db.scalars(select(User.id).where(User.email == new_user)).one()
+    key = f"{github_service.OFFER_KEY}:{user_id}"
 
     assert "fake-access" not in (redis_client.get(key) or "fake-access")
     assert 590 < redis_client.ttl(key) <= 600

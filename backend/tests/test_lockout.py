@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from cryptography.fernet import Fernet
@@ -16,13 +17,17 @@ from tests.helpers import PASSWORD, Delivered, Outbox, last_code, log_in
 
 HEADER = "x-test-visitor"
 NEW_PASSWORD = "another-fake-password"
-Visit = Callable[[str], None]
+Visit = Callable[[int], None]
 
 
 @pytest.fixture
 def visit(client: TestClient, logged_in: str, monkeypatch: pytest.MonkeyPatch) -> Visit:
     monkeypatch.setattr(settings, "client_ip_header", HEADER)
-    return lambda address: client.headers.update({HEADER: address})
+    # Random documentation-only networks, because the counters live in the dev Redis.
+    part = uuid4().hex
+    return lambda number: client.headers.update(
+        {HEADER: f"2001:db8:{part[:4]}:{int(part[4:7], 16) + number:x}::1"}
+    )
 
 
 def ask_for_reset(client: TestClient, outbox: Outbox, email: str) -> str:
@@ -40,13 +45,13 @@ def test_someone_else_cannot_lock_a_user_out(
 ) -> None:
     code = ask_for_reset(client, outbox, logged_in)
     wrong = "000000" if code != "000000" else "111111"
-    visit("192.0.2.10")
+    visit(1)
     logins = [log_in(client, logged_in, "wrong-password-1").status_code for _ in range(6)]
     resets = [reset(client, logged_in, wrong) for _ in range(6)]
     assert logins == [401] * 5 + [429]
     assert resets == [400] * 5 + [429]
 
-    visit("192.0.2.20")
+    visit(2)
     assert log_in(client, logged_in).status_code == 200
     assert reset(client, logged_in, code) == 204
 
@@ -57,7 +62,7 @@ def test_guessing_from_many_addresses_is_still_limited(
     monkeypatch.setattr(auth, "LOGINS_PER_ACCOUNT", 7)
     answers = []
     for number in range(8):
-        visit(f"192.0.2.{number + 30}")
+        visit(number)
         answers.append(log_in(client, logged_in, "wrong-password-1").status_code)
 
     assert answers == [401] * 7 + [429]

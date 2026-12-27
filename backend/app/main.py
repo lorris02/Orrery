@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import worker
+from app.body_limit import BodyLimit
 from app.config import settings
 from app.protection import protect
 from app.routers import account, auth, charts, github, jobs, notifications, repos
@@ -31,6 +32,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.api_docs else None,
 )
 
+app.add_middleware(BodyLimit)
 # Added before CORS, so the site can also read an answer that refuses a request.
 app.middleware("http")(protect)
 

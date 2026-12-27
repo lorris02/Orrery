@@ -38,8 +38,20 @@ docker run --rm -e BACKUP_DATABASE_URL postgres:18 \
   sh -c 'pg_dump --format=custom --no-owner --no-privileges "$BACKUP_DATABASE_URL"' \
   2>"$work_dir/error.txt" >"$work_dir/copy.dump" || fail "$(copy_error)"
 
-docker run --rm -i postgres:18 pg_restore --list <"$work_dir/copy.dump" 2>/dev/null |
-  grep -q "TABLE DATA public users" || fail "the copy has no users table"
+# Through a file, because a search that ends early would break the pipe and look like a failure.
+docker run --rm -i postgres:18 pg_restore --list <"$work_dir/copy.dump" \
+  >"$work_dir/tables.txt" 2>/dev/null || fail "the copy can't be read"
+for table in users github_accounts repos traffic_daily follower_counts notifications; do
+  grep -q "TABLE DATA public $table " "$work_dir/tables.txt" || fail "the copy has no $table table"
+done
+
+# An emptied database would otherwise replace the good copies, which are kept for 14 days.
+for table in users traffic_daily; do
+  docker run --rm -i postgres:18 pg_restore --data-only --table="$table" --file=- \
+    <"$work_dir/copy.dump" >"$work_dir/rows.txt" 2>/dev/null || fail "the copy can't be read"
+  rows="$(awk '/^COPY /{inside=1; next} /^\\\.$/{inside=0} inside{rows++} END{print rows+0}' "$work_dir/rows.txt")"
+  [ "$rows" -gt 0 ] || fail "the $table table is empty"
+done
 
 gpg --batch --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 \
   --passphrase-fd 3 --output "$work_dir/$file" "$work_dir/copy.dump" \

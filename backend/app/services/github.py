@@ -28,6 +28,7 @@ TOKEN_URL = "https://github.com/login/oauth/access_token"
 API_URL = "https://api.github.com"
 STATE_LIFETIME_SECONDS = 10 * 60
 OFFER_SECONDS = 10 * 60
+OFFER_KEY = "github_move"
 RENEW_BEFORE = timedelta(minutes=5)
 PAGE_SIZE = 100
 # Scheduled checks leave this many requests per hour for what the user does in the app.
@@ -191,11 +192,11 @@ def _keep_offer(user: User, profile: Profile, tokens: Tokens) -> None:
         "refresh_token": tokens.refresh_token,
         "expires_at": tokens.expires_at.isoformat() if tokens.expires_at else None,
     }
-    redis_client.set(f"github_move:{user.id}", encrypt(json.dumps(offer)), ex=OFFER_SECONDS)
+    redis_client.set(f"{OFFER_KEY}:{user.id}", encrypt(json.dumps(offer)), ex=OFFER_SECONDS)
 
 
 def get_offer(user: User, take: bool = False) -> Offer | None:
-    key = f"github_move:{user.id}"
+    key = f"{OFFER_KEY}:{user.id}"
     kept = redis_client.getdel(key) if take else redis_client.get(key)
     if not kept:
         return None

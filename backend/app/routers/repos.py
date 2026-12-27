@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from app.deps import CurrentUser, DbSession
 from app.models import Repo
 from app.routers.errors import too_many_attempts
-from app.schemas import RefreshOut, RepoDetailOut, RepoListOut
+from app.schemas import RefreshOut, RepoDetailOut, RepoListOut, RowId
 from app.services import repos
 from app.services.errors import TooManyAttemptsError
 
@@ -38,7 +38,7 @@ def get_import(user: CurrentUser) -> RefreshOut:
 
 
 @router.get("/{repo_id}", response_model=RepoDetailOut)
-def get_repo(repo_id: int, user: CurrentUser, db: DbSession) -> Repo:
+def get_repo(repo_id: RowId, user: CurrentUser, db: DbSession) -> Repo:
     repo = repos.get_repo(db, user, repo_id)
     if repo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Repo not found")

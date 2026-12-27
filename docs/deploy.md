@@ -76,7 +76,7 @@ GitHub skipped every scheduled run in the first hours, so cron-job.org is the ma
 1. In Cloudflare R2, create a private bucket with a rule that deletes objects after 14 days.
 2. Create an R2 API token that can only read and write that one bucket.
 3. In GitHub, set the secrets `BACKUP_DATABASE_URL` (the Neon owner's address), `BACKUP_PASSPHRASE` (long and random, also saved in a password manager), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`, and the variable `R2_BUCKET`.
-4. Turn the workflow on, run it once, and restore that copy locally with `scripts/restore.sh` to prove it works. The scripts use the `postgres:18` image, which must not be older than Neon's Postgres:
+4. Turn the workflow on, run it once, and restore that copy locally to prove it works (see [Restore a backup](#restore-a-backup)). The scripts use the `postgres:18` image, which must not be older than Neon's Postgres:
 
    ```powershell
    gh workflow enable "Nightly backup"
@@ -90,6 +90,29 @@ GitHub skipped every scheduled run in the first hours, so cron-job.org is the ma
 - `https://api.orrery.jonathanilori.com/health/backup` every hour. It fails when no backup was saved in the last 2 days.
 
 None of these checks touches the database, so Neon can still sleep between runs.
+
+## Restore a backup
+
+Use Git Bash, not PowerShell. PowerShell's `bash` is a different one, which can't run these scripts.
+
+1. Download the newest `.dump.gpg` file from the R2 bucket.
+2. Make an empty database. On Neon, create a new database or branch. To try it locally:
+
+   ```bash
+   docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" restore_test'
+   ```
+
+3. Restore into it. Use the owner's address, starting with `postgresql://`. The script runs in a container, so your own computer is `host.docker.internal`, not `127.0.0.1`. The first line asks for the passphrase without showing it:
+
+   ```bash
+   read -rs BACKUP_PASSPHRASE; export BACKUP_PASSPHRASE
+   export RESTORE_DATABASE_URL="postgresql://USER:PASSWORD@host.docker.internal:5434/restore_test"
+   bash scripts/restore.sh 2026-12-27T034300Z.dump.gpg
+   ```
+
+4. To go live with it, run `scripts/app_role.sql` in that database as the owner. Without it the app gets "permission denied".
+5. In Render, set `DATABASE_URL` (the app's user) and `MIGRATION_DATABASE_URL` (the owner) to the new database, and keep the same `ENCRYPTION_KEY`. With a different key, users are asked to reconnect GitHub. Their history stays.
+6. Some users have to reconnect GitHub anyway, because GitHub's renewal tokens work once and the copy holds older ones.
 
 ## Done when
 

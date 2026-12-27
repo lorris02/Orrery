@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     email_daily_limit: int = 100
     email_code_reserve: int = 20
 
+    @field_validator("frontend_url")
+    @classmethod
+    def drop_last_slash(cls, url: str) -> str:
+        # Browsers name a site without it, so a request would look like it came from elsewhere.
+        return url.rstrip("/")
+
     @field_validator("encryption_key")
     @classmethod
     def use_url_safe_key(cls, key: SecretStr) -> SecretStr:
