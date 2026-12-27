@@ -187,6 +187,7 @@ class MarkedRead(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     read_at: AwareDatetime
+    count: int = 0
 
 
 class NotificationListOut(BaseModel):

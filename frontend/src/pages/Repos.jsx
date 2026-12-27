@@ -20,7 +20,7 @@ function CheckTimes({ connection }) {
 
 function Repos() {
   const { repos, refresh, connection } = useOutletContext()
-  const { data, error, reload } = repos
+  const { data, error, reload, retry } = repos
   const { running, failed } = refresh
   usePageTitle('Repos')
 
@@ -53,7 +53,7 @@ function Repos() {
           <Link to="/settings/github">Settings</Link>.
         </p>
       )}
-      {error && !data && <LoadError what="Your repos" onRetry={reload} />}
+      {error && !data && <LoadError what="Your repos" onRetry={retry} />}
       {!data && !error && <Loading what="your repos" size="repos" />}
       {data?.repos.length === 0 && (
         <p className="section__empty" role="status">

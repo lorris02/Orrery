@@ -4,7 +4,7 @@ import StarBurst from './StarBurst.jsx'
 
 const SHOWN_MS = 6000
 
-function Message({ toast, depth, held }) {
+function Message({ toast, depth, held, onHide }) {
   const { id, text, action, onAction, stays, hasBurst } = toast
   const waits = stays || held
 
@@ -14,8 +14,16 @@ function Message({ toast, depth, held }) {
     return () => clearTimeout(timer)
   }, [waits, id])
 
-  function act() {
+  function hide(event) {
     hideToast(id)
+    // Neither blur nor pointerleave comes from a toast that is gone.
+    onHide()
+    const byKeyboard = event.detail === 0
+    if (byKeyboard) document.getElementById('main')?.focus({ preventScroll: true })
+  }
+
+  function act(event) {
+    hide(event)
     onAction()
   }
 
@@ -28,7 +36,7 @@ function Message({ toast, depth, held }) {
           {action}
         </button>
       )}
-      <button className="toast__button" type="button" onClick={() => hideToast(id)}>
+      <button className="toast__button" type="button" onClick={hide}>
         Dismiss
       </button>
       {!waits && <span className="toast__time" style={{ animationDuration: `${SHOWN_MS}ms` }} />}
@@ -55,7 +63,8 @@ function Toast() {
           key={toast.id}
           toast={toast}
           depth={toasts.length - 1 - index}
-          held={held && toasts.length > 0}
+          held={held}
+          onHide={() => setHeld(false)}
         />
       ))}
     </div>

@@ -4,6 +4,7 @@ import { Link, useOutletContext } from 'react-router'
 import { formatDay, formatTime } from '../format.js'
 import { hasModifier, isInOverlay, isTyping } from '../keys.js'
 import { changesTiming } from '../timing.js'
+import BusyButton from './BusyButton.jsx'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import LoadError from './LoadError.jsx'
@@ -71,7 +72,7 @@ function Row({ item, selected }) {
 const FIRST_SHOWN = 5
 
 function ChangeList({ notifications, selected, withSummary, onExpand }) {
-  const { data, error, reload, markRead, canShowMore, showMore } = notifications
+  const { data, error, retry, markRead, canShowMore, loadingMore, showMore } = notifications
   const { connection } = useOutletContext()
   const list = useRef(null)
   const current = data?.notifications.find((item) => item.id === selected)
@@ -81,6 +82,12 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
   useListKeys(list, () => {
     if (current && !current.read_at) markRead(current.id)
   })
+
+  function showOlder() {
+    // This button goes away with the last page, so the focus moves to the last change.
+    ;[...list.current.querySelectorAll('.change')].at(-1)?.focus({ preventScroll: true })
+    ;(onExpand ?? showMore)()
+  }
 
   return (
     <div className="changes" ref={list}>
@@ -95,7 +102,7 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
           <span className="change__when">90 days</span>
         </Link>
       )}
-      {error && !data && <LoadError what="Your changes" onRetry={reload} />}
+      {error && !data && <LoadError what="Your changes" onRetry={retry} />}
       {!data && !error && <Loading what="your changes" size="changes" />}
       {data?.notifications.length === 0 && (
         <p className="changes__empty">{changesTiming(connection.data)}</p>
@@ -108,10 +115,16 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
           ))}
         </section>
       ))}
-      {hasMore && (
-        <button className="button button--secondary changes__more" type="button" onClick={onExpand ?? showMore}>
+      {error && data?.has_more && <LoadError what="Older changes" onRetry={retry} />}
+      {hasMore && !error && (
+        <BusyButton
+          className="button button--secondary changes__more"
+          type="button"
+          busy={loadingMore}
+          onClick={showOlder}
+        >
           Show older
-        </button>
+        </BusyButton>
       )}
       {withSummary && data?.notifications.length > 0 && (
         <p className="changes__keys">

@@ -115,7 +115,7 @@ function Profile() {
       {failed.length > 0 ? (
         <LoadError
           what="Your profile"
-          onRetry={() => failed.forEach((source) => source.reload())}
+          onRetry={() => failed.forEach((source) => source.retry())}
         />
       ) : (
         <Loading what="your profile" size="list" />

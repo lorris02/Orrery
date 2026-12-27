@@ -35,7 +35,7 @@ function Option({ label, ...inputProps }) {
 }
 
 function AlertSettings() {
-  const { data, error, reload } = useApi(getAlertSettings)
+  const { data, error, retry } = useApi(getAlertSettings)
   const [changes, setChanges] = useState({})
   const settings = data && { ...data, ...changes }
 
@@ -75,7 +75,7 @@ function AlertSettings() {
   return (
     <section className="section card">
       <h2 className="section__title">Notifications</h2>
-      {error && !data && <LoadError what="Your notification settings" onRetry={reload} />}
+      {error && !data && <LoadError what="Your notification settings" onRetry={retry} />}
       {!data && !error && <Loading what="your notification settings" size="list" />}
       {settings && (
         <form>

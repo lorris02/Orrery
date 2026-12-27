@@ -146,6 +146,7 @@ function Wall({ saved, selected }) {
     index: days.findIndex((day) => day.time === selected),
     announced: false,
   }))
+  const [hovered, setHovered] = useState(null)
   const grid = useRef(null)
   const newest = days.findLastIndex(isSaved)
   const index = [shown.index, newest, last].find((position) => position >= 0)
@@ -155,6 +156,7 @@ function Wall({ saved, selected }) {
     if (!(event.key in STEPS)) return
     event.preventDefault()
     const next = keep(index + STEPS[event.key])
+    setHovered(null)
     setShown({ index: next, announced: false })
     grid.current.querySelectorAll('.wall__day')[next].focus()
   }
@@ -166,7 +168,7 @@ function Wall({ saved, selected }) {
           <span className="wall__side wall__side--kept">Only here</span>
           <span className="wall__side wall__side--github">Still on GitHub</span>
         </p>
-        <div className="wall__grid" role="group" aria-label="Views per day" ref={grid}>
+        <div className="wall__grid" role="group" aria-label="Views per day" ref={grid} onPointerLeave={() => setHovered(null)}>
           {WEEKDAYS.map((name, row) => (
             <span className="wall__weekday" key={name} style={{ gridRow: row + 1 }} aria-hidden="true">
               {name}
@@ -186,7 +188,7 @@ function Wall({ saved, selected }) {
               aria-pressed={position === index}
               onClick={() => setShown({ index: position, announced: false })}
               onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') setShown({ index: position, announced: false })
+                if (event.pointerType === 'mouse') setHovered(position)
               }}
               onKeyDown={handleKey}
             />
@@ -210,7 +212,7 @@ function Wall({ saved, selected }) {
         </ul>
       </div>
       <Readout
-        day={days[index]}
+        day={days[hovered ?? index]}
         isFirst={index === 0}
         isLast={index === last}
         announced={shown.announced}

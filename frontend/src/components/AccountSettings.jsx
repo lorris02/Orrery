@@ -10,6 +10,7 @@ import Loading from './Loading.jsx'
 const EMAIL_ERROR = {
   409: 'That email is already used by an account.',
   422: 'Enter a valid email that isn’t your current one.',
+  429: 'Too many attempts. Try again in an hour.',
   503: 'We couldn’t send the email. Try again later.',
 }
 
@@ -46,7 +47,7 @@ function EmailSettings({ user }) {
   }
 
   function finish() {
-    reset(`Your email is now ${email}. Other devices are logged out.`)
+    reset('Your email is changed. Other devices are logged out.')
     user.reload()
   }
 
@@ -59,7 +60,7 @@ function EmailSettings({ user }) {
         </p>
       )}
       {!user.data && !user.error && <Loading what="your email" />}
-      {user.error && !user.data && <LoadError what="Your email" onRetry={user.reload} />}
+      {user.error && !user.data && <LoadError what="Your email" onRetry={user.retry} />}
       <div role="status">{notice && <p className="notice">{notice}</p>}</div>
       {codeSent ? (
         <AccountForm
@@ -98,6 +99,11 @@ function EmailSettings({ user }) {
             onChange={setPassword}
           />
         </AccountForm>
+      )}
+      {!codeSent && (
+        <button className="link-button" type="button" onClick={() => setCodeSent(true)}>
+          I already have a code
+        </button>
       )}
     </section>
   )

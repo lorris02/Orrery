@@ -6,7 +6,7 @@ import Field from '../components/Field.jsx'
 
 const ERROR_TEXT = {
   422: 'Enter a valid email.',
-  429: 'Too many codes requested. Try again in 15 minutes.',
+  429: 'Too many codes requested. Try again in an hour.',
   503: 'We couldn’t send the email. Try again later.',
 }
 

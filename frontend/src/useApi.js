@@ -29,5 +29,10 @@ export function useApi(load) {
     }
   }, [load, version])
 
-  return { data, error, reload }
+  const retry = () => {
+    setError('')
+    reload()
+  }
+
+  return { data, error, reload, retry }
 }

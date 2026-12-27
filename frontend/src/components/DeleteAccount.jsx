@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { deleteAccount } from '../api.js'
 import { setSession } from '../session.js'
+import { useConfirming } from '../useConfirming.js'
 import AccountForm from './AccountForm.jsx'
 import Field from './Field.jsx'
 
 function DeleteAccount() {
   const { user } = useOutletContext()
-  const [confirming, setConfirming] = useState(false)
+  const { section, confirming, ask, cancel } = useConfirming()
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
 
@@ -19,13 +20,8 @@ function DeleteAccount() {
     })
   }
 
-  function cancel() {
-    setConfirming(false)
-    setPassword('')
-  }
-
   return (
-    <section className="section card">
+    <section className="section card" ref={section}>
       <h2 className="section__title">Delete account</h2>
       <p>
         This deletes your account and all its data, including your saved history. It can’t be
@@ -39,7 +35,10 @@ function DeleteAccount() {
           danger
           onSubmit={() => deleteAccount(password)}
           onSuccess={finish}
-          onCancel={cancel}
+          onCancel={() => {
+            setPassword('')
+            cancel()
+          }}
         >
           <Field
             label="Your password"
@@ -51,7 +50,7 @@ function DeleteAccount() {
           />
         </AccountForm>
       ) : (
-        <button className="button button--danger" type="button" onClick={() => setConfirming(true)}>
+        <button className="button button--danger" type="button" onClick={ask}>
           Delete account
         </button>
       )}

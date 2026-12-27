@@ -1,6 +1,6 @@
 import { useTooltip } from '../useTooltip.js'
 
-function IconButton({ label, hint, side, children, ...props }) {
+function IconButton({ label, hint, side, disabled, onClick, children, ...props }) {
   const tooltip = useTooltip()
 
   return (
@@ -9,6 +9,8 @@ function IconButton({ label, hint, side, children, ...props }) {
         className="button button--secondary button--icon"
         type="button"
         aria-label={label}
+        aria-disabled={disabled}
+        onClick={disabled ? undefined : onClick}
         {...props}
       >
         {children}

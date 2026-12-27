@@ -15,7 +15,7 @@ const ERROR_TEXT = {
 const RESEND_TEXT = {
   202: 'If this account still needs confirming, a new code is on its way.',
   422: 'Enter your email first.',
-  429: 'Too many codes requested. Try again in 15 minutes.',
+  429: 'Too many codes requested. Try again in an hour.',
   503: 'We couldn’t send the email. Try again later.',
 }
 
@@ -28,6 +28,7 @@ function Verify() {
   const navigate = useNavigate()
 
   async function handleResend() {
+    if (resending) return
     setResending(true)
     try {
       const response = await resendCode(email)
@@ -54,7 +55,7 @@ function Verify() {
           <button
             className="button button--secondary"
             type="button"
-            disabled={resending}
+            aria-disabled={resending}
             onClick={handleResend}
           >
             Send a new code

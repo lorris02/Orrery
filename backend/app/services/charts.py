@@ -129,7 +129,7 @@ def dashboard(db: Session, user: User) -> DashboardOut:
     traffic = [
         DashboardTraffic(date=day, views=views, clones=clones) for day, views, clones in rows
     ]
-    recent = [day for day in traffic if day.date >= today - timedelta(days=TRAFFIC_DAYS)]
+    recent = [day for day in traffic if day.date > today - timedelta(days=TRAFFIC_DAYS)]
     return DashboardOut(
         connected=True,
         needs_reconnect=account.access_lost_at is not None,

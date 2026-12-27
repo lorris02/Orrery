@@ -63,7 +63,7 @@ function RepoHistory({ id }) {
       {saved?.length !== 0 && (
         <section className="section card">
           <h2 className="section__title">Last 13 weeks</h2>
-          {traffic.error && !saved && <LoadError what="The days" onRetry={traffic.reload} />}
+          {traffic.error && !saved && <LoadError what="The days" onRetry={traffic.retry} />}
           {!saved && !traffic.error && <Loading what="the days" size="chart" />}
           {saved && <Wall key={day} saved={saved} selected={day} />}
         </section>
@@ -77,7 +77,7 @@ function RepoHistory({ id }) {
         days={saved?.filter((day) => day.date >= firstDay)}
         marked={day}
         error={traffic.error}
-        onRetry={traffic.reload}
+        onRetry={traffic.retry}
         emptyText={trafficTiming(connection)}
         controls={<RangeSelect value={range} onChange={showRange} />}
       />
@@ -89,7 +89,7 @@ function RepoHistory({ id }) {
           name="Stars"
           days={stars.data?.map((day) => ({ date: day.date, value: day.count }))}
           error={stars.error}
-          onRetry={stars.reload}
+          onRetry={stars.retry}
           emptyText={dailyTiming(connection, 'Stars')}
         />
         <Referrers items={traffic.data?.referrers} />
@@ -101,7 +101,7 @@ function RepoHistory({ id }) {
 function Repo() {
   const { id } = useParams()
   const load = useCallback(() => getRepo(id), [id])
-  const { data: repo, error, reload } = useApi(load)
+  const { data: repo, error, retry } = useApi(load)
   usePageTitle(repo?.name ?? 'Repo')
 
   if (!repo) {
@@ -116,7 +116,7 @@ function Repo() {
             </Link>
           </>
         )}
-        {error === 'failed' && <LoadError what="This repo" onRetry={reload} />}
+        {error === 'failed' && <LoadError what="This repo" onRetry={retry} />}
         {!error && <Loading what="this repo" size="chart" />}
       </div>
     )
