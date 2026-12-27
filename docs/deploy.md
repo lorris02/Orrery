@@ -59,7 +59,7 @@ Point `orrery` and `api.orrery` at the Render services with CNAME records, as Re
 
 ## 7. Hourly start
 
-GitHub skipped every scheduled run in the first hours, so cron-job.org is the main starter.
+GitHub skipped every scheduled run in the first hours, so cron-job.org is the main starter. GitHub also turns off schedules in public repos after 60 days without activity, so the "Keep schedules on" workflow switches them on again every Monday.
 
 1. In cron-job.org, create a job for `https://api.orrery.jonathanilori.com/jobs/run`: every hour at minute 17, method `POST`, header `X-Cron-Secret` with Render's generated `CRON_SECRET`. Turn on the email for failed runs. A test run answers 202.
 2. Keep minute 17. The update times shown in the app are worked out from it (`HOURLY_MINUTE` in `backend/app/celery_app.py`).
