@@ -138,7 +138,7 @@ def test_readme_error_keeps_saved_readmes(
     client.post("/repos/import")
 
     body = client.get("/repos").json()
-    assert body["import_status"] == "failed"
+    assert body["import_status"] == "idle"
     assert client.get(f"/repos/{body['repos'][0]['id']}").json()["readme_html"] == README
 
 

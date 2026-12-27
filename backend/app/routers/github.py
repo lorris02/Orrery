@@ -128,7 +128,7 @@ def installed(user: OptionalUser, db: DbSession, background: BackgroundTasks) ->
     if user is None:
         return redirect(f"{settings.frontend_url}/login")
     with suppress(repos.NotConnectedError, repos.ImportRunningError, TooManyAttemptsError):
-        repos.request_import(db, user, background)
+        repos.request_import(db, user, background, after_install=True)
     return redirect(f"{settings.frontend_url}/")
 
 

@@ -59,7 +59,9 @@ def clear_import_status(user: User) -> None:
     redis_client.delete(_status_key(user), f"{_status_key(user)}:changes")
 
 
-def request_import(db: Session, user: User, background: BackgroundTasks) -> None:
+def request_import(
+    db: Session, user: User, background: BackgroundTasks, after_install: bool = False
+) -> None:
     account = github.get_account(db, user)
     if account is None:
         raise NotConnectedError
@@ -67,19 +69,21 @@ def request_import(db: Session, user: User, background: BackgroundTasks) -> None
         raise ImportRunningError
     if not allow_attempt(f"import:{user.email}"):
         raise TooManyAttemptsError
-    if not start_import(user, account, background):
+    if not start_import(user, account, background, after_install):
         raise ImportRunningError
 
 
-def start_import(user: User, account: GithubAccount, background: BackgroundTasks) -> bool:
+def start_import(
+    user: User, account: GithubAccount, background: BackgroundTasks, after_install: bool = False
+) -> bool:
     key = _status_key(user)
     if redis_client.set(key, "running", ex=RUNNING_SECONDS, get=True) == "running":
         return False
-    background.add_task(import_repos, account.id, key)
+    background.add_task(import_repos, account.id, key, after_install)
     return True
 
 
-def import_repos(account_id: int, status_key: str) -> None:
+def import_repos(account_id: int, status_key: str, after_install: bool = False) -> None:
     succeeded = False
     traffic_is_due = False
     changes: dict[str, int] = {}
@@ -87,7 +91,9 @@ def import_repos(account_id: int, status_key: str) -> None:
     try:
         with SessionLocal() as db:
             try:
-                traffic_is_due = check_account(db, account_id, started_by_user=True)
+                traffic_is_due = check_account(
+                    db, account_id, started_by_user=True, after_install=after_install
+                )
                 changes = _count_changes_since(db, account_id, started)
             except SQLAlchemyError:
                 # Saving fails this way when the user disconnects GitHub during an import.

@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 RUN_SECONDS = 20
 MAX_RETRIES = 3
+# A 401 can be a short problem at GitHub. The tries after the quick ones are an hour apart.
+LOST_AFTER_TRIES = 6
 # If the server stops halfway, the work is tried again after this long.
 LEASE = timedelta(minutes=15)
 FIRST_CHECK_AFTER = timedelta(minutes=2)
@@ -167,7 +169,7 @@ def run_due() -> float | None:
     return None if due_at is None else max(0.0, (due_at - datetime.now(UTC)).total_seconds())
 
 
-def _claim(db: Session) -> tuple[int, str, datetime, int] | None:
+def _claim(db: Session) -> tuple[int, str, datetime, int, datetime] | None:
     now = datetime.now(UTC)
     row = db.scalar(
         select(ScheduledWork)
@@ -180,16 +182,24 @@ def _claim(db: Session) -> tuple[int, str, datetime, int] | None:
     )
     if row is None:
         return None
-    claimed = (row.github_account_id, row.kind, row.due_at, row.failures)
-    row.due_at = now + LEASE
+    leased_until = now + LEASE
+    claimed = (row.github_account_id, row.kind, row.due_at, row.failures, leased_until)
+    row.due_at = leased_until
     db.commit()
     return claimed
 
 
 def _run(
-    db: Session, account_id: int, kind: str, due_at: datetime, failures: int, stop_at: float
+    db: Session,
+    account_id: int,
+    kind: str,
+    due_at: datetime,
+    failures: int,
+    leased_until: datetime,
+    stop_at: float,
 ) -> None:
     retry_at: datetime | None = None
+    lost = False
     try:
         finished = HANDLERS[kind](db, account_id, due_at, stop_at)
         failures = 0
@@ -211,17 +221,30 @@ def _run(
         )
         if failures <= MAX_RETRIES:
             retry_at = datetime.now(UTC) + timedelta(seconds=10 * 2 ** (failures - 1))
-        else:
+        elif not isinstance(error, GithubAccessLostError):
             failures = 0
-            if isinstance(error, GithubAccessLostError):
-                _stop_tracking(db, account_id)
-    # An update and not a save, because the user may have disconnected in the meantime.
-    db.execute(
+        elif failures < LOST_AFTER_TRIES:
+            retry_at = next_slot("check", datetime.now(UTC))
+        else:
+            failures, lost = 0, True
+    if lost:
+        # The account first, in the same order as a check, so the two can't block each other.
+        db.get(GithubAccount, account_id, with_for_update=True)
+    # Someone else changed the time if the user installed the app, reconnected or disconnected
+    # in the meantime. Their plan counts.
+    planned = db.execute(
         update(ScheduledWork)
-        .where(ScheduledWork.github_account_id == account_id, ScheduledWork.kind == kind)
+        .where(
+            ScheduledWork.github_account_id == account_id,
+            ScheduledWork.kind == kind,
+            ScheduledWork.due_at == leased_until,
+        )
         .values(due_at=retry_at or next_slot(kind, datetime.now(UTC)), failures=failures)
+        .returning(ScheduledWork.kind)
         .execution_options(synchronize_session=False)
-    )
+    ).first()
+    if planned and lost:
+        _stop_tracking(db, account_id)
     db.commit()
 
 

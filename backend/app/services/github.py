@@ -2,6 +2,7 @@ import json
 import logging
 import secrets
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -46,7 +47,10 @@ class GithubError(Exception):
 class GithubRateLimitError(GithubError):
     def __init__(self, retry_at: datetime | None = None) -> None:
         super().__init__()
-        self.retry_at = retry_at or datetime.now(UTC) + timedelta(hours=1)
+        now = datetime.now(UTC)
+        # GitHub can name a time in the past or one that is far away.
+        wanted = retry_at or now + timedelta(hours=1)
+        self.retry_at = min(max(wanted, now + timedelta(minutes=1)), now + timedelta(days=1))
 
 
 class GithubAccessError(GithubError):
@@ -164,7 +168,7 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
     elif account.github_user_id != profile.github_user_id:
         # Its saved history belongs to the other account.
         raise GithubAccountChangedError
-    save_profile(account, profile)
+    save_profile(account, profile, datetime.now(UTC))
     account.access_lost_at = None
     _store_tokens(account, tokens)
     try:
@@ -224,15 +228,26 @@ def disconnect(db: Session, user: User) -> None:
 
 def find_installation(client: httpx2.Client, token: str, github_user_id: int) -> int | None:
     try:
-        response = _api_get(client, token, "/user/installations", params={"per_page": PAGE_SIZE})
-        response.raise_for_status()
-        # The list also has the organizations this person works in.
-        for item in response.json()["installations"]:
-            if item["account"]["id"] == github_user_id and not item.get("suspended_at"):
-                return int(item["id"])
+        page = 1
+        while True:
+            response = _api_get(
+                client,
+                token,
+                "/user/installations",
+                params={"per_page": PAGE_SIZE, "page": page},
+            )
+            response.raise_for_status()
+            found = response.json()["installations"]
+            # The list also has the organizations this person works in.
+            for item in found:
+                owner = item["account"] or {}
+                if owner.get("id") == github_user_id and not item.get("suspended_at"):
+                    return int(item["id"])
+            if not _has_next_page(response, found):
+                return None
+            page += 1
     except (httpx2.HTTPError, KeyError, TypeError, ValueError):
         raise GithubError from None
-    return None
 
 
 def _revoke_access(token: str) -> None:
@@ -294,7 +309,7 @@ def get_profile(client: httpx2.Client, token: str) -> Profile:
         raise GithubError from None
 
 
-def save_profile(account: GithubAccount, profile: Profile) -> None:
+def save_profile(account: GithubAccount, profile: Profile, read_at: datetime) -> None:
     account.username = profile.username
     account.name = profile.name
     account.bio = profile.bio
@@ -304,7 +319,7 @@ def save_profile(account: GithubAccount, profile: Profile) -> None:
     account.github_created_at = profile.created_at
     account.following = profile.following
     account.public_repos = profile.public_repos
-    account.checked_at = datetime.now(UTC)
+    account.checked_at = read_at
 
 
 def avatar_url(github_user_id: int) -> str:
@@ -391,15 +406,22 @@ def _get_all(
             )
             response.raise_for_status()
             batch = response.json()
+            if not isinstance(batch, list):
+                raise GithubError
             remaining = int(response.headers.get("x-ratelimit-remaining", reserve))
         except (httpx2.HTTPError, ValueError):
             raise GithubError from None
         if remaining < reserve:
             raise GithubRateLimitError(_allowed_again_at(response))
         items.extend(batch)
-        if len(batch) < PAGE_SIZE:
+        if not _has_next_page(response, batch):
             return items
         page += 1
+
+
+def _has_next_page(response: httpx2.Response, batch: Sequence[object]) -> bool:
+    # A page can be shorter than asked although more follow, because GitHub leaves people out.
+    return len(batch) >= PAGE_SIZE or (bool(batch) and "next" in response.links)
 
 
 def get_traffic(client: httpx2.Client, token: str, username: str, repo: str) -> Traffic:
@@ -454,7 +476,7 @@ def get_readme(client: httpx2.Client, token: str, username: str, repo: str) -> s
             f"/repos/{username}/{repo}/readme",
             accept="application/vnd.github.html+json",
         )
-        if response.status_code == httpx2.codes.NOT_FOUND:
+        if response.status_code in NO_ACCESS:
             return None
         response.raise_for_status()
     except httpx2.HTTPError:
@@ -497,6 +519,8 @@ def _request_tokens(client: httpx2.Client, grant: dict[str, str]) -> Tokens:
     response.raise_for_status()
     # GitHub reports a refused grant with status 200 and no access_token: a KeyError here.
     body = response.json()
+    if not isinstance(body, dict):
+        raise GithubError
     if body.get("error") == "bad_refresh_token":
         raise GithubAccessLostError
     expires_in = body.get("expires_in")
@@ -520,7 +544,9 @@ def _api_get(
         headers={"Accept": accept, "Authorization": f"Bearer {token}"},
     )
     if response.status_code in (httpx2.codes.FORBIDDEN, httpx2.codes.TOO_MANY_REQUESTS) and (
-        "retry-after" in response.headers or response.headers.get("x-ratelimit-remaining") == "0"
+        "retry-after" in response.headers
+        or response.headers.get("x-ratelimit-remaining") == "0"
+        or "rate limit" in response.text.lower()
     ):
         raise GithubRateLimitError(_allowed_again_at(response))
     if response.status_code == httpx2.codes.UNAUTHORIZED:
