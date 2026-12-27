@@ -87,8 +87,9 @@ GitHub skipped every scheduled run in the first hours, so cron-job.org is the ma
 
 - `https://api.orrery.jonathanilori.com/health` every 5 minutes. This also keeps the API awake.
 - `https://api.orrery.jonathanilori.com/health/jobs` every hour. It fails when no job ran in the last 3 hours.
+- `https://api.orrery.jonathanilori.com/health/backup` every hour. It fails when no backup was saved in the last 2 days.
 
-Neither check touches the database, so Neon can still sleep between runs.
+None of these checks touches the database, so Neon can still sleep between runs.
 
 ## Done when
 
