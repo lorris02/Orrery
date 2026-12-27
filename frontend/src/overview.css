@@ -11,6 +11,34 @@
   flex-basis: 100%;
 }
 
+.connect {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.connect__steps {
+  padding-left: 1.25rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.connect .note {
+  margin-top: 0.875rem;
+}
+
+.connect__days {
+  max-width: 30rem;
+  margin: 0;
+}
+
+@media (width >= 60rem) {
+  .connect {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: 5rem;
+    align-items: center;
+    padding-block: 4rem;
+  }
+}
+
 .inbox__title:focus {
   outline: none;
 }

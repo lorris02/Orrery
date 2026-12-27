@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useSession } from '../session.js'
 import { useStickyHeader } from '../useStickyHeader.js'
+import Mark from './Mark.jsx'
 
 function PublicHeader({ children }) {
   const hasSession = useSession()
@@ -9,7 +10,7 @@ function PublicHeader({ children }) {
   return (
     <header className="public-header sticky-header" ref={header}>
       <Link className="public-header__brand" to="/">
-        Orrery
+        <Mark /> Orrery
       </Link>
       <nav className="public-header__nav" aria-label="Main">
         {children}

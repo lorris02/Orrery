@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
 import ChangeList from '../components/ChangeList.jsx'
+import ExampleWall from '../components/ExampleWall.jsx'
 import InstallApp from '../components/InstallApp.jsx'
 import Loading from '../components/Loading.jsx'
 import Summary from '../components/Summary.jsx'
@@ -17,16 +18,28 @@ import { useVisitNumber } from '../visitNumber.js'
 
 function ConnectGithub() {
   return (
-    <div className="page">
-      <h1 className="page__title">Connect GitHub to start your history</h1>
-      <p>
-        GitHub deletes your traffic after 14 days. Connect your account, then install Orrery on the
-        repos you want to track, and every day is saved from now on. Orrery can’t change anything on
-        GitHub.
-      </p>
-      <a className="button" href={`${API_URL}/github/connect`}>
-        Connect GitHub
-      </a>
+    <div className="page connect">
+      <div>
+        <h1 className="page__title">Save the 14 days GitHub still has</h1>
+        <p>
+          GitHub deletes your views and clones after two weeks. Connect your account, and Orrery
+          saves what’s left today and every new day after that.
+        </p>
+        <ol className="connect__steps">
+          <li>Connect your GitHub account.</li>
+          <li>Install Orrery on the repos you want to track.</li>
+        </ol>
+        <a className="button" href={`${API_URL}/github/connect`}>
+          Connect GitHub
+        </a>
+        <p className="note">Orrery can only read. It can’t change anything on GitHub.</p>
+      </div>
+      <figure className="connect__days">
+        <ExampleWall onlyGithub />
+        <figcaption className="note">
+          The green days can still be saved. Tomorrow the oldest one is gone.
+        </figcaption>
+      </figure>
     </div>
   )
 }

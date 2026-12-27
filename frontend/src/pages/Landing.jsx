@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { getCurrentUser } from '../api.js'
 import ChangeMark from '../components/ChangeMark.jsx'
@@ -11,23 +10,15 @@ import Footer from '../components/Footer.jsx'
 import PublicHeader from '../components/PublicHeader.jsx'
 import { setSession, useSession } from '../session.js'
 import { SOURCE_URL } from '../site.js'
+import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
 import { useVisitCount } from '../useVisitCount.js'
 
 const EXAMPLES = [
-  { type: 'fork', data: { repo: 'Cinemax', logins: [], amount: 12 } },
-  { type: 'follow', data: { logins: ['ann'], amount: 1 } },
-  { type: 'star', data: { repo: 'Wordloom', logins: [], amount: 3 } },
-  { type: 'unfollow', data: { logins: ['dan'], amount: 1 } },
-]
-
-const STEPS = [
-  ['Connect GitHub', 'Log in with GitHub, then install Orrery on the repos you want to track. It can only read.'],
-  [
-    'Hourly checks',
-    'Your followers, stars, and forks are checked every hour, and your traffic once a day.',
-  ],
-  ['One email a day', 'The email lists what changed. You can turn it off in Settings.'],
+  { type: 'fork', data: { repo: 'tiny-router', logins: [], amount: 1 } },
+  { type: 'follow', data: { logins: ['mara-k'], amount: 1 } },
+  { type: 'star', data: { repo: 'pocket-ledger', logins: [], amount: 5 } },
+  { type: 'unfollow', data: { logins: ['jonasdev'], amount: 1 } },
 ]
 
 const READS = [
@@ -86,7 +77,10 @@ function Hero({ hasSession }) {
             when your followers, stars, or forks change.
           </p>
           <Start hasSession={hasSession} />
-          <p className="note">The preview shows example data.</p>
+          <p className="note">
+            Free and <ExternalLink href={SOURCE_URL}>open source</ExternalLink>. It can only read
+            your GitHub, not change it.
+          </p>
         </div>
         <ExamplePreview />
       </div>
@@ -95,56 +89,47 @@ function Hero({ hasSession }) {
 }
 
 function Features() {
+  const isWide = useMediaQuery('(width >= 60rem)')
+
   return (
     <section className="landing__section" id="features">
       <div className="landing__wrap">
-        <h2 className="landing__heading">What you get</h2>
-        <div className="feature">
+        <h2 className="landing__heading">GitHub shows you the green days. Orrery keeps the rest.</h2>
+        <p>
+          Your views and clones are copied once a day, for every repo you pick. You start with the
+          last 14 days, because that’s all GitHub still has.
+        </p>
+        <ExampleWall columns={isWide ? 26 : 13} />
+        <div className="landing__pair">
           <div>
-            <h3 className="landing__subheading">Traffic history</h3>
+            <h3 className="landing__subheading">See who followed you, and who left</h3>
             <p>
-              GitHub shows views and clones for the last 14 days. Orrery reads them once a
-              day and keeps every day. The first reading includes the 14 days GitHub still has.
+              GitHub never tells you. Orrery checks every hour. For stars and forks you see how
+              many, because GitHub doesn’t give out the names.
             </p>
-          </div>
-          <div className="feature__example">
-            <ExampleWall />
-          </div>
-        </div>
-        <div className="feature">
-          <div>
-            <h3 className="landing__subheading">Follower, star, and fork alerts</h3>
-            <p>
-              You see the names of people who follow or unfollow you. For stars and forks, you see
-              the numbers, because GitHub doesn’t give this app the names.
-            </p>
-          </div>
-          <ul className="feature__example feature__alerts" aria-label="Example alerts">
-            {EXAMPLES.map(({ type, data }) => (
-              <li className="feature__alert" key={type}>
-                <ChangeMark type={type} logins={data.logins} avatars={{}} />
-                <span>
-                  <ChangeText type={type} data={data} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="feature">
-          <div>
-            <h3 className="landing__subheading">Daily digest</h3>
-            <p>
-              One email lists what changed since the last one. If nothing changed, no email is sent.
-              On Mondays you get a weekly summary instead.
-            </p>
-          </div>
-          <div className="feature__example feature__mail" role="group" aria-label="Example email">
-            <p className="feature__subject">Your daily GitHub summary</p>
-            <ul className="feature__lines">
-              <li>ann followed you</li>
-              <li>Cinemax got 12 new forks</li>
-              <li>Wordloom got 3 new stars</li>
+            <ul className="feature__alerts" aria-label="Example alerts">
+              {EXAMPLES.map(({ type, data }) => (
+                <li className="feature__alert" key={type}>
+                  <ChangeMark type={type} logins={data.logins} avatars={{}} />
+                  <span>
+                    <ChangeText type={type} data={data} />
+                  </span>
+                </li>
+              ))}
             </ul>
+          </div>
+          <div>
+            <h3 className="landing__subheading">One email a day, or none if nothing happened</h3>
+            <p>On Mondays you get your week instead. You can turn emails off in Settings.</p>
+            <div className="feature__mail" role="group" aria-label="Example email">
+              <p className="feature__subject">Your daily GitHub summary</p>
+              <ul className="feature__lines">
+                <li>mara-k followed you</li>
+                <li>jonasdev unfollowed you</li>
+                <li>pocket-ledger got 5 new stars</li>
+                <li>tiny-router got 1 new fork</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -167,17 +152,18 @@ function Lines({ title, items }) {
 
 function PrivacySummary() {
   return (
-    <section className="landing__section" id="privacy">
+    <section className="landing__section landing__section--tinted" id="privacy">
       <div className="landing__wrap">
         <h2 className="landing__heading">What Orrery can read</h2>
+        <p>
+          GitHub will ask you to approve “Administration: read-only”. That sounds like a lot, but
+          it’s the permission GitHub keeps traffic behind. Orrery can’t change your repos or your
+          settings.
+        </p>
         <div className="landing__reads">
           <Lines title="It reads" items={READS} />
           <Lines title="It doesn’t read" items={DOES_NOT_READ} />
         </div>
-        <p>
-          GitHub asks you to approve “Administration: read-only”, because it keeps traffic data
-          behind that permission. Orrery can’t change anything in your account.
-        </p>
         <p>
           You can delete your account at any time. Your data is deleted right away, and encrypted
           backups are gone after 14 days. Read the <Link to="/privacy">privacy policy</Link>.
@@ -189,29 +175,17 @@ function PrivacySummary() {
 
 function Questions() {
   return (
-    <section className="landing__section landing__section--tinted">
+    <section className="landing__section">
       <div className="landing__wrap">
-        <h2 className="landing__heading">Common questions</h2>
-        {QUESTIONS.map(([question, answer]) => (
-          <details className="question fold" key={question}>
-            <summary className="question__title">
-              {question}
-              <ChevronDown className="fold__arrow" size={18} />
-            </summary>
-            <p>{answer}</p>
-          </details>
-        ))}
-        {SOURCE_URL && (
-          <details className="question fold">
-            <summary className="question__title">
-              Can I read the source code?
-              <ChevronDown className="fold__arrow" size={18} />
-            </summary>
-            <p>
-              Yes. The code is <ExternalLink href={SOURCE_URL}>on GitHub</ExternalLink>.
-            </p>
-          </details>
-        )}
+        <h2 className="landing__heading">Good to know</h2>
+        <dl className="answers">
+          {QUESTIONS.map(([question, answer]) => (
+            <div className="answers__item" key={question}>
+              <dt className="answers__question">{question}</dt>
+              <dd className="answers__text">{answer}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   )
@@ -237,8 +211,8 @@ function Landing() {
         Skip to content
       </a>
       <PublicHeader>
-        <a className="public-header__link public-header__link--wide" href="#how-it-works">
-          How it works
+        <a className="public-header__link public-header__link--wide" href="#features">
+          What it saves
         </a>
         <a className="public-header__link public-header__link--wide" href="#privacy">
           Privacy
@@ -255,25 +229,12 @@ function Landing() {
       <main id="main" tabIndex={-1}>
         <Hero hasSession={hasSession} />
         <Features />
-        <section className="landing__section landing__section--tinted" id="how-it-works">
-          <div className="landing__wrap">
-            <h2 className="landing__heading">How it works</h2>
-            <ol className="steps">
-              {STEPS.map(([title, text]) => (
-                <li className="steps__item" key={title}>
-                  <h3 className="landing__subheading steps__title">{title}</h3>
-                  <p>{text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
         <PrivacySummary />
         <Questions />
-        <section className="landing__section">
+        <section className="landing__section landing__section--tinted">
           <div className="landing__wrap">
-            <h2 className="landing__heading">Keep the next 14 days</h2>
-            <p>The first reading saves everything GitHub still has. After that, every new day is added.</p>
+            <h2 className="landing__heading">Every day you wait, GitHub deletes another one</h2>
+            <p>Sign up with your email, connect GitHub, and install Orrery on your repos.</p>
             <Start hasSession={hasSession} />
           </div>
         </section>

@@ -1,40 +1,45 @@
-import { formatCount } from '../format.js'
+import { GITHUB_DAYS, formatNumber } from '../format.js'
 
-const WIDTH = 112
+const STEP = 4
+const BAR = 3
 const HEIGHT = 32
-const PADDING = 3
-const BASELINE = HEIGHT - PADDING
 
-function Sparkline({ values }) {
-  const top = Math.max(1, ...values)
-  const points = values
-    .map((value, index) => ({
-      value,
-      x: PADDING + (index * (WIDTH - 2 * PADDING)) / (values.length - 1),
-    }))
-    .filter((point) => point.value !== null)
-    .map(({ value, x }) => {
-      const y = BASELINE - (value / top) * (HEIGHT - 2 * PADDING)
-      return `${x.toFixed(1)},${y.toFixed(1)}`
-    })
-  const [x, y] = points.at(-1).split(',')
+function Bars({ values }) {
+  const top = Math.max(...values)
+  const kept = values.length - GITHUB_DAYS
 
   return (
-    <svg className="sparkline" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
-      <line className="sparkline__base" x1={PADDING} x2={WIDTH - PADDING} y1={BASELINE} y2={BASELINE} />
-      <polyline className="sparkline__line" points={points.join(' ')} />
-      <circle className="sparkline__end" cx={x} cy={y} r={2.5} />
+    <svg
+      className="recent-views"
+      viewBox={`0 0 ${values.length * STEP - 1} ${HEIGHT}`}
+      aria-hidden="true"
+    >
+      {values.map((value, index) => {
+        const height = value ? Math.max(2, (value / top) * HEIGHT) : 1
+        return (
+          <rect
+            className={value ? `recent-views__${index < kept ? 'kept' : 'github'}` : 'recent-views__none'}
+            // The place in the list is the day, so it never moves.
+            key={index}
+            x={index * STEP}
+            y={HEIGHT - height}
+            width={BAR}
+            height={height}
+          />
+        )
+      })}
     </svg>
   )
 }
 
 function RecentViews({ values, total }) {
   if (values.length === 0) return <p className="note">No traffic yet</p>
+  if (total === 0) return <p className="note">No views</p>
   return (
     <>
-      <Sparkline values={values} />
-      <p className="note">
-        {formatCount(total, 'view')}
+      <Bars values={values} />
+      <p className="recent-views__total">
+        <strong>{formatNumber(total)}</strong> {total === 1 ? 'view' : 'views'}
         <span className="visually-hidden"> in 30 days</span>
       </p>
     </>

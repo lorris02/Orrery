@@ -63,7 +63,7 @@
 .repo-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem;
+  grid-template-columns: minmax(0, 1fr) 7.4375rem;
   gap: 0.5rem 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
@@ -137,29 +137,38 @@
   text-align: right;
 }
 
-.repo-row__views .note {
+.repo-row__views :is(.note, .recent-views__total) {
   margin: 0;
 }
 
-.sparkline {
+.recent-views {
   display: block;
-  width: 7rem;
+  width: 7.4375rem;
   height: 2rem;
 }
 
-.sparkline__line {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-}
-
-.sparkline__base {
-  stroke: var(--line);
-}
-
-.sparkline__end {
+.recent-views__kept {
   fill: var(--mark);
+}
+
+.recent-views__github {
+  fill: var(--green);
+}
+
+.recent-views__none {
+  fill: var(--control);
+}
+
+.recent-views__total {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--dim);
+}
+
+.recent-views__total strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .repo-row::before {
@@ -213,7 +222,7 @@
 
 @media (width >= 60rem) {
   .repo-row {
-    grid-template-columns: minmax(0, 1fr) 20rem 13.5rem;
+    grid-template-columns: minmax(0, 1fr) 20rem 14.5rem;
     gap: 2rem;
   }
 
@@ -229,7 +238,7 @@
     justify-content: space-between;
   }
 
-  .repo-row__views .note {
+  .repo-row__views :is(.note, .recent-views__total) {
     margin-left: auto;
   }
 }

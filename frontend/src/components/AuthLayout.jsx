@@ -1,13 +1,14 @@
 import { Link, Outlet } from 'react-router'
 import ExampleWall from './ExampleWall.jsx'
 import Footer from './Footer.jsx'
+import Mark from './Mark.jsx'
 
 function AuthLayout() {
   return (
     <div className="auth">
       <header className="auth__intro">
         <Link className="auth__brand" to="/">
-          Orrery
+          <Mark /> Orrery
         </Link>
         <p className="auth__promise">GitHub deletes your traffic after 14 days. Keep it here.</p>
         <div className="auth__days">
