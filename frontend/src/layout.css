@@ -194,3 +194,26 @@
     display: none;
   }
 }
+
+/* Reached with a large text size in the browser, not by a narrow screen. */
+@media (width < 18rem) {
+  .topbar {
+    gap: 0;
+    padding: 0;
+  }
+
+  .topbar__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .side-menu__dot {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

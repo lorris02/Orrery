@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { errorFor } from '../errorFor.js'
 import { GENERAL_ERROR } from '../useApi.js'
 import { usePageTitle } from '../usePageTitle.js'
 import BusyButton from './BusyButton.jsx'
 
 function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, footer, children }) {
+  const noticeId = useId()
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [lastNotice, setLastNotice] = useState(notice)
@@ -36,8 +37,12 @@ function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, 
 
   return (
     <div className="auth-form">
-      <h1 className="page__title">{title}</h1>
-      <div role="status">{notice && <p className="notice">{notice}</p>}</div>
+      <h1 className="page__title" aria-describedby={notice ? noticeId : undefined}>
+        {title}
+      </h1>
+      <div role="status" id={noticeId}>
+        {notice && <p className="notice">{notice}</p>}
+      </div>
       <form className="form" onSubmit={handleSubmit}>
         {children}
         {error && (

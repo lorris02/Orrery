@@ -49,7 +49,7 @@ function AppLayout() {
       <header className="topbar sticky-header" ref={header}>
         <SideMenu unread={unread} />
         <Link className="topbar__brand" to="/">
-          <Mark /> Orrery
+          <Mark /> <span className="topbar__name">Orrery</span>
         </Link>
         {checkedAt && (
           <p className="topbar__note">

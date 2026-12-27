@@ -553,3 +553,9 @@
 .readme__copy:hover {
   background: var(--raise);
 }
+
+@media (width < 18rem) {
+  .repo-row__facts {
+    display: flex;
+  }
+}

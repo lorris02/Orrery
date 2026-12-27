@@ -499,3 +499,22 @@
     grid-template-columns: 13rem minmax(0, 1fr);
   }
 }
+
+@media (width < 18rem) {
+  .public-header {
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+  }
+
+  .public-header__nav {
+    gap: 0.25rem;
+  }
+
+  .public-header__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

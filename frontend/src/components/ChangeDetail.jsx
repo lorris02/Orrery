@@ -176,7 +176,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
         </Link>
       )}
       <ChangeMark type={type} logins={data.logins} avatars={avatars} size="large" />
-      <header aria-live="polite">
+      <header>
         <Title className="detail__title" ref={title} tabIndex={-1}>
           <ChangeText type={type} data={data} />
         </Title>

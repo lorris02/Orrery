@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useOutletContext, useSearchParams } from 'react-router'
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL, getDashboard } from '../api.js'
 import ChangeDetail from '../components/ChangeDetail.jsx'
 import ChangeList from '../components/ChangeList.jsx'
+import ChangeText from '../components/ChangeText.jsx'
 import ExampleWall from '../components/ExampleWall.jsx'
 import InstallApp from '../components/InstallApp.jsx'
 import Loading from '../components/Loading.jsx'
@@ -10,6 +11,8 @@ import Summary from '../components/Summary.jsx'
 import { formatCount, formatNumber } from '../format.js'
 import { showToast } from '../toast.js'
 import { useApi } from '../useApi.js'
+import { useChangeKeys } from '../useChangeKeys.js'
+import { focusLinkTo } from '../useFadedLocation.js'
 import { useFirstFetch } from '../useFirstFetch.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
@@ -120,6 +123,30 @@ function Header({ data, notifications }) {
   )
 }
 
+// On a phone the change replaces the list, and with it the list's own keys.
+function usePhoneChange({ item, notifications, enabled }) {
+  const navigate = useNavigate()
+  const opened = useRef(null)
+  const id = item?.id
+
+  useChangeKeys({
+    enabled: enabled && Boolean(item),
+    onStep: (by) => {
+      const items = notifications.data.notifications
+      const next = items[items.indexOf(item) + by]
+      if (next) navigate(`/?change=${next.id}`, { replace: true })
+    },
+    onMarkRead: () => {
+      if (!item.read_at) notifications.markRead(id)
+    },
+  })
+
+  useEffect(() => {
+    if (enabled && !id && opened.current) focusLinkTo(`/?change=${opened.current}`)
+    opened.current = id
+  }, [enabled, id])
+}
+
 function Overview() {
   const dashboard = useApi(getDashboard)
   const { notifications, connection, repos, refresh } = useOutletContext()
@@ -136,6 +163,7 @@ function Overview() {
   const missing = selected && notifications.data && !item && !canShowMore
   const { data } = dashboard
   const visit = useVisitNumber()
+  usePhoneChange({ item, notifications, enabled: onPhone })
   usePageTitle('Overview')
   useReloadOnReturn(dashboard.reload)
 
@@ -194,6 +222,13 @@ function Overview() {
   }
   return (
     <div className="inbox">
+      <p className="visually-hidden" role="status">
+        {item && (
+          <>
+            Showing: <ChangeText type={item.type} data={item.data} />
+          </>
+        )}
+      </p>
       <section className="inbox__list" aria-label="Changes">
         <Header data={data} notifications={notifications} />
         <ChangeList notifications={notifications} selected={selected} withSummary />

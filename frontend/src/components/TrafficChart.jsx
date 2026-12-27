@@ -120,7 +120,7 @@ function DayBar({ x, y, width, height, fill, payload, background, top }) {
   )
 }
 
-const STEPS = { ArrowLeft: -1, ArrowRight: 1, PageUp: -7, PageDown: 7 }
+const STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageUp: -7, PageDown: 7 }
 
 function DayPicker({ saved, shown, plotStart, name, marked, onSelect, children }) {
   const first = saved[0].time
