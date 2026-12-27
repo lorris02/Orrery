@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import User
 from app.services import sessions
+from app.visitors import visitor_address
 
 # Closed before background work starts, so that work can't use up every connection.
 DbSession = Annotated[Session, Depends(get_db, scope="function")]
@@ -27,3 +28,4 @@ def get_current_user(user: OptionalUser) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+Visitor = Annotated[str | None, Depends(visitor_address)]

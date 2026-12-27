@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, 
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.deps import CurrentUser, DbSession
+from app.deps import CurrentUser, DbSession, Visitor
 from app.jobs import send_codes
 from app.models import User
 from app.routers.errors import too_many_attempts
@@ -71,9 +71,9 @@ def signup(body: SignupRequest, db: DbSession, background: BackgroundTasks) -> U
     response_model=UserOut,
     dependencies=[Depends(limit_visitor("code", 30))],
 )
-def verify_email(body: VerifyEmailRequest, db: DbSession) -> User:
+def verify_email(body: VerifyEmailRequest, db: DbSession, visitor: Visitor) -> User:
     try:
-        return auth.verify_email(db, body.email, body.code)
+        return auth.verify_email(db, body.email, body.code, visitor)
     except auth.InvalidCodeError:
         raise invalid_code() from None
     except TooManyAttemptsError:
@@ -100,9 +100,9 @@ def resend_code(body: ResendCodeRequest, db: DbSession, background: BackgroundTa
     response_model=UserOut,
     dependencies=[Depends(limit_visitor("login", 30))],
 )
-def login(body: LoginRequest, response: Response, db: DbSession) -> User:
+def login(body: LoginRequest, response: Response, db: DbSession, visitor: Visitor) -> User:
     try:
-        user = auth.log_in(db, body.email, body.password.get_secret_value())
+        user = auth.log_in(db, body.email, body.password.get_secret_value(), visitor)
     except auth.InvalidLoginError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password") from None
     except auth.EmailNotVerifiedError:
@@ -155,9 +155,9 @@ def request_password_reset(
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(limit_visitor("code", 30))],
 )
-def confirm_password_reset(body: PasswordResetConfirm, db: DbSession) -> None:
+def confirm_password_reset(body: PasswordResetConfirm, db: DbSession, visitor: Visitor) -> None:
     try:
-        auth.reset_password(db, body.email, body.code, body.password.get_secret_value())
+        auth.reset_password(db, body.email, body.code, body.password.get_secret_value(), visitor)
     except auth.InvalidCodeError:
         raise invalid_code() from None
     except TooManyAttemptsError:
