@@ -1,8 +1,9 @@
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -224,3 +225,20 @@ def test_disconnecting_deletes_tracking_rows(
 
     for model in (CurrentFollower, FollowerCount, FollowerEvent, RepoEvent):
         assert db.scalar(select(func.count()).select_from(model)) == 0
+
+
+def test_check_does_not_read_readmes_from_the_database(db: Session, account: GithubAccount) -> None:
+    queries: list[str] = []
+
+    def note(*args: Any) -> None:
+        queries.append(args[2])
+
+    db.expunge_all()
+    event.listen(db.get_bind(), "before_cursor_execute", note)
+    try:
+        check_account(db, account.id)
+    finally:
+        event.remove(db.get_bind(), "before_cursor_execute", note)
+
+    assert any("FROM repos" in query for query in queries)
+    assert not any("readme_html" in query for query in queries)
