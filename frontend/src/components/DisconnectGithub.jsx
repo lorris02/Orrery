@@ -1,7 +1,14 @@
 import { useNavigate, useOutletContext } from 'react-router'
-import { disconnectGithub } from '../api.js'
+import { disconnectGithub, getSaved } from '../api.js'
+import { useApi } from '../useApi.js'
 import { useConfirming } from '../useConfirming.js'
 import AccountForm from './AccountForm.jsx'
+import SavedHistory from './SavedHistory.jsx'
+
+function WhatGoes() {
+  const { data } = useApi(getSaved)
+  return data && <SavedHistory saved={data} />
+}
 
 function DisconnectGithub() {
   const { connection, notifications, repos } = useOutletContext()
@@ -26,6 +33,7 @@ function DisconnectGithub() {
         from Orrery. It can’t be undone. Encrypted backups keep a copy for up to 14 days. Nothing
         changes in your repos on GitHub.
       </p>
+      {confirming && <WhatGoes />}
       {confirming ? (
         <AccountForm
           submitLabel="Disconnect and delete"

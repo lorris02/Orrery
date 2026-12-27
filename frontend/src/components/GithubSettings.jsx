@@ -4,12 +4,12 @@ import Avatar from './Avatar.jsx'
 import InstallApp from './InstallApp.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
+import MoveGithub from './MoveGithub.jsx'
 
 const RESULT_TEXT = {
   disconnected: 'GitHub is disconnected and its data is deleted.',
   cancelled: 'Connecting GitHub was canceled.',
   failed: 'GitHub couldn’t be connected. Try again.',
-  taken: 'That GitHub account is already connected to another user.',
   different:
     'That’s a different GitHub account. To switch, disconnect the current one first. This deletes its saved data.',
 }
@@ -56,11 +56,26 @@ function Connected({ connection }) {
   )
 }
 
+function Connect() {
+  return (
+    <>
+      <p>
+        Connect GitHub to track your followers, stars, and traffic. The app only asks for read-only
+        access.
+      </p>
+      <a className="button" href={`${API_URL}/github/connect`}>
+        Connect GitHub
+      </a>
+    </>
+  )
+}
+
 function GithubSettings() {
   const { connection } = useOutletContext()
   const { data, error, retry } = connection
   const [searchParams] = useSearchParams()
-  const result = RESULT_TEXT[searchParams.get('github')]
+  const answer = searchParams.get('github')
+  const result = RESULT_TEXT[answer]
 
   return (
     <section className="section card">
@@ -69,17 +84,15 @@ function GithubSettings() {
       {error && !data && <LoadError what="Your GitHub account" onRetry={retry} />}
       {!data && !error && <Loading what="your GitHub account" size="list" />}
       {data?.username && <Connected connection={data} />}
-      {data && !data.username && (
-        <>
-          <p>
-            Connect GitHub to track your followers, stars, and traffic. The app only asks for
-            read-only access.
-          </p>
-          <a className="button" href={`${API_URL}/github/connect`}>
-            Connect GitHub
-          </a>
-        </>
-      )}
+      {data &&
+        !data.username &&
+        (answer === 'taken' ? (
+          <MoveGithub>
+            <Connect />
+          </MoveGithub>
+        ) : (
+          <Connect />
+        ))}
     </section>
   )
 }

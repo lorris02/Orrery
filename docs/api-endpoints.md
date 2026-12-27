@@ -21,6 +21,9 @@ The four marked "not built yet" are planned for v1.1.
 | GET | /github/callback | GitHub returns the user here | FR7 |
 | GET | /github/install | Redirect to the install page of the GitHub App | FR17 |
 | GET | /github/installed | GitHub returns the user here after an install, which starts a check | FR17 |
+| GET | /github/saved | What is saved for the connected account: repos, days of traffic, changes | FR8 |
+| GET | /github/move | The account that can be moved here, right after signing in to GitHub while another user has it | FR7 |
+| POST | /github/move | Move that account and its history to this user, and tell the old one by email | FR7 |
 | DELETE | /github | Disconnect and delete GitHub data | FR8 |
 | POST | /webhooks/github | Receives GitHub webhooks, checks the signature (not built yet) | FR11 |
 | GET | /repos | List the user's repos | FR9, FR10 |

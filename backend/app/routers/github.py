@@ -1,22 +1,38 @@
 from contextlib import suppress
 
-from fastapi import APIRouter, BackgroundTasks, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from fastapi.responses import RedirectResponse
 from kombu.exceptions import OperationalError
+from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.deps import CurrentUser, DbSession, OptionalUser
-from app.jobs import queue_due_work
-from app.schemas import GithubConnectionOut
-from app.services import github, repos, work
+from app.jobs import queue_due_work, send_notices
+from app.models import GithubAccount, User
+from app.schemas import GithubConnectionOut, SavedOut
+from app.services import github, moves, repos, work
 from app.services.checks import follower_tracking, last_follower_count
 from app.services.errors import TooManyAttemptsError
+from app.services.saved import count_saved
 
 router = APIRouter(prefix="/github", tags=["github"])
+
+NOTHING_TO_MOVE = HTTPException(status.HTTP_404_NOT_FOUND, "Sign in to GitHub again first")
 
 
 def redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url, status.HTTP_303_SEE_OTHER)
+
+
+def start_tracking(
+    db: Session, user: User, account: GithubAccount, background: BackgroundTasks
+) -> None:
+    work.schedule_account(db, account.id)
+    db.commit()
+    repos.start_import(user, account, background)
+    with suppress(OperationalError):
+        # If the queue is down, the next hourly start does it.
+        queue_due_work(work.FIRST_CHECK_AFTER.total_seconds() + 1)
 
 
 def back_to_settings(result: str) -> RedirectResponse:
@@ -50,6 +66,33 @@ def connection(user: CurrentUser, db: DbSession) -> GithubConnectionOut:
         needs_reconnect=account.access_lost_at is not None,
         follower_tracking=follower_tracking(followers or 0),
     )
+
+
+@router.get("/saved")
+def saved(user: CurrentUser, db: DbSession) -> SavedOut:
+    account = github.get_account(db, user)
+    if account is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "GitHub is not connected")
+    return SavedOut.model_validate(count_saved(db, account))
+
+
+@router.get("/move")
+def offered_move(user: CurrentUser, db: DbSession) -> SavedOut:
+    try:
+        account = moves.find_offered(db, user)
+    except moves.NothingToMoveError:
+        raise NOTHING_TO_MOVE from None
+    return SavedOut.model_validate(count_saved(db, account))
+
+
+@router.post("/move", status_code=status.HTTP_204_NO_CONTENT)
+def move(user: CurrentUser, db: DbSession, background: BackgroundTasks) -> None:
+    try:
+        account = moves.move_account(db, user)
+    except moves.NothingToMoveError:
+        raise NOTHING_TO_MOVE from None
+    background.add_task(send_notices)
+    start_tracking(db, user, account, background)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
@@ -116,10 +159,5 @@ def callback(
         return back_to_settings("taken")
     except github.GithubAccountChangedError:
         return back_to_settings("different")
-    work.schedule_account(db, account.id)
-    db.commit()
-    repos.start_import(user, account, background)
-    with suppress(OperationalError):
-        # If the queue is down, the next hourly start does it.
-        queue_due_work(work.FIRST_CHECK_AFTER.total_seconds() + 1)
+    start_tracking(db, user, account, background)
     return redirect(f"{settings.frontend_url}/?github=connected")

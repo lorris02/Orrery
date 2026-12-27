@@ -238,3 +238,27 @@
     margin: 0 0 0 -0.75rem;
   }
 }
+
+.saved {
+  max-width: 28rem;
+  margin: 0 0 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.saved__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.saved__row dt,
+.saved__row dd {
+  margin: 0;
+}
+
+.saved__only-here {
+  color: var(--accent);
+}

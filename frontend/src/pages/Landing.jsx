@@ -40,6 +40,10 @@ const QUESTIONS = [
     'No. GitHub doesn’t give this app the names, so you see how many stars were added or lost.',
   ],
   [
+    'What if I lose access to my Orrery account?',
+    'If you still have your email, reset your password. If you don’t, make a new account and connect the same GitHub. After you sign in to GitHub, you can move your history over.',
+  ],
+  [
     'What happens to my history if I disconnect GitHub?',
     'It’s deleted. If you only need to renew access, select “Reconnect GitHub” in Settings. That keeps your history.',
   ],
