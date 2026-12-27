@@ -50,6 +50,7 @@ The API sleeps after 15 minutes without a request. This has two costs:
 | Upstash | 500,000 commands a month | About 7 a minute when idle, and 9 for each job. One user's hourly checks cost 6,600 a month. | About 30 users if awake all month, about 55 if mostly asleep |
 | Neon compute | About 400 hours a month | Sleeps after 5 quiet minutes. Open tabs ask for news every minute, which keeps it awake. | A few people with the app open through the day |
 | Neon storage | 1 GB | 2.3 MB per user per year. Referrers are 63% of it. | About 430 users for a year |
+| Neon traffic | 5 GB a month | The nightly backup reads about half of the database's size, and the app's own reads come on top. | Back up less often once the database is above about 150 MB |
 | Render traffic | 5 GB a month | About 230 KB for a first visit | About 20,000 first visits |
 | Resend | 100 emails a day | Up to 24 alert emails per user per day | 4 busy users, or 100 weekly emails on a Monday |
 | GitHub Actions | 2,000 minutes a month while the repo is private, no limit once it is public | One run an hour and one backup a night | Doesn't grow with users |
@@ -180,7 +181,7 @@ The slowest dashboard query took about 1 ms with 100 users and a year of data, s
 | Sent emails | 30 days, without the text | For finding problems |
 | Used and expired codes | 7 days | Never needed again |
 
-This brings storage to under 1 MB per user per year, so 1 GB lasts about 1,000 users for a year.
+This would bring storage to under 1 MB per user per year, so 1 GB would last about 1,000 users for a year. Thinning out referrers isn't built yet. Without it, 1 GB lasts about 430 users for a year.
 
 ### Backups
 - **Today:** Neon's free plan can go back 6 hours. A mistake noticed the next day can't be undone.

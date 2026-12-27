@@ -9,6 +9,7 @@ const RELEASES = [
       'J, K, and E also work on small windows while a change is open.',
       'After going back, the keyboard continues where you left off.',
       'Screen readers say which change, day, or page you opened, and how many results a search has.',
+      'The Repos page stays quick with hundreds of repos.',
       'Large browser text, 400% zoom, and high contrast mode work better.',
       'Codes arrive sooner after an email outage, and Alerts tells you if your address was refused.',
     ],
