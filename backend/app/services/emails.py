@@ -10,6 +10,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.mailer import send_email
 from app.models import Email, NotificationSettings, User
+from app.redis_client import redis_client
 from app.security import decrypt, encrypt
 
 logger = logging.getLogger(__name__)
@@ -17,6 +18,9 @@ logger = logging.getLogger(__name__)
 SEND_SECONDS = 20
 CODE_LIFETIME = timedelta(hours=1)
 RETRY_MINUTES = (1, 5, 30)
+# The job plans its own next run only up to 15 minutes ahead, and a code lives for an hour.
+CODE_RETRY_MINUTES = 5
+QUOTA_KEY = "emails:quota_used_up"
 # The quick retries, then one an hour for a day.
 MAX_ATTEMPTS = len(RETRY_MINUTES) + 24
 
@@ -59,7 +63,26 @@ def drop_waiting(db: Session, user_id: int) -> None:
 
 
 def codes_left(db: Session) -> bool:
-    return _sent_today(db) < settings.email_daily_limit
+    return not redis_client.exists(QUOTA_KEY) and _sent_today(db) < settings.email_daily_limit
+
+
+def drop_waiting_kinds(db: Session, user_id: int, *kinds: str) -> None:
+    db.execute(
+        delete(Email).where(
+            Email.user_id == user_id, Email.state == "waiting", Email.kind.in_(kinds)
+        )
+    )
+
+
+def can_mail(db: Session, saved: NotificationSettings) -> bool:
+    return saved.email_enabled and not is_refused(db, saved)
+
+
+def is_refused(db: Session, saved: NotificationSettings) -> bool:
+    """The mail server refused this address. A new address gets a new chance."""
+    if saved.refused_address is None:
+        return False
+    return saved.refused_address == db.scalar(select(User.email).where(User.id == saved.user_id))
 
 
 def send_waiting(kind: str | None = None) -> float | None:
@@ -98,12 +121,12 @@ def _send(db: Session, email: Email) -> None:
         send_email(to, email.subject, decrypt(email.body or ""), key)
     # Anything else would leave this email first in line and stop all others.
     except Exception as error:
-        _handle_failure(db, email, error)
+        _handle_failure(db, email, to, error)
         return
     email.state, email.sent_at, email.body = "sent", datetime.now(UTC), None
 
 
-def _handle_failure(db: Session, email: Email, error: Exception) -> None:
+def _handle_failure(db: Session, email: Email, to: str, error: Exception) -> None:
     logger.warning("Email %s was not sent: %s", email.id, type(error).__name__)
     now = datetime.now(UTC)
     email.attempts += 1
@@ -113,15 +136,19 @@ def _handle_failure(db: Session, email: Email, error: Exception) -> None:
             db.execute(
                 update(NotificationSettings)
                 .where(NotificationSettings.user_id == email.user_id)
-                .values(email_enabled=False)
+                .values(refused_address=to)
             )
     elif _is_quota(error):
         email.next_try_at = _tomorrow(now)
+        midnight = datetime.combine(now.date() + timedelta(days=1), time(), UTC)
+        redis_client.set(QUOTA_KEY, "1", ex=max(1, int((midnight - now).total_seconds())))
     elif email.attempts >= MAX_ATTEMPTS:
         email.state, email.body = "failed", None
     else:
         quick = email.attempts <= len(RETRY_MINUTES)
         minutes = RETRY_MINUTES[email.attempts - 1] if quick else 60
+        if email.kind == "code":
+            minutes = min(minutes, CODE_RETRY_MINUTES)
         email.next_try_at = now + timedelta(minutes=minutes)
 
 

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime, time, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -42,9 +42,33 @@ def update_settings(db: Session, user: User, changes: dict[str, bool | str]) -> 
         settings.summary_from = now
     if changes.get("email_enabled") and not settings.email_enabled:
         settings.email_from = now
+        settings.refused_address = None
+    if changes.get("email_enabled") is False:
+        emails.drop_waiting_kinds(db, user.id, "alert", "weekly")
+    elif changes.keys() & set(SETTING_BY_TYPE.values()):
+        _take_back_waiting(db, settings)
     for name, value in changes.items():
         setattr(settings, name, value)
     db.commit()
+
+
+def _take_back_waiting(db: Session, settings: NotificationSettings) -> None:
+    """The next email is written with the new choice and covers the same time."""
+    waiting = db.scalars(_waiting_alerts(settings.user_id)).all()
+    if not waiting:
+        return
+    starts = [email.covers_from for email in waiting]
+    settings.email_from = None if None in starts else min(at for at in starts if at is not None)
+    for email in waiting:
+        db.delete(email)
+
+
+def _waiting_alerts(user_id: int) -> Select[Email]:
+    return (
+        select(Email)
+        .where(Email.user_id == user_id, Email.kind == "alert", Email.state == "waiting")
+        .with_for_update(skip_locked=True)
+    )
 
 
 def send_alerts(db: Session, account: GithubAccount) -> None:
@@ -79,20 +103,21 @@ def take_changes_to_email(
     """The changes no email has reported yet, and when they start."""
     since = settings.email_from
     # An email that is still waiting is replaced, so the user gets one instead of two.
-    waiting = db.scalars(
-        select(Email)
-        .where(Email.user_id == account.user_id, Email.kind == "alert", Email.state == "waiting")
-        .with_for_update(skip_locked=True)
-    ).all()
+    waiting = db.scalars(_waiting_alerts(account.user_id)).all()
     starts = [email.covers_from for email in waiting]
-    changes = _changes_since(db, account, settings, since, now)
+    reported_at = db.scalars(
+        select(Email.created_at).where(
+            Email.user_id == account.user_id, Email.kind.in_(("alert", "weekly"))
+        )
+    ).all()
+    changes = _changes_since(db, account, settings, since, now, reported_at)
     settings.email_from = now
     if not changes or not waiting:
         return changes, since
     since = None if None in starts else min(start for start in starts if start is not None)
     for email in waiting:
         db.delete(email)
-    return _changes_since(db, account, settings, since, now), since
+    return _changes_since(db, account, settings, since, now, reported_at), since
 
 
 def list_changes(changes: Sequence[Change]) -> str:
@@ -115,9 +140,12 @@ def _changes_since(
     settings: NotificationSettings,
     since: datetime | None,
     now: datetime,
+    reported_at: Sequence[datetime] = (),
 ) -> list[Change]:
     since = since or datetime.min.replace(tzinfo=UTC) + timedelta(days=365)
-    changes = load_history(db, account.id, since).between(since, now)
+    history = load_history(db, account.id, since)
+    history.reported_at = reported_at
+    changes = history.between(since, now)
     return [change for change in changes if _is_on(settings, change["type"])]
 
 
@@ -213,7 +241,7 @@ def _emails_today(db: Session, user_id: int, now: datetime) -> int:
 def _email_changes(
     db: Session, account: GithubAccount, settings: NotificationSettings, now: datetime
 ) -> None:
-    if not settings.email_enabled:
+    if not emails.can_mail(db, settings):
         return
     changes, since = take_changes_to_email(db, account, settings, now)
     if not changes:

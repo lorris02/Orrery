@@ -20,7 +20,7 @@
 
 ## Notifications
 - `notifications`: user_id, type, data (JSON), group_key (day, type and repo, so later changes update the same row), read_at, emailed_at (no longer used), created_at
-- `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled, email_mode (instant or daily), summary_from and email_from (changes up to here were already reported)
+- `notification_settings`: user_id, one on/off column per alert type, in_app_mode (instant or daily), email_enabled, email_mode (instant or daily), summary_from and email_from, refused_address (the address the mail server refused; emails pause while the user still has it) (changes up to here were already reported)
 
 ## Jobs and email
 - `scheduled_work`: github_account_id, kind (check, traffic, digest, weekly), due_at, failures; one row per account and kind
