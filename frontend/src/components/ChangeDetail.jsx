@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link, useOutletContext } from 'react-router'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { getFollowerHistory, getRepoTraffic } from '../api.js'
 import { daysAgo, formatDay, formatNumber, formatTime, startOfUtcDay } from '../format.js'
 import { trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
 import { startAtTop } from '../useFadedLocation.js'
+import { visitNumber } from '../visitNumber.js'
 import Avatar from './Avatar.jsx'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
@@ -91,7 +92,9 @@ function People({ type, data, avatars, username }) {
 
 function SummaryChanges({ changes, avatars }) {
   return (
-    <ul className="people">
+    <section className="section card">
+      <h2 className="section__title">What changed</h2>
+      <ul className="people">
       {changes.map((change) => (
         <li className="people__item" key={`${change.type} ${change.repo_id}`}>
           <ChangeMark type={change.type} logins={change.logins} avatars={avatars} />
@@ -105,8 +108,18 @@ function SummaryChanges({ changes, avatars }) {
           )}
         </li>
       ))}
-    </ul>
+      </ul>
+    </section>
   )
+}
+
+function goBack(navigate) {
+  return (event) => {
+    if (visitNumber() === 0 || event.ctrlKey || event.metaKey || event.shiftKey) return
+    // Going back returns to the same place in the list.
+    event.preventDefault()
+    navigate(-1)
+  }
 }
 
 function ChangeDetail({ item, username, onRead, onPhone }) {
@@ -114,6 +127,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
   const marked = startOfUtcDay(Date.parse(item.created_at))
   const Title = onPhone ? 'h1' : 'h2'
   const title = useRef(null)
+  const navigate = useNavigate()
   const aboutPeople = type === 'follow' || type === 'unfollow'
 
   useEffect(() => {
@@ -130,7 +144,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
   return (
     <article className="detail">
       {onPhone && (
-        <Link className="detail__back" to="/">
+        <Link className="detail__back" to="/" onClick={goBack(navigate)}>
           <ArrowLeft size={18} /> Overview
         </Link>
       )}

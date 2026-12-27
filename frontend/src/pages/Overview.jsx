@@ -12,6 +12,7 @@ import { useFirstFetch } from '../useFirstFetch.js'
 import { useMediaQuery } from '../useMediaQuery.js'
 import { usePageTitle } from '../usePageTitle.js'
 import { useReloadOnReturn } from '../useReloadOnReturn.js'
+import { useVisitNumber } from '../visitNumber.js'
 
 function ConnectGithub() {
   return (
@@ -106,6 +107,7 @@ function Overview() {
   const waiting = selected && !notifications.error && (!notifications.data || searching)
   const missing = selected && notifications.data && !item && !canShowMore
   const { data } = dashboard
+  const visit = useVisitNumber()
   usePageTitle('Overview')
   useReloadOnReturn(dashboard.reload)
 
@@ -126,8 +128,8 @@ function Overview() {
       }
     />
   )
-  // A new key loads the charts again once the first data is there.
-  const summary = <Summary key={fetching} dashboard={dashboard} />
+  // A new key loads the charts again once the first data is there, and closes the selected day.
+  const summary = <Summary key={`${fetching} ${visit}`} dashboard={dashboard} />
 
   const detail = item && (
     <ChangeDetail

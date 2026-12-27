@@ -181,6 +181,7 @@
 
 .preview__figures {
   display: flex;
+  gap: 0.5rem;
   justify-content: space-between;
   margin-top: 1.25rem;
   color: var(--dim);
@@ -517,5 +518,11 @@
   .landing__reads {
     grid-template-columns: 1.3fr 1fr;
     gap: 4.5rem;
+  }
+}
+
+@media (width >= 60rem) and (width < 72rem) {
+  .preview__page {
+    grid-template-columns: 13rem minmax(0, 1fr);
   }
 }

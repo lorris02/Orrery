@@ -36,8 +36,9 @@ function select(repos, { search, language, sort }) {
 function RepoList({ repos }) {
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState(() => readFilter(params))
-  const { search, language, sort } = filter
+  const { search, sort } = filter
   const languages = [...new Set(repos.map((repo) => repo.language).filter(Boolean))].sort()
+  const language = languages.includes(filter.language) ? filter.language : NO_FILTER.language
   const found = select(repos, { search, language, sort })
   const filtered = Boolean(search || language)
 

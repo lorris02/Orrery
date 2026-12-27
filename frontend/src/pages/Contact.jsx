@@ -1,11 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ExternalLink from '../components/ExternalLink.jsx'
 import PublicPage from '../components/PublicPage.jsx'
 import { BUG_URL, CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from '../site.js'
 import { usePageTitle } from '../usePageTitle.js'
 
+const SHOWN_MS = 4000
+
 function CopyButton({ text }) {
   const [result, setResult] = useState('')
+
+  useEffect(() => {
+    if (!result) return undefined
+    const timer = setTimeout(() => setResult(''), SHOWN_MS)
+    return () => clearTimeout(timer)
+  }, [result])
 
   async function copy() {
     try {

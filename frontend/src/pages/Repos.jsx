@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import { API_URL } from '../api.js'
 import BusyButton from '../components/BusyButton.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
@@ -7,6 +8,7 @@ import RepoList from '../components/RepoList.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 import { formatNextCheck } from '../format.js'
 import { usePageTitle } from '../usePageTitle.js'
+import { useVisitNumber } from '../visitNumber.js'
 
 function CheckTimes({ connection }) {
   if (!connection?.checked_at) return null
@@ -22,6 +24,7 @@ function Repos() {
   const { repos, refresh, connection } = useOutletContext()
   const { data, error, reload, retry } = repos
   const { running, failed } = refresh
+  const visit = useVisitNumber()
   usePageTitle('Repos')
 
   useEffect(() => {
@@ -55,18 +58,22 @@ function Repos() {
       )}
       {error && !data && <LoadError what="Your repos" onRetry={retry} />}
       {!data && !error && <Loading what="your repos" size="repos" />}
-      {data?.repos.length === 0 && (
+      {data?.repos.length === 0 && connection.data && !connection.data.username && (
+        <div className="section__empty">
+          <p>Your repos show up here after you connect GitHub.</p>
+          <a className="button" href={`${API_URL}/github/connect`}>
+            Connect GitHub
+          </a>
+        </div>
+      )}
+      {data?.repos.length === 0 && connection.data?.username && (
         <p className="section__empty" role="status">
-          {running ? (
-            'Reading your repos from GitHub…'
-          ) : (
-            <>
-              No repos yet. Check that GitHub is connected in <Link to="/settings/github">Settings</Link>.
-            </>
-          )}
+          {running
+            ? 'Reading your repos from GitHub…'
+            : 'No public repos found on your GitHub account.'}
         </p>
       )}
-      {data?.repos.length > 0 && <RepoList repos={data.repos} />}
+      {data?.repos.length > 0 && <RepoList key={visit} repos={data.repos} />}
     </div>
   )
 }

@@ -8,9 +8,9 @@ export const PAGES = [
 ]
 
 export const SETTINGS = [
-  ['account', 'Account'],
-  ['appearance', 'Appearance'],
-  ['alerts', 'Notifications'],
-  ['github', 'Connected GitHub'],
-  ['danger', 'Danger zone'],
+  ['account', 'Account', 'email password'],
+  ['appearance', 'Appearance', 'theme dark light accent color'],
+  ['alerts', 'Notifications', 'alerts email summary'],
+  ['github', 'Connected GitHub', 'connect reconnect install'],
+  ['danger', 'Danger zone', 'delete account disconnect'],
 ]

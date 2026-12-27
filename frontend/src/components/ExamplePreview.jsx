@@ -15,8 +15,8 @@ const BARS = Array.from({ length: DAYS }, (_, index) => ({
 
 const CHANGES = [
   { type: 'fork', data: { repo: 'Cinemax', logins: [], amount: 12 }, time: '10:15 AM' },
-  { type: 'follow', data: { logins: ['ann', 'bob'], amount: 13 }, time: '8:15 AM' },
-  { type: 'star', data: { repo: 'Wordloom', logins: [], amount: 3 }, time: '9:15 AM' },
+  { type: 'follow', data: { logins: ['ann', 'bob'], amount: 13 }, time: '9:15 AM' },
+  { type: 'star', data: { repo: 'Wordloom', logins: [], amount: 3 }, time: '8:15 AM' },
   { type: 'unfollow', data: { logins: ['dan'], amount: 1 }, time: '3:15 AM' },
 ]
 

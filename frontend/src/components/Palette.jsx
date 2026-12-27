@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BookMarked, Keyboard, Search, Settings } from 'lucide-react'
+import { BookMarked, Keyboard, LogOut, Search, Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import { PAGES, SETTINGS } from '../places.js'
+import { showToast } from '../toast.js'
+import { useLogOut } from '../useLogOut.js'
 import Dialog from './Dialog.jsx'
 
 const MAX_REPOS = 8
@@ -9,11 +11,11 @@ const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 
 const PLACES = [
   ...PAGES.filter((page) => page.path !== '/settings').map((page) => ({ ...page, group: 'Pages' })),
-  ...SETTINGS.map(([path, label]) => ({
+  ...SETTINGS.map(([path, label, words]) => ({
     path: `/settings/${path}`,
     label,
     group: 'Settings',
-    words: 'settings',
+    words: `settings ${words}`,
     Icon: Settings,
   })),
 ]
@@ -71,10 +73,25 @@ function Option({ item, id, active, onClose }) {
 function Palette({ repos, onClose, onShortcuts }) {
   const id = useId()
   const list = useRef(null)
+  const logOut = useLogOut()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const help = { label: 'Keyboard shortcuts', group: 'Help', Icon: Keyboard, onSelect: onShortcuts }
-  const items = [...find(PLACES, query), ...findRepos(repos, query), ...find([help], query)]
+  const leave = {
+    label: 'Log out',
+    group: 'Account',
+    words: 'sign out logout',
+    Icon: LogOut,
+    onSelect: () => {
+      onClose()
+      logOut(() => showToast('Not logged out. Please try again.'))
+    },
+  }
+  const items = [
+    ...find(PLACES, query),
+    ...findRepos(repos, query),
+    ...find([leave, help], query),
+  ]
   const groups = [...new Set(items.map((item) => item.group))]
   const optionId = (index) => `${id}-${index}`
 

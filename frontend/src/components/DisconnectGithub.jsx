@@ -23,7 +23,8 @@ function DisconnectGithub() {
       <h2 className="section__title">Disconnect GitHub</h2>
       <p>
         This deletes the imported repos and the whole saved history of <strong>{username}</strong>{' '}
-        from this app. It can’t be undone. Nothing changes in your repos on GitHub.
+        from Orrery. It can’t be undone. Encrypted backups keep a copy for up to 14 days. Nothing
+        changes in your repos on GitHub.
       </p>
       {confirming ? (
         <AccountForm

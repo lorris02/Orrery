@@ -8,7 +8,7 @@ function LoadError({ what, onRetry }) {
   return (
     <div className="state" role="alert">
       <p className="state__text">
-        {what} couldn’t be loaded. Check your connection and try again.
+        {what} couldn’t be loaded. Try again in a moment.
       </p>
       <button className="button button--secondary" type="button" onClick={retry}>
         Try again
