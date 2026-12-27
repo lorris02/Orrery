@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router'
 import { getFollowerHistory } from '../api.js'
-import { formatNumber, toDateText } from '../format.js'
+import {
+  DAY_MS,
+  GITHUB_DAYS,
+  formatCount,
+  formatNumber,
+  isOnGithub,
+  startOfUtcDay,
+  toDateText,
+} from '../format.js'
 import { dailyTiming, trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
 import { useMediaQuery } from '../useMediaQuery.js'
@@ -13,9 +21,38 @@ import TrafficSection from './TrafficSection.jsx'
 
 const PHONE_DAYS = 40
 
-function weekChange(change) {
-  if (change === 0) return 'No change in 7 days'
-  return `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))} in 7 days`
+const sum = (days, kind) => days.reduce((total, day) => total + day[kind], 0)
+const daysBefore = (count) => startOfUtcDay(Date.now()) - count * DAY_MS
+
+function describeKept(days) {
+  if (days.length === 0) return 'GitHub still has all your days'
+  return `${formatCount(days.length, 'day')} GitHub has deleted`
+}
+
+function compare(traffic, kind, now) {
+  const before = traffic.filter((day) => {
+    const time = Date.parse(day.date)
+    return time > daysBefore(2 * GITHUB_DAYS) && time <= daysBefore(GITHUB_DAYS)
+  })
+  // With days missing the two weeks before would look too low.
+  if (before.length < GITHUB_DAYS) return 'Last 14 days'
+  const change = now - sum(before, kind)
+  if (change === 0) return 'Same as the 14 days before'
+  return `${formatNumber(Math.abs(change))} ${change > 0 ? 'more' : 'fewer'} than the 14 days before`
+}
+
+function TrafficFigures({ data }) {
+  const { traffic, views, clones } = data
+  if (traffic.length === 0) return null
+  const kept = traffic.filter((day) => !isOnGithub(Date.parse(day.date)))
+
+  return (
+    <dl className="figures figures--traffic card">
+      <Figure label="Views saved only here" value={sum(kept, 'views')} note={describeKept(kept)} kept />
+      <Figure label="Views in 14 days" value={views} note={compare(traffic, 'views', views)} />
+      <Figure label="Clones in 14 days" value={clones} note={compare(traffic, 'clones', clones)} />
+    </dl>
+  )
 }
 
 function Summary({ dashboard }) {
@@ -32,10 +69,6 @@ function Summary({ dashboard }) {
     setParams(time ? { day: toDateText(time) } : {}, { replace: true, preventScrollReset: true })
   }
 
-  // Without any saved day the numbers are unknown, not zero.
-  const traffic = (amount) => (data.traffic.length > 0 ? amount : null)
-  const trafficNote = data?.traffic.length > 0 ? 'Last 14 days' : 'Nothing saved yet'
-
   return (
     <div className="detail">
       {error && !data ? (
@@ -50,24 +83,11 @@ function Summary({ dashboard }) {
             onSelect={selectDay}
             emptyText={trafficTiming(connection)}
           />
-          {data ? (
-            <dl className="figures card">
-              <Figure
-                label="Followers"
-                value={data.followers}
-                note={weekChange(data.followers_change)}
-              />
-              <Figure label="Stars" value={data.stars} note={weekChange(data.stars_change)} />
-              <Figure label="Views" value={traffic(data.views)} note={trafficNote} />
-              <Figure label="Clones" value={traffic(data.clones)} note={trafficNote} />
-            </dl>
-          ) : (
-            <Loading what="your numbers" size="figures" />
-          )}
+          {data ? <TrafficFigures data={data} /> : <Loading what="your numbers" size="figures" />}
         </>
       )}
       <ChartSection
-        title="Follower growth"
+        title="Followers"
         kind="history"
         name="Followers"
         days={followers.data?.map((day) => ({ date: day.date, value: day.count }))}

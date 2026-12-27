@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
-import { getFollowerHistory, getRepoTraffic } from '../api.js'
+import { getFollowerHistory, getRepoTraffic, getStarHistory } from '../api.js'
 import { daysAgo, formatDay, formatNumber, formatTime, startOfUtcDay } from '../format.js'
-import { trafficTiming } from '../timing.js'
+import { dailyTiming, trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
 import { startAtTop } from '../useFadedLocation.js'
 import { visitNumber } from '../visitNumber.js'
@@ -12,6 +12,7 @@ import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
 import ChartSection from './ChartSection.jsx'
 import ExternalLink from './ExternalLink.jsx'
+import Referrers from './Referrers.jsx'
 
 const CHART_DAYS = 90
 const profileUrl = (login) => `https://github.com/${encodeURIComponent(login)}`
@@ -37,7 +38,29 @@ function FollowerHistory({ marked }) {
   )
 }
 
-function RepoViews({ id, name, marked }) {
+function RepoStars({ id, name, marked }) {
+  const connection = useOutletContext().connection.data
+  const load = useCallback(() => getStarHistory(id), [id])
+  const { data, error, retry } = useApi(load)
+  const days = data?.map((day) => ({ date: day.date, value: day.count }))
+  const total = valueOn(days, marked)
+
+  return (
+    <ChartSection
+      title={`Stars of ${name}`}
+      note={total !== undefined && `${formatNumber(total)} on that day.`}
+      kind="history"
+      name="Stars"
+      days={days}
+      marked={marked}
+      error={error}
+      onRetry={retry}
+      emptyText={dailyTiming(connection, 'Stars')}
+    />
+  )
+}
+
+function RepoViews({ id, name, marked, withSites }) {
   const connection = useOutletContext().connection.data
   const load = useCallback(() => getRepoTraffic(id, daysAgo(CHART_DAYS - 1)), [id])
   const { data, error, retry } = useApi(load)
@@ -45,17 +68,20 @@ function RepoViews({ id, name, marked }) {
   const total = valueOn(days, marked)
 
   return (
-    <ChartSection
-      title={`Views of ${name}`}
-      note={total !== undefined && `${formatNumber(total)} on that day.`}
-      kind="traffic"
-      name="Views"
-      days={days}
-      marked={marked}
-      error={error}
-      onRetry={retry}
-      emptyText={trafficTiming(connection)}
-    />
+    <>
+      <ChartSection
+        title={`Views of ${name}`}
+        note={total !== undefined && `${formatNumber(total)} on that day.`}
+        kind="traffic"
+        name="Views"
+        days={days}
+        marked={marked}
+        error={error}
+        onRetry={retry}
+        emptyText={trafficTiming(connection)}
+      />
+      {withSites && data?.referrers.length > 0 && <Referrers items={data.referrers} />}
+    </>
   )
 }
 
@@ -128,6 +154,7 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
   const Title = onPhone ? 'h1' : 'h2'
   const title = useRef(null)
   const navigate = useNavigate()
+  const aboutStars = Boolean(data.repo_id) && (type === 'star' || type === 'unstar')
   const aboutPeople = type === 'follow' || type === 'unfollow'
 
   useEffect(() => {
@@ -181,7 +208,10 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
       )}
       {type === 'summary' && <SummaryChanges changes={data.changes} avatars={avatars} />}
       {aboutPeople && <FollowerHistory marked={marked} />}
-      {data.repo_id && <RepoViews id={data.repo_id} name={data.repo} marked={marked} />}
+      {aboutStars && <RepoStars id={data.repo_id} name={data.repo} marked={marked} />}
+      {data.repo_id && (
+        <RepoViews id={data.repo_id} name={data.repo} marked={marked} withSites={aboutStars} />
+      )}
     </article>
   )
 }

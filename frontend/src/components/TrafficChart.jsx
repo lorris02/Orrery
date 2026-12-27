@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { COLORS, TICK, axisWidth } from '../chartStyle.js'
+import { COLORS, TICK, axisWidth, cutAxis } from '../chartStyle.js'
 import {
   DAY_MS,
   GITHUB_DAYS,
@@ -29,6 +29,7 @@ const LABEL_HEIGHT = 28
 const LABEL_ROOM = 112
 const SHORT_LABEL = 70
 const OLDER_LABEL = 64
+const CUT_LABEL = 48
 const GROUPS = [
   ['kept', COLORS.accent],
   ['github', COLORS.green],
@@ -75,6 +76,44 @@ function GithubWindow({ x, y, width, height, plotStart, hasOlder }) {
           fill={COLORS.accentText}
         >
           Only here
+        </text>
+      )}
+    </g>
+  )
+}
+
+function DayBar({ x, y, width, height, fill, payload, background, top }) {
+  if (!height) return null
+  const isCut = top !== null && payload.value > top
+  const radius = Math.min(2, width / 2, height)
+  const labelFits = x + width + CUT_LABEL < background.x + background.width + payload.roomAfter * width
+
+  return (
+    <g>
+      <path
+        d={`M${x} ${y + height}V${y + radius}q0 ${-radius} ${radius} ${-radius}h${width - 2 * radius}q${radius} 0 ${radius} ${radius}V${y + height}z`}
+        fill={fill}
+      />
+      {isCut && (
+        <path
+          d={`M${x - 2} ${y + 18}l${width + 4} -5`}
+          stroke="var(--surface, var(--bg))"
+          strokeWidth={4}
+        />
+      )}
+      {isCut && payload.showsNumber && (
+        <text
+          x={labelFits ? x + width + 5 : x - 5}
+          y={y + 11}
+          textAnchor={labelFits ? 'start' : 'end'}
+          fill={COLORS.ink}
+          fontSize={13}
+          fontWeight={600}
+          stroke="var(--surface, var(--bg))"
+          strokeWidth={4}
+          paintOrder="stroke"
+        >
+          {formatNumber(payload.value)}
         </text>
       )}
     </g>
@@ -134,9 +173,17 @@ function TrafficChart({ name, days, marked, onSelect }) {
   const saved = days.map((day) => ({ time: Date.parse(day.date), value: day.value }))
   const last = Math.max(today, saved.at(-1).time)
   const windowStart = last - (GITHUB_DAYS - 1) * DAY_MS
-  const points = fillDays(saved, Math.min(saved[0].time, windowStart), last).map((point) => ({
-    time: point.time,
-    [groupOf(point.time, windowStart, marked)]: point.value,
+  const all = fillDays(saved, Math.min(saved[0].time, windowStart), last)
+  const axis = cutAxis(all.map((point) => point.value))
+  const top = axis?.top ?? null
+  const cut = axis ? all.filter((point) => point.value > top).length : 0
+  const points = all.map((point, index) => ({
+    ...point,
+    // Of busy days next to each other, only the highest has room for its number.
+    showsNumber: point.value >= Math.max(all[index - 1]?.value ?? 0, all[index + 1]?.value ?? 0),
+    roomAfter: all.length - 1 - index,
+    [groupOf(point.time, windowStart, marked)]:
+      point.value !== null && axis ? Math.min(point.value, top) : point.value,
   }))
   const gone = saved.filter((point) => point.time < windowStart).length
   const yAxisWidth = axisWidth(saved.map((item) => item.value))
@@ -180,6 +227,8 @@ function TrafficChart({ name, days, marked, onSelect }) {
           <YAxis
             width={yAxisWidth}
             allowDecimals={false}
+            domain={axis ? [0, top] : undefined}
+            ticks={axis?.ticks}
             tickFormatter={formatNumber}
             tick={TICK}
             tickLine={false}
@@ -200,7 +249,7 @@ function TrafficChart({ name, days, marked, onSelect }) {
               stackId="day"
               fill={color}
               maxBarSize={24}
-              radius={[2, 2, 0, 0]}
+              shape={(bar) => <DayBar {...bar} top={top} />}
               isAnimationActive={false}
             />
           ))}
@@ -234,6 +283,7 @@ function TrafficChart({ name, days, marked, onSelect }) {
         ) : (
           `GitHub deletes each day after ${GITHUB_DAYS} days. From then on, it’s saved only here.`
         )}{' '}
+        {cut > 0 && `The ${cut === 1 ? 'bar with a gap is' : 'bars with a gap are'} cut to fit. `}
         Days are in UTC, like on GitHub.
       </p>
       <ChartTable name={name} points={saved} />
