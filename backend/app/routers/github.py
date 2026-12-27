@@ -122,4 +122,4 @@ def callback(
     with suppress(OperationalError):
         # If the queue is down, the next hourly start does it.
         queue_due_work(work.FIRST_CHECK_AFTER.total_seconds() + 1)
-    return redirect(f"{settings.frontend_url}/")
+    return redirect(f"{settings.frontend_url}/?github=connected")

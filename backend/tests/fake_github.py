@@ -142,4 +142,5 @@ class FakeGithub:
 
 
 def connect(client: TestClient) -> None:
-    assert finish(client, code="fake-code", state=start(client)) == f"{settings.frontend_url}/"
+    connected = f"{settings.frontend_url}/?github=connected"
+    assert finish(client, code="fake-code", state=start(client)) == connected

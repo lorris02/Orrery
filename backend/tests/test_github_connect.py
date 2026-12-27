@@ -17,6 +17,7 @@ from tests.helpers import Outbox, finish, log_in, sign_up, start, verify
 ACCESS_TOKEN = "fake-access-token"
 REFRESH_TOKEN = "fake-refresh-token"
 SETTINGS_URL = f"{settings.frontend_url}/settings"
+CONNECTED_URL = f"{settings.frontend_url}/?github=connected"
 
 
 class FakeGithub:
@@ -66,7 +67,7 @@ def test_callback_saves_account_and_settings_show_username(
     assert client.get("/github").json()["username"] is None
 
     # The overview shows the import and, when it's missing, the button to install the app.
-    assert finish(client, code="fake-code", state=start(client)) == f"{settings.frontend_url}/"
+    assert finish(client, code="fake-code", state=start(client)) == CONNECTED_URL
 
     assert client.get("/github").json()["username"] == "octo-test"
 
