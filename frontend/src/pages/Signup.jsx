@@ -3,24 +3,40 @@ import { Link, useNavigate } from 'react-router'
 import { signUp } from '../api.js'
 import AuthForm from '../components/AuthForm.jsx'
 import Field from '../components/Field.jsx'
+import { useSkipWhenLoggedIn } from '../useSkipWhenLoggedIn.js'
 
 const ERROR_TEXT = {
-  409: 'An account with this email already exists.',
   422: 'Enter a valid email and a password of 12 to 128 characters.',
   429: 'Too many sign-ups from your network. Try again in an hour.',
-  503: 'We couldn’t send the confirmation email. Try again later.',
+  503: 'We can’t create your account right now. Try again later.',
 }
 
 function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
+  useSkipWhenLoggedIn()
 
   return (
     <AuthForm
       title="Sign up"
       submitLabel="Sign up"
-      errorText={ERROR_TEXT}
+      errorText={{
+        ...ERROR_TEXT,
+        409: (
+          <>
+            An account with this email already exists.{' '}
+            <Link to="/login" state={{ email }}>
+              Log in
+            </Link>
+            , or{' '}
+            <Link to="/verify" state={{ email }}>
+              enter your code
+            </Link>{' '}
+            if you haven’t confirmed your email yet.
+          </>
+        ),
+      }}
       onSubmit={() => signUp(email, password)}
       onSuccess={() =>
         navigate('/verify', {

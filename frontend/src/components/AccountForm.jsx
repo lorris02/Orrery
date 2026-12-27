@@ -27,7 +27,7 @@ function AccountForm({
     setSending(true)
     try {
       const response = await onSubmit()
-      if (response.ok || response.status === 401) onSuccess(response)
+      if (response.ok) onSuccess()
       else setError(await errorFor(response, { ...COMMON_ERRORS, ...errorText }, GENERAL_ERROR))
     } catch {
       setError(GENERAL_ERROR)

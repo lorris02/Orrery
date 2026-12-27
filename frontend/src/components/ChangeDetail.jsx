@@ -1,9 +1,11 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { getFollowerHistory, getRepoTraffic } from '../api.js'
 import { daysAgo, formatDay, formatNumber, formatTime, startOfUtcDay } from '../format.js'
+import { trafficTiming } from '../timing.js'
 import { useApi } from '../useApi.js'
+import { startAtTop } from '../useFadedLocation.js'
 import Avatar from './Avatar.jsx'
 import ChangeMark from './ChangeMark.jsx'
 import ChangeText from './ChangeText.jsx'
@@ -35,6 +37,7 @@ function FollowerHistory({ marked }) {
 }
 
 function RepoViews({ id, name, marked }) {
+  const connection = useOutletContext().connection.data
   const load = useCallback(() => getRepoTraffic(id, daysAgo(CHART_DAYS - 1)), [id])
   const { data, error, reload } = useApi(load)
   const days = data?.days.map((day) => ({ date: day.date, value: day.views }))
@@ -50,7 +53,7 @@ function RepoViews({ id, name, marked }) {
       marked={marked}
       error={error}
       onRetry={reload}
-      emptyText="No traffic saved for this repo yet. It’s read once a day."
+      emptyText={trafficTiming(connection)}
     />
   )
 }
@@ -111,6 +114,11 @@ function ChangeDetail({ item, username, onRead, onPhone }) {
   const marked = startOfUtcDay(Date.parse(item.created_at))
   const Title = onPhone ? 'h1' : 'h2'
   const aboutPeople = type === 'follow' || type === 'unfollow'
+
+  useEffect(() => {
+    // On a phone this replaces the list, which can be scrolled far down.
+    if (onPhone) startAtTop()
+  }, [onPhone])
 
   return (
     <article className="detail">

@@ -22,7 +22,7 @@ const EXAMPLES = [
 ]
 
 const STEPS = [
-  ['Connect GitHub', 'Choose the repos to track, and approve read-only access on GitHub.'],
+  ['Connect GitHub', 'Log in with GitHub, then install Orrery on the repos you want to track. It can only read.'],
   [
     'Hourly checks',
     'Your followers, stars, and forks are checked every hour, and your traffic once a day.',
@@ -244,7 +244,10 @@ function Landing() {
           Privacy
         </a>
         {SOURCE_URL && (
-          <ExternalLink className="public-header__link" href={SOURCE_URL}>
+          <ExternalLink
+            className="public-header__link public-header__link--wide"
+            href={SOURCE_URL}
+          >
             Source code
           </ExternalLink>
         )}

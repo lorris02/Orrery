@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LogOut, Settings, User } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { logOut } from '../api.js'
+import { setSession } from '../session.js'
 import { GENERAL_ERROR } from '../useApi.js'
 import Avatar from './Avatar.jsx'
 import Popover from './Popover.jsx'
@@ -21,8 +22,12 @@ function AvatarMenu({ connection, user }) {
     setError('')
     try {
       const response = await logOut()
-      if (response.ok) navigate('/login', { replace: true })
-      else setError(GENERAL_ERROR)
+      if (!response.ok) {
+        setError(GENERAL_ERROR)
+        return
+      }
+      setSession(false)
+      navigate('/login', { replace: true })
     } catch {
       setError(GENERAL_ERROR)
     }

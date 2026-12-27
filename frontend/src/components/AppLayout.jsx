@@ -7,6 +7,7 @@ import { useMilestones } from '../useMilestones.js'
 import { useNotifications } from '../useNotifications.js'
 import { useRefresh } from '../useRefresh.js'
 import { useSavedAppearance } from '../useSavedAppearance.js'
+import { useSessionEnd } from '../useSessionEnd.js'
 import { useStickyHeader } from '../useStickyHeader.js'
 import AvatarMenu from './AvatarMenu.jsx'
 import Commands from './Commands.jsx'
@@ -16,6 +17,7 @@ import SideMenu from './SideMenu.jsx'
 import TimeAgo from './TimeAgo.jsx'
 
 function AppLayout() {
+  useSessionEnd()
   const notifications = useNotifications()
   const connection = useApi(getGithubConnection)
   const user = useApi(getCurrentUser)

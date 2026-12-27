@@ -1,11 +1,11 @@
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { API_URL } from '../api.js'
 import Avatar from './Avatar.jsx'
+import InstallApp from './InstallApp.jsx'
 import LoadError from './LoadError.jsx'
 import Loading from './Loading.jsx'
 
 const RESULT_TEXT = {
-  connected: 'GitHub is connected. Your repos are being imported.',
   disconnected: 'GitHub is disconnected and its data is deleted.',
   cancelled: 'Connecting GitHub was canceled.',
   failed: 'GitHub couldn’t be connected. Try again.',
@@ -41,6 +41,7 @@ function Connected({ connection }) {
       {TRACKING_TEXT[connection.follower_tracking] && (
         <p className="note">{TRACKING_TEXT[connection.follower_tracking]}</p>
       )}
+      {connection.app_installed === false && !stopped && <InstallApp />}
       <a
         className={stopped ? 'button' : 'button button--secondary'}
         href={`${API_URL}/github/connect`}

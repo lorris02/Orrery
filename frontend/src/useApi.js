@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
 
 export const GENERAL_ERROR = 'Something went wrong. Please try again.'
 
@@ -7,7 +6,6 @@ export function useApi(load) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
-  const navigate = useNavigate()
   const reload = useCallback(() => setVersion((current) => current + 1), [])
 
   useEffect(() => {
@@ -18,10 +16,6 @@ export function useApi(load) {
         const response = await load()
         const body = response.ok ? await response.json() : null
         if (!active) return
-        if (response.status === 401) {
-          navigate('/login', { replace: true })
-          return
-        }
         if (body) setData(body)
         setError(body ? '' : response.status === 404 ? 'missing' : 'failed')
       } catch {
@@ -33,7 +27,7 @@ export function useApi(load) {
     return () => {
       active = false
     }
-  }, [load, navigate, version])
+  }, [load, version])
 
   return { data, error, reload }
 }

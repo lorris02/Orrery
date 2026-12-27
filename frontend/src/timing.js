@@ -13,7 +13,7 @@ export function trafficTiming(connection) {
   if (connection.first_fetch) return 'Your traffic is on its way.'
   if (!connection.next_traffic_at) return STOPPED
   if (connection.app_installed === false) {
-    return 'Traffic shows up here once the GitHub App is installed on your repos.'
+    return 'Traffic shows up here once you install Orrery on your repos.'
   }
   return `Traffic is read once a day. Your next update is ${formatAround(connection.next_traffic_at)}.`
 }

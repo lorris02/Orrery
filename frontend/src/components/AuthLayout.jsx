@@ -15,7 +15,7 @@ function AuthLayout() {
         </div>
         <p className="auth__text">Views, clones, followers, stars, and forks, saved every day.</p>
       </header>
-      <main className="auth__main">
+      <main className="auth__main" id="main" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer compact />

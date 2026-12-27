@@ -9,11 +9,7 @@ function DisconnectGithub() {
   const navigate = useNavigate()
   const username = connection.data?.username
 
-  function finish(response) {
-    if (response.status === 401) {
-      navigate('/login', { replace: true })
-      return
-    }
+  function finish() {
     connection.reload()
     notifications.reload()
     repos.reload()

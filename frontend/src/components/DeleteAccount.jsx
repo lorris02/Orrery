@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { deleteAccount } from '../api.js'
+import { setSession } from '../session.js'
 import AccountForm from './AccountForm.jsx'
 import Field from './Field.jsx'
 
@@ -9,6 +10,14 @@ function DeleteAccount() {
   const [confirming, setConfirming] = useState(false)
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
+
+  function finish() {
+    setSession(false)
+    navigate('/login', {
+      replace: true,
+      state: { notice: 'Your account and its data are deleted.' },
+    })
+  }
 
   function cancel() {
     setConfirming(false)
@@ -29,7 +38,7 @@ function DeleteAccount() {
           submitLabel="Delete my account"
           danger
           onSubmit={() => deleteAccount(password)}
-          onSuccess={() => navigate('/login', { replace: true })}
+          onSuccess={finish}
           onCancel={cancel}
         >
           <Field

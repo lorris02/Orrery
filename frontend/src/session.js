@@ -30,4 +30,5 @@ export function setSession(active) {
   listeners.forEach((listener) => listener())
 }
 
+export const getSession = () => hasSession
 export const useSession = () => useSyncExternalStore(subscribe, () => hasSession)
