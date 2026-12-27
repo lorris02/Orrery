@@ -3,6 +3,21 @@ import { usePageTitle } from '../usePageTitle.js'
 
 const RELEASES = [
   {
+    version: '0.10.0',
+    date: 'December 27, 2026',
+    changes: [
+      'Your traffic is saved as soon as you connect GitHub, instead of after the next check.',
+      'Overview shows how many views are saved only here, and compares your last 14 days with the 14 before.',
+      'One very busy day no longer makes every other day look flat.',
+      'Follower and star charts show how much you’ve grown.',
+      'Open a star change to see your stars, your views, and where visitors came from.',
+      'The small charts on Repos show which days GitHub still has.',
+      'Mark every change as read at once.',
+      'A message tells you when GitHub is connected.',
+      'Fixed problems with logging in, undo, filters, dates, and small screens.',
+    ],
+  },
+  {
     version: '0.9.0',
     date: 'December 21, 2026',
     changes: [

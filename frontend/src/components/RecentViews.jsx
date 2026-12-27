@@ -1,11 +1,14 @@
+import { cutAxis } from '../chartStyle.js'
 import { GITHUB_DAYS, formatNumber } from '../format.js'
 
 const STEP = 4
 const BAR = 3
 const HEIGHT = 32
+const CUT_TOP = 4
+const CUT_BOTTOM = 7
 
 function Bars({ values }) {
-  const top = Math.max(...values)
+  const top = cutAxis(values)?.top ?? Math.max(...values)
   const kept = values.length - GITHUB_DAYS
 
   return (
@@ -15,16 +18,16 @@ function Bars({ values }) {
       aria-hidden="true"
     >
       {values.map((value, index) => {
-        const height = value ? Math.max(2, (value / top) * HEIGHT) : 1
+        const height = value ? Math.max(2, Math.min(1, value / top) * HEIGHT) : 1
+        const x = index * STEP
+        const bar = `M${x} ${HEIGHT}V${HEIGHT - height}h${BAR}V${HEIGHT}z`
+        const cutBar = `M${x} ${HEIGHT}V${CUT_BOTTOM}h${BAR}V${HEIGHT}zM${x} ${CUT_TOP}V0h${BAR}V${CUT_TOP}z`
         return (
-          <rect
+          <path
             className={value ? `recent-views__${index < kept ? 'kept' : 'github'}` : 'recent-views__none'}
             // The place in the list is the day, so it never moves.
             key={index}
-            x={index * STEP}
-            y={HEIGHT - height}
-            width={BAR}
-            height={height}
+            d={value > top ? cutBar : bar}
           />
         )
       })}
