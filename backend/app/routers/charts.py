@@ -10,6 +10,7 @@ from app.schemas import (
     DayCount,
     DayTrafficOut,
     ReferrerOut,
+    RowId,
     TrafficDayOut,
     TrafficOut,
 )
@@ -34,13 +35,13 @@ def get_follower_history(user: CurrentUser, db: DbSession) -> list[DayCount]:
 
 
 @router.get("/repos/{repo_id}/stars/history")
-def get_star_history(repo_id: int, user: CurrentUser, db: DbSession) -> list[DayCount]:
+def get_star_history(repo_id: RowId, user: CurrentUser, db: DbSession) -> list[DayCount]:
     return charts.star_history(db, _own_repo(db, user, repo_id))
 
 
 @router.get("/repos/{repo_id}/traffic")
 def get_traffic(
-    repo_id: int,
+    repo_id: RowId,
     user: CurrentUser,
     db: DbSession,
     first: Annotated[date | None, Query(alias="from")] = None,

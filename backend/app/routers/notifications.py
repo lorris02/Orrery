@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.deps import CurrentUser, DbSession
-from app.schemas import MarkedRead, NotificationListOut, NotificationOut, NotificationUpdate
+from app.schemas import MarkedRead, NotificationListOut, NotificationOut, NotificationUpdate, RowId
 from app.services import notifications
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -34,7 +34,10 @@ def undo_mark_all_read(marked: MarkedRead, user: CurrentUser, db: DbSession) -> 
 
 @router.patch("/{notification_id}")
 def mark_read(
-    notification_id: int, user: CurrentUser, db: DbSession, change: NotificationUpdate | None = None
+    notification_id: RowId,
+    user: CurrentUser,
+    db: DbSession,
+    change: NotificationUpdate | None = None,
 ) -> NotificationOut:
     read = change.read if change else True
     notification = notifications.mark_read(db, user, notification_id, read)

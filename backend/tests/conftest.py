@@ -19,7 +19,8 @@ from app.db import engine, get_db
 from app.main import app
 from app.models import User
 from app.redis_client import redis_client
-from app.services import emails
+from app.services import emails, repos
+from app.services import github as github_service
 from tests.fake_github import FakeGithub
 from tests.helpers import Delivered, Outbox, log_in, sign_up, verify
 
@@ -109,11 +110,14 @@ def delivered(monkeypatch: pytest.MonkeyPatch) -> Delivered:
 
 
 @pytest.fixture(autouse=True)
-def quota_key(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    key = f"test:{uuid4().hex}"
-    monkeypatch.setattr(emails, "QUOTA_KEY", key)
+def own_keys(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    # User ids start at 1 in every test run, and all runs share one Redis.
+    prefix = f"test:{uuid4().hex}"
+    monkeypatch.setattr(emails, "QUOTA_KEY", f"{prefix}:quota")
+    monkeypatch.setattr(repos, "STATUS_KEY", f"{prefix}:import")
+    monkeypatch.setattr(github_service, "OFFER_KEY", f"{prefix}:move")
     yield
-    redis_client.delete(key)
+    redis_client.delete(f"{prefix}:quota")
 
 
 @pytest.fixture(autouse=True)

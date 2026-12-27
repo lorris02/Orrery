@@ -39,8 +39,11 @@ class ImportRunningError(Exception):
     pass
 
 
+STATUS_KEY = "repo_import"
+
+
 def _status_key(user: User) -> str:
-    return f"repo_import:{user.email}"
+    return f"{STATUS_KEY}:{user.id}"
 
 
 def get_import_status(user: User) -> ImportStatus:
