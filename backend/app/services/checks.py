@@ -5,7 +5,7 @@ from typing import Any, Literal, NamedTuple
 import httpx2
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.models import (
     CurrentFollower,
@@ -284,7 +284,8 @@ def save_repos(
 
 def _saved_repos(db: Session, found: Sequence[github.PublicRepo]) -> Sequence[Repo]:
     github_ids = [item.github_repo_id for item in found]
-    query = select(Repo).where(Repo.github_repo_id.in_(github_ids))
+    # The READMEs are large, and the database host limits how much is read in a month.
+    query = select(Repo).where(Repo.github_repo_id.in_(github_ids)).options(defer(Repo.readme_html))
     return db.scalars(query.execution_options(populate_existing=True)).all()
 
 

@@ -7,7 +7,8 @@ from app.db import get_db
 from app.models import User
 from app.services import sessions
 
-DbSession = Annotated[Session, Depends(get_db)]
+# Closed before background work starts, so that work can't use up every connection.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
 def get_optional_user(
