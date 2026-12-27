@@ -1,7 +1,11 @@
 import logging
+from contextlib import suppress
+from math import ceil
+from time import time
 
 from celery import Task
 from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
 
 from app.celery_app import celery_app
 from app.redis_client import redis_client
@@ -11,6 +15,9 @@ logger = logging.getLogger(__name__)
 
 LAST_RUN_KEY = "jobs:last_run"
 LAST_RUN_SECONDS = 3 * 60 * 60
+PLANNED_KEY = "jobs:planned_run"
+# After this long a run that never started is given up, so the next one can be added.
+PLANNED_SPARE_SECONDS = 5 * 60
 LAST_BACKUP_KEY = "jobs:last_backup"
 # Two days and a bit, because GitHub starts the nightly backup at different times.
 LAST_BACKUP_SECONDS = 50 * 60 * 60
@@ -31,6 +38,7 @@ def heartbeat() -> None:
 
 @celery_app.task(base=RetryingTask)
 def run_due_work() -> None:
+    _forget_planned_run()
     waits = [work.run_due(), emails.send_waiting()]
     redis_client.set(LAST_RUN_KEY, "1", ex=LAST_RUN_SECONDS)
     planned = [wait for wait in waits if wait is not None and wait <= work.WAIT.total_seconds()]
@@ -40,7 +48,27 @@ def run_due_work() -> None:
 
 
 def queue_due_work(wait: float = 0) -> None:
-    run_due_work.apply_async(countdown=wait or None)
+    """Add a run, unless one is already planned by then. Otherwise every run could add another."""
+    run_at = time() + wait
+    try:
+        planned = redis_client.get(PLANNED_KEY)
+        if planned and float(planned) <= run_at + 1:
+            return
+        redis_client.set(PLANNED_KEY, run_at, ex=ceil(wait) + PLANNED_SPARE_SECONDS)
+    except RedisError:
+        logger.warning("The planned run could not be read")
+    try:
+        run_due_work.apply_async(countdown=wait or None)
+    except Exception:
+        with suppress(RedisError):
+            redis_client.delete(PLANNED_KEY)
+        raise
+
+
+def _forget_planned_run() -> None:
+    planned = redis_client.get(PLANNED_KEY)
+    if planned and float(planned) <= time() + 1:
+        redis_client.delete(PLANNED_KEY)
 
 
 def ran_recently() -> bool:

@@ -111,6 +111,8 @@ def delivered(monkeypatch: pytest.MonkeyPatch) -> Delivered:
 def queued(monkeypatch: pytest.MonkeyPatch) -> list[float | None]:
     # The dev worker listens on the same Redis, so tests must never queue real jobs.
     waits: list[float | None] = []
+    monkeypatch.setattr(jobs, "PLANNED_KEY", f"test:{uuid4().hex}")
+    monkeypatch.setattr(jobs, "PLANNED_SPARE_SECONDS", 1)
     monkeypatch.setattr(
         jobs.run_due_work, "apply_async", lambda countdown=None: waits.append(countdown)
     )
