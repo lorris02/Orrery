@@ -7,6 +7,7 @@ import InstallApp from '../components/InstallApp.jsx'
 import Loading from '../components/Loading.jsx'
 import Summary from '../components/Summary.jsx'
 import { formatCount } from '../format.js'
+import { showToast } from '../toast.js'
 import { useApi } from '../useApi.js'
 import { useFirstFetch } from '../useFirstFetch.js'
 import { useMediaQuery } from '../useMediaQuery.js'
@@ -97,7 +98,8 @@ function Overview() {
   const dashboard = useApi(getDashboard)
   const { notifications, connection, repos, refresh } = useOutletContext()
   const fetching = useFirstFetch({ connection, dashboard, repos, notifications })
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const justConnected = searchParams.get('github') === 'connected'
   const onPhone = useMediaQuery('(width < 48rem)')
   const [expanded, setExpanded] = useState(false)
   const selected = Number(searchParams.get('change')) || null
@@ -110,6 +112,13 @@ function Overview() {
   const visit = useVisitNumber()
   usePageTitle('Overview')
   useReloadOnReturn(dashboard.reload)
+
+  useEffect(() => {
+    if (!justConnected) return
+    showToast('GitHub is connected')
+    // A reload must not show it again.
+    setSearchParams({}, { replace: true })
+  }, [justConnected, setSearchParams])
 
   useEffect(() => {
     // An old link can point past the changes loaded so far.
