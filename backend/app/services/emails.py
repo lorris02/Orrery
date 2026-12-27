@@ -84,7 +84,8 @@ def _send(db: Session, email: Email) -> None:
     key = f"{email.id}-{int(email.created_at.timestamp())}"
     try:
         send_email(to, email.subject, decrypt(email.body or ""), key)
-    except (smtplib.SMTPException, OSError) as error:
+    # Anything else would leave this email first in line and stop all others.
+    except Exception as error:
         _handle_failure(db, email, error)
         return
     email.state, email.sent_at, email.body = "sent", datetime.now(UTC), None

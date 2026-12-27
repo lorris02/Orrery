@@ -194,6 +194,25 @@ def test_old_code_is_not_sent(db: Session, user: User, delivered: Delivered) -> 
     assert (code.state, code.body) == ("failed", None)
 
 
+@pytest.mark.parametrize("error", [ValueError(), IndexError()])
+def test_email_that_cannot_be_built_does_not_stop_the_next(
+    db: Session, user: User, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    broken = add(db, user, "code", "broken")
+    good = add(db, user, "code", "good")
+
+    def send(to: str, subject: str, body: str, key: str = "") -> None:
+        if body == "broken":
+            raise error
+
+    monkeypatch.setattr(emails, "send_email", send)
+    emails.send_waiting()
+    db.expire_all()
+
+    assert (broken.state, broken.attempts) == ("waiting", 1)
+    assert good.state == "sent"
+
+
 def test_signup_code_is_sent_at_once_without_the_queue(
     client: TestClient, delivered: Delivered, outbox: list[tuple[str, str, str]], email: str
 ) -> None:

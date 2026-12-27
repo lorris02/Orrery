@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import User
+from tests.helpers import Delivered
 
 PASSWORD = "fake-test-password"
 
@@ -61,3 +62,13 @@ def test_signup_rejects_invalid_input_without_echoing_it(
     assert all("input" not in error for error in response.json()["detail"])
     assert body["password"] not in response.text
     assert db.scalar(select(func.count()).select_from(User)) == 0
+
+
+@pytest.mark.parametrize("name", ["=?utf-8?q?=0a1?=", "=?utf-8?b?!?=", "=?utf-8?q?bob?="])
+def test_signup_refuses_an_address_that_email_would_decode(
+    client: TestClient, delivered: Delivered, name: str
+) -> None:
+    body = {"email": f"{name}@example.com", "password": PASSWORD}
+
+    assert client.post("/auth/signup", json=body).status_code == 422
+    assert delivered == []
