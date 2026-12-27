@@ -3,6 +3,15 @@ import { usePageTitle } from '../usePageTitle.js'
 
 const RELEASES = [
   {
+    version: '0.11.0',
+    date: 'December 27, 2026',
+    changes: [
+      'Lost your old Orrery account? Sign in to GitHub from a new one and move your history there.',
+      'Before you disconnect GitHub, you see what’s saved and what GitHub no longer has.',
+      'A repo that moves to another owner starts with an empty history there. Yours stays with you.',
+    ],
+  },
+  {
     version: '0.10.0',
     date: 'December 27, 2026',
     changes: [

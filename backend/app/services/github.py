@@ -1,3 +1,4 @@
+import json
 import logging
 import secrets
 from collections import defaultdict
@@ -12,9 +13,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Email, GithubAccount, Notification, User
+from app.models import GithubAccount, Notification, User
 from app.redis_client import redis_client
 from app.security import decrypt, encrypt
+from app.services import emails
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +25,7 @@ INSTALL_URL = "https://github.com/apps/{}/installations/new"
 TOKEN_URL = "https://github.com/login/oauth/access_token"
 API_URL = "https://api.github.com"
 STATE_LIFETIME_SECONDS = 10 * 60
+OFFER_SECONDS = 10 * 60
 RENEW_BEFORE = timedelta(minutes=5)
 PAGE_SIZE = 100
 # Scheduled checks leave this many requests per hour for what the user does in the app.
@@ -67,6 +70,14 @@ class Tokens:
     access_token: str
     refresh_token: str | None
     expires_at: datetime | None
+
+
+@dataclass(repr=False)
+class Offer:
+    """A GitHub account that another user has, with the proof that this user can sign in to it."""
+
+    github_user_id: int
+    tokens: Tokens
 
 
 @dataclass
@@ -160,8 +171,34 @@ def finish_connection(db: Session, user: User, code: str) -> GithubAccount:
         db.commit()
     except IntegrityError:
         db.rollback()
+        _keep_offer(user, profile, tokens)
         raise GithubAccountTakenError from None
     return account
+
+
+def _keep_offer(user: User, profile: Profile, tokens: Tokens) -> None:
+    offer = {
+        "github_user_id": profile.github_user_id,
+        "access_token": tokens.access_token,
+        "refresh_token": tokens.refresh_token,
+        "expires_at": tokens.expires_at.isoformat() if tokens.expires_at else None,
+    }
+    redis_client.set(f"github_move:{user.id}", encrypt(json.dumps(offer)), ex=OFFER_SECONDS)
+
+
+def get_offer(user: User, take: bool = False) -> Offer | None:
+    key = f"github_move:{user.id}"
+    kept = redis_client.getdel(key) if take else redis_client.get(key)
+    if not kept:
+        return None
+    offer = json.loads(decrypt(str(kept)))
+    tokens = Tokens(offer["access_token"], offer["refresh_token"], _time(offer["expires_at"]))
+    return Offer(offer["github_user_id"], tokens)
+
+
+def use_offer(account: GithubAccount, offer: Offer) -> None:
+    account.access_lost_at = None
+    _store_tokens(account, offer.tokens)
 
 
 def get_account(db: Session, user: User) -> GithubAccount | None:
@@ -179,11 +216,7 @@ def disconnect(db: Session, user: User) -> None:
     # The database deletes everything that belongs to the account with it.
     db.execute(delete(GithubAccount).where(GithubAccount.id == account.id))
     db.execute(delete(Notification).where(Notification.user_id == user.id))
-    db.execute(
-        delete(Email).where(
-            Email.user_id == user.id, Email.state == "waiting", Email.kind != "code"
-        )
-    )
+    emails.drop_waiting(db, user.id)
     db.commit()
     if token:
         _revoke_access(token)

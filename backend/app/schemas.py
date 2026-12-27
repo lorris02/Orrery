@@ -125,6 +125,18 @@ class GithubConnectionOut(BaseModel):
     follower_tracking: Literal["hourly", "daily", "count"] = "hourly"
 
 
+class SavedOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    username: str
+    repos: int
+    days: int
+    # Days of traffic that GitHub itself has already deleted.
+    days_only_here: int
+    first_day: dt.date | None
+    changes: int
+
+
 class RepoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

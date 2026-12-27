@@ -3,7 +3,7 @@ import smtplib
 from datetime import UTC, datetime, time, timedelta
 from time import monotonic
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -42,6 +42,18 @@ def add(
             to_address=to_address,
             next_try_at=now,
             created_at=now,
+        )
+    )
+
+
+def drop_waiting(db: Session, user_id: int) -> None:
+    """Drop what is about GitHub. A warning sent to a fixed address has to arrive anyway."""
+    db.execute(
+        delete(Email).where(
+            Email.user_id == user_id,
+            Email.state == "waiting",
+            Email.kind != "code",
+            Email.to_address.is_(None),
         )
     )
 

@@ -84,9 +84,17 @@ def backed_up_recently() -> bool:
 
 
 def send_codes() -> None:
-    wait = emails.send_waiting("code")
+    _send_at_once("code")
+
+
+def send_notices() -> None:
+    _send_at_once("notice")
+
+
+def _send_at_once(kind: str) -> None:
+    wait = emails.send_waiting(kind)
     if wait is not None:
         try:
             queue_due_work(wait)
         except (OperationalError, OSError):
-            logger.warning("The job queue is unavailable, so a code waits for the next run")
+            logger.warning("The job queue is unavailable, so a %s waits for the next run", kind)
