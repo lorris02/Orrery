@@ -52,7 +52,7 @@
   --topbar: 3.5rem;
   --page: 80rem;
 
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
   color-scheme: light;
   scroll-padding-block: calc(var(--topbar) + 1rem) 1rem;
 }
