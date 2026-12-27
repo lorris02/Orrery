@@ -1,9 +1,9 @@
-import { formatCount } from '../format.js'
+import { formatCount, formatNumber } from '../format.js'
 
 const NAMES_SHOWN = 2
 
 function People({ logins, amount }) {
-  if (logins.length === 0) return amount === 1 ? '1 person' : `${amount} people`
+  if (logins.length === 0) return amount === 1 ? '1 person' : `${formatNumber(amount)} people`
   const [first, second] = logins
   if (amount === 1) return <strong>{first}</strong>
   if (amount === NAMES_SHOWN && second) {
@@ -21,7 +21,7 @@ function People({ logins, amount }) {
           , <strong>{second}</strong>
         </>
       )}{' '}
-      and {amount - Math.min(logins.length, NAMES_SHOWN)} more
+      and {formatNumber(amount - Math.min(logins.length, NAMES_SHOWN))} more
     </>
   )
 }

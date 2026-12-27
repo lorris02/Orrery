@@ -7,7 +7,14 @@ import BusyButton from './BusyButton.jsx'
 function AuthForm({ title, notice, submitLabel, errorText, onSubmit, onSuccess, footer, children }) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [lastNotice, setLastNotice] = useState(notice)
   usePageTitle(title)
+
+  if (notice !== lastNotice) {
+    // A new message, such as "code sent", replaces the old error.
+    setLastNotice(notice)
+    setError('')
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { LogOut, Settings, User } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
-import { logOut } from '../api.js'
-import { setSession } from '../session.js'
+import { Link } from 'react-router'
 import { GENERAL_ERROR } from '../useApi.js'
+import { useLogOut } from '../useLogOut.js'
 import Avatar from './Avatar.jsx'
 import Popover from './Popover.jsx'
 
@@ -14,23 +13,13 @@ const PAGES = [
 
 function AvatarMenu({ connection, user }) {
   const [error, setError] = useState('')
-  const navigate = useNavigate()
+  const logOut = useLogOut()
   const username = connection?.username
   const name = connection?.name ?? username ?? user?.email ?? 'Your account'
 
-  async function handleLogOut() {
+  function handleLogOut() {
     setError('')
-    try {
-      const response = await logOut()
-      if (!response.ok) {
-        setError(GENERAL_ERROR)
-        return
-      }
-      setSession(false)
-      navigate('/login', { replace: true })
-    } catch {
-      setError(GENERAL_ERROR)
-    }
+    logOut(() => setError(GENERAL_ERROR))
   }
 
   return (

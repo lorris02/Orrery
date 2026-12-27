@@ -24,7 +24,9 @@ function groupByDay(items) {
 function useListKeys(list, onMarkRead) {
   useEffect(() => {
     function handleKey(event) {
-      const { target, key } = event
+      const { target } = event
+      // Caps Lock turns the letters into capitals.
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       if (hasModifier(event) || isTyping(event) || isInOverlay(event)) return
       if (key === 'e') {
         onMarkRead()
@@ -92,7 +94,7 @@ function ChangeList({ notifications, selected, withSummary, onExpand }) {
   return (
     <div className="changes" ref={list}>
       {withSummary && (
-        <Link className="change" to="/" replace aria-current={current ? undefined : 'true'}>
+        <Link className="change" to="/" replace={Boolean(current)} aria-current={current ? undefined : 'true'}>
           <span className="glyph glyph--medium glyph--all">
             <ChartColumn size={17} />
           </span>

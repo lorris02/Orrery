@@ -233,7 +233,8 @@ function TrafficChart({ name, days, marked, onSelect }) {
           </>
         ) : (
           `GitHub deletes each day after ${GITHUB_DAYS} days. From then on, it’s saved only here.`
-        )}
+        )}{' '}
+        Days are in UTC, like on GitHub.
       </p>
       <ChartTable name={name} points={saved} />
     </>

@@ -66,7 +66,12 @@ function Popover({ label, icon, side = 'below', header, footer, children }) {
       if (!box.current.contains(event.target)) setOpen(false)
     }
     document.addEventListener('pointerdown', closeOutside)
-    return () => document.removeEventListener('pointerdown', closeOutside)
+    // The focus also leaves when the search opens over it.
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
   }, [open])
 
   function close() {

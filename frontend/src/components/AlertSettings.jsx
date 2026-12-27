@@ -7,7 +7,7 @@ import Loading from './Loading.jsx'
 
 const TYPES = [
   ['new_followers', 'New followers'],
-  ['lost_followers', 'Lost followers'],
+  ['lost_followers', 'Lost followers, a day later in case they come back'],
   ['new_stars', 'New stars'],
   ['lost_stars', 'Lost stars'],
   ['new_forks', 'New forks'],
@@ -20,7 +20,7 @@ const IN_APP_MODES = [
 
 const EMAIL_MODES = [
   ['daily', 'One email a day'],
-  ['instant', 'As it happens, up to 4 emails a day'],
+  ['instant', 'After an hourly check, up to 4 emails a day'],
 ]
 
 function Option({ label, ...inputProps }) {

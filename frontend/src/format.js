@@ -3,37 +3,42 @@ const HOUR_MS = 60 * MINUTE_MS
 const ROUND_MS = 5 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
 
-const clockFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
-const weekdayFormat = new Intl.DateTimeFormat('en', { weekday: 'long' })
-const mediumFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const longDayFormat = new Intl.DateTimeFormat('en', {
+// The texts are English, so the dates are too, in the order the reader is used to.
+const LOCALE = navigator.language.startsWith('en') ? navigator.language : 'en-GB'
+
+const clockFormat = new Intl.DateTimeFormat(LOCALE, { timeStyle: 'short' })
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
+const mediumFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' })
+const longDayFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   timeZone: 'UTC',
 })
-const dayTitleFormat = new Intl.DateTimeFormat('en', {
+const dayTitleFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'long',
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })
-const agoFormat = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-const chartDayFormat = new Intl.DateTimeFormat(undefined, {
+const agoFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
+const chartDayFormat = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })
-const chartMonthFormat = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const chartDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+const chartMonthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const chartDateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeZone: 'UTC' })
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' })
 const TIP_DAY = { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }
-const tipDayFormat = new Intl.DateTimeFormat(undefined, TIP_DAY)
-const tipOldDayFormat = new Intl.DateTimeFormat(undefined, { ...TIP_DAY, year: 'numeric' })
+const tipDayFormat = new Intl.DateTimeFormat(LOCALE, TIP_DAY)
+const tipOldDayFormat = new Intl.DateTimeFormat(LOCALE, { ...TIP_DAY, year: 'numeric' })
 
-export const formatNumber = (value) => value.toLocaleString()
+export const formatNumber = (value) => value.toLocaleString(LOCALE)
 export const formatCount = (amount, word) =>
   `${formatNumber(amount)} ${word}${amount === 1 ? '' : 's'}`
 export const formatDate = (value) => mediumFormat.format(new Date(value))
+export const formatMonth = (value) => monthFormat.format(new Date(value))
 export const formatTime = (value) => clockFormat.format(new Date(value))
 export const formatLongDay = (time) => longDayFormat.format(time)
 export const formatDayTitle = (time) => dayTitleFormat.format(time)

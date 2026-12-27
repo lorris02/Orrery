@@ -17,7 +17,7 @@ export function useApi(load) {
         const body = response.ok ? await response.json() : null
         if (!active) return
         if (body) setData(body)
-        setError(body ? '' : response.status === 404 ? 'missing' : 'failed')
+        setError(body ? '' : [404, 422].includes(response.status) ? 'missing' : 'failed')
       } catch {
         if (active) setError('failed')
       }

@@ -6,7 +6,7 @@ import ExternalLink from '../components/ExternalLink.jsx'
 import Figure from '../components/Figure.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Loading from '../components/Loading.jsx'
-import { formatAgo, formatDate } from '../format.js'
+import { formatAgo, formatDate, formatMonth } from '../format.js'
 import { usePageTitle } from '../usePageTitle.js'
 
 function Fact({ icon, label, children }) {
@@ -24,7 +24,7 @@ function Fact({ icon, label, children }) {
 function lastRead({ checked_at: checkedAt, needs_reconnect: stopped }) {
   if (stopped) return 'Tracking has stopped, so these details may be old.'
   return checkedAt
-    ? `Read from GitHub ${formatAgo(checkedAt)}. Change them on GitHub and they are updated here.`
+    ? `Read from GitHub ${formatAgo(checkedAt)}. Edit them on GitHub.`
     : 'Your other details are read from GitHub at the next hourly check.'
 }
 
@@ -69,7 +69,7 @@ function Details({ github, user }) {
           <Figure label="Public repos" value={github.public_repos} />
           <Figure
             label="Joined GitHub"
-            value={github.github_created_at && formatDate(github.github_created_at)}
+            value={github.github_created_at && formatMonth(github.github_created_at)}
           />
         </dl>
       )}

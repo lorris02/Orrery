@@ -16,6 +16,12 @@
   animation: open-popover var(--quick);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}
+
 .dialog::backdrop {
   background: var(--shade);
 }
@@ -88,6 +94,10 @@
   border-radius: 0.5rem;
 }
 
+.palette__option svg {
+  flex: none;
+}
+
 .palette__option:hover {
   background: var(--raise);
 }
@@ -148,8 +158,9 @@
 
 .shortcuts__keys {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  justify-content: flex-end;
 }
 
 .shortcuts__keys .key {

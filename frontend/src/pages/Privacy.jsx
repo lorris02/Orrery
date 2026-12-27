@@ -18,7 +18,7 @@ const COMPANIES = [
 const KEPT = [
   ['Your account and your GitHub history', 'Until you delete them'],
   ['Notifications', '90 days'],
-  ['A copy of each email sent to you', '30 days'],
+  ['A record of each email sent to you, without its text', '30 days'],
   ['Used and expired codes', '7 days'],
   ['Encrypted backups', '14 days'],
 ]
@@ -43,7 +43,7 @@ function Privacy() {
     <PublicPage>
       <article className="legal">
         <h1 className="page__title">Privacy</h1>
-        <p className="note">Last changed December 26, 2026</p>
+        <p className="note">Last changed December 27, 2026</p>
         <p>
           Orrery is run by Jonathan Ilori. This page says what is stored about you, why, and
           how to delete it. Your data isn’t sold or used for ads.
@@ -83,7 +83,8 @@ function Privacy() {
         <h2 className="section__title">Cookies</h2>
         <p>
           There is one cookie. It keeps you logged in for 7 days. Your browser also remembers your
-          theme and whether you were logged in. There are no tracking or advertising cookies.
+          theme, whether you were logged in, and which star milestones you’ve seen. There are no
+          tracking or advertising cookies.
         </p>
 
         <h2 className="section__title">Visitor counts</h2>

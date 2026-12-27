@@ -7,7 +7,10 @@ import { isStill } from './motion.js'
 const pageOf = (path) => (path.startsWith('/settings') ? '/settings' : path)
 
 export function startAtTop() {
-  window.scrollTo(0, 0)
+  // The home page has two addresses, and this one stands for its feature list.
+  const features = window.location.pathname === '/features' && document.getElementById('features')
+  if (features) features.scrollIntoView()
+  else window.scrollTo(0, 0)
   // Without this the focus is lost with the old page, and a screen reader says nothing.
   document.getElementById('main')?.focus({ preventScroll: true })
 }

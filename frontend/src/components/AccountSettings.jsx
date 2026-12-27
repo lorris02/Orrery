@@ -32,6 +32,8 @@ function EmailSettings({ user }) {
   const [codeSent, setCodeSent] = useState(false)
   const [notice, setNotice] = useState('')
 
+  const isCurrent = email.trim().toLowerCase() === user.data?.email.toLowerCase()
+
   function reset(text) {
     setEmail('')
     setPassword('')
@@ -78,7 +80,7 @@ function EmailSettings({ user }) {
           key="email"
           username={user.data?.email}
           submitLabel="Send code"
-          errorText={EMAIL_ERROR}
+          errorText={isCurrent ? { ...EMAIL_ERROR, 409: 'This is already your email.' } : EMAIL_ERROR}
           onSubmit={() => requestEmailChange(email, password)}
           onSuccess={askForCode}
         >
