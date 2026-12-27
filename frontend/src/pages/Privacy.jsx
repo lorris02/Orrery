@@ -17,6 +17,7 @@ const COMPANIES = [
 
 const KEPT = [
   ['Your account and your GitHub history', 'Until you delete them'],
+  ['Referring sites', 'Every day for 90 days, then one day in every 14'],
   ['Notifications', '90 days'],
   ['A record of each email sent to you, without its text', '30 days'],
   ['Used and expired codes', '7 days'],
