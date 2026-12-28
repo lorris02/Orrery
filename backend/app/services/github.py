@@ -60,7 +60,7 @@ class GithubAccessError(GithubError):
 
 
 class GithubAccessLostError(GithubError):
-    """The user removed the app's access on GitHub."""
+    """The saved access no longer works, so the user has to reconnect."""
 
 
 class GithubAccountTakenError(Exception):

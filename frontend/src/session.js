@@ -25,7 +25,7 @@ export function setSession(active) {
     if (active) localStorage.setItem(STORAGE_KEY, '1')
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
-    // Without storage the landing page asks the server on every visit.
+    // Without storage the landing page shows first, until the server has answered.
   }
   listeners.forEach((listener) => listener())
 }

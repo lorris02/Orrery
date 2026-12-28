@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -542,7 +542,8 @@ def test_turning_a_type_off_takes_it_out_of_a_waiting_email(
 def test_loss_is_mailed_when_the_follow_was(
     db: Session, account: GithubAccount, outbox: Outbox, mailed: bool
 ) -> None:
-    left = datetime.now(UTC) - timedelta(hours=25)
+    # At noon, so the follow three hours earlier is always on the same day.
+    left = datetime.combine(datetime.now(UTC).date() - timedelta(days=2), time(12), UTC)
     follow_at = left - timedelta(hours=3)
     for kind, at in (("follow", follow_at), ("unfollow", left)):
         db.add(

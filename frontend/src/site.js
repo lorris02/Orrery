@@ -1,4 +1,3 @@
-// Hidden while null, until the repo is public.
 export const SOURCE_URL = 'https://github.com/lorriscdz/orrery'
 export const BUG_URL = SOURCE_URL && `${SOURCE_URL}/issues/new`
 export const CONTACT_EMAIL = 'orrery@jonathanilori.com'

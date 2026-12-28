@@ -8,7 +8,7 @@ from app.config import settings
 # hosted Redis has a monthly command limit that the default of 1 second would use up.
 Transport.brpop_timeout = 15
 
-# The live site is started by .github/workflows/scheduled-jobs.yml at the same minute.
+# The live site is started from outside at the same minute, see docs/deploy.md.
 HOURLY_MINUTE = 17
 
 celery_app = Celery("github_tracker", broker=settings.redis_url, include=["app.jobs"])
