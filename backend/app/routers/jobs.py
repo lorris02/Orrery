@@ -30,6 +30,7 @@ def run_due_work() -> None:
         ) from None
 
 
+@router.head("/health/jobs", include_in_schema=False)
 @router.get("/health/jobs")
 def jobs_health() -> dict[str, str]:
     if not jobs.ran_recently():
@@ -48,6 +49,7 @@ def backup_saved() -> None:
     jobs.note_backup()
 
 
+@router.head("/health/backup", include_in_schema=False)
 @router.get("/health/backup")
 def backup_health() -> dict[str, str]:
     if not jobs.backed_up_recently():

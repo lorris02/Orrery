@@ -80,6 +80,7 @@ def server_busy(request: Request, exc: ServerBusyError) -> JSONResponse:
     )
 
 
+@app.head("/health", include_in_schema=False)
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
