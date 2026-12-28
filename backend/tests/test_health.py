@@ -17,3 +17,10 @@ def test_health_allows_frontend_origin() -> None:
 
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_health_answers_an_uptime_monitor() -> None:
+    response = client.head("/health")
+
+    assert response.status_code == 200
+    assert response.content == b""

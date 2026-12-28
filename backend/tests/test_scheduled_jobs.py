@@ -76,14 +76,17 @@ def test_health_shows_whether_jobs_ran(
     monkeypatch.setattr(jobs, "ran_recently", lambda: ran)
 
     assert client.get("/health/jobs").status_code == status
+    assert client.head("/health/jobs").status_code == status
 
 
 def test_health_shows_whether_a_backup_was_saved(client: TestClient) -> None:
     assert client.get("/health/backup").status_code == 503
+    assert client.head("/health/backup").status_code == 503
 
     assert client.post("/jobs/backup-saved", headers=HEADERS).status_code == 204
 
     assert client.get("/health/backup").status_code == 200
+    assert client.head("/health/backup").status_code == 200
     assert 48 * 3600 < redis_client.ttl(jobs.LAST_BACKUP_KEY) <= 50 * 3600
 
 
