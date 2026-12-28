@@ -22,9 +22,7 @@ function readFilter(params) {
 }
 
 const sum = (values) => values.reduce((total, value) => total + (value ?? 0), 0)
-// Many times faster than localeCompare in a long list.
-const { compare } = new Intl.Collator()
-const byName = (one, other) => compare(one.name, other.name)
+const byName = (one, other) => one.name.localeCompare(other.name)
 
 function select(repos, { search, language, sort }) {
   const words = search.toLowerCase().split(/\s+/)

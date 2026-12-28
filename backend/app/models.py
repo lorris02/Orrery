@@ -81,7 +81,7 @@ class GithubAccount(Base):
     # When traffic was last read for every repo. Empty again after a new install.
     traffic_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     access_lost_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Empty until the follower names are read for the first time.
+    # Empty while no follower names are saved: before the first read, or with only a total.
     followers_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     name: Mapped[str | None] = mapped_column(Text)
     bio: Mapped[str | None] = mapped_column(Text)
