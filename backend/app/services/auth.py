@@ -127,7 +127,7 @@ def _use_code(db: Session, email: str, token_type: str, code: str) -> User:
     if row is None:
         raise InvalidCodeError
 
-    user, token = row._tuple()
+    user, token = row
     token.used_at = now
     return user
 
