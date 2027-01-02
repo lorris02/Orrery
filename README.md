@@ -1,6 +1,6 @@
 # Orrery
 
-GitHub gets rid of your traffic after 14 days, and it never sends a notification when you get a new follower or a new star on one of your repos. Orrery is built and designed to solve that, with more features coming soon.
+GitHub gets rid of your traffic after 14 days, and it never sends a notification when you get a new follower or a new star on one of your repos. Orrery keeps that data and tells you when it changes.
 
 Try it here: https://orrery.jonathanilori.com
 
@@ -31,7 +31,7 @@ Right now Orrery is about your own repos. Next I want it to be a place where dev
 - **Share your repo activity.** Got a jump in stars or just pushed something big? Put it on the feed.
 - **Chat.** Saw a project you like? Message the person building it.
 
-None of this is built yet. If you have an idea for it, [tell me](https://github.com/lorriscdz/orrery/issues/new).
+None of this is built yet. If you have an idea for it, [tell me](https://github.com/lorriscdz/Orrery/issues/new).
 
 Smaller things are coming too, like star alerts within seconds and logging in with Google.
 
@@ -136,10 +136,8 @@ In `backend/`, run `pytest`, `ruff check .` and `mypy`. In `frontend/`, run `npm
 
 ## Want to help?
 
-Found something broken? [Tell me about it](https://github.com/lorriscdz/orrery/issues/new). If you want to fix it yourself, start with [CONTRIBUTING.md](CONTRIBUTING.md). If it's a security problem, please don't open an issue. Email me instead, the address is in [SECURITY.md](SECURITY.md).
+Found something broken? [Tell me about it](https://github.com/lorriscdz/Orrery/issues/new). If you want to fix it yourself, start with [CONTRIBUTING.md](CONTRIBUTING.md). If it's a security problem, please don't open an issue. Email me instead, the address is in [SECURITY.md](SECURITY.md).
 
 ## Credits
-
-Orrery was built with Claude as an AI team member.
 
 It's under the [MIT license](LICENSE), so you can use the code in your own projects.
