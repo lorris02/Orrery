@@ -23,17 +23,13 @@ def count_saved(db: Session, account: GithubAccount) -> Saved:
     # GitHub shows traffic for today and the 13 days before it.
     oldest_on_github = datetime.now(UTC).date() - timedelta(days=GITHUB_DAYS - 1)
     day = TrafficDaily.date
-    days, days_only_here, first_day = (
-        db.execute(
-            select(
-                func.count(day.distinct()),
-                func.count(day.distinct()).filter(day < oldest_on_github),
-                func.min(day),
-            ).where(TrafficDaily.repo_id.in_(repos))
-        )
-        .one()
-        ._tuple()
-    )
+    days, days_only_here, first_day = db.execute(
+        select(
+            func.count(day.distinct()),
+            func.count(day.distinct()).filter(day < oldest_on_github),
+            func.min(day),
+        ).where(TrafficDaily.repo_id.in_(repos))
+    ).one()
     followers = db.scalar(
         select(func.sum(FollowerEvent.amount)).where(FollowerEvent.github_account_id == account.id)
     )
